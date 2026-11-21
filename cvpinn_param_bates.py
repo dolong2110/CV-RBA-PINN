@@ -590,12 +590,13 @@ def calibrate_bates_day1_differentiable(quotes, preloaded=None, heston_warm=None
     slice_data, y_mkt, _ = spx_w8._group_quotes(quotes)
     pr_f = bates_prices_by_slice(slice_data, vv, kp, th, xv, rh, lm, mj, sj)
     rmse_bates_t1 = float(np.sqrt(np.mean((pr_f - y_mkt) ** 2)))
-    if heston_warm is not None and v_warm < 0.095:
+    if heston_warm is not None:
         pr_h_t1 = spx_w8.heston_prices_by_slice(
             slice_data, heston_warm["v0_t1"], heston_warm["kappa"], heston_warm["theta"], heston_warm["xi"], heston_warm["rho"]
         )
         rmse_h_t1 = float(np.sqrt(np.mean((pr_h_t1 - y_mkt) ** 2)))
-        if rmse_h_t1 <= rmse_bates_t1 + 0.00015:
+        margin = 0.00015 if v_warm < 0.095 else 0.0
+        if rmse_h_t1 <= rmse_bates_t1 + margin:
             kp, th, xv, rh, vv = heston_warm["kappa"], heston_warm["theta"], heston_warm["xi"], heston_warm["rho"], heston_warm["v0_t1"]
             lm, mj, sj = 0.0, -0.08, 0.10
             rmse_bates_t1 = rmse_h_t1

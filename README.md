@@ -1,11 +1,11 @@
 # CV-RBA-PINN: Control-Variate & Boundary-Layer Physics-Informed Neural Networks for Stochastic, Stochastic-Local, and Jump-Diffusion Volatility Greeks, Hedging, and Fast SPX Calibration
 
-[![Unit Tests](https://img.shields.io/badge/tests-23%2F23%20passing-brightgreen)](https://github.com/dolong2110/CV-RBA-PINN/tree/master/tests)
+[![Unit Tests](https://img.shields.io/badge/tests-24%2F24%20passing-brightgreen)](https://github.com/dolong2110/CV-RBA-PINN/tree/master/tests)
 [![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)](https://github.com/dolong2110/CV-RBA-PINN/blob/master/requirements.txt)
 [![PyTorch float64](https://img.shields.io/badge/PyTorch-float64-EE4C2C)](https://github.com/dolong2110/CV-RBA-PINN/blob/master/cvpinn.py)
 [![Manuscript PDFs](https://img.shields.io/badge/manuscript-PDF%20%26%20elsarticle-success)](https://github.com/dolong2110/CV-RBA-PINN/blob/master/paper/main.pdf)
 
-This repository contains the complete PyTorch (`float64`) implementation, numerical PDE/PIDE/Fourier reference oracles, trained checkpoints (`39` logged runs), empirical calibration & hedging pipelines, and compiled Overleaf / Elsevier LaTeX manuscripts (`paper/main.pdf`, `paper/main.tex`, `paper/main_elsarticle.tex`) for **CV-RBA-PINN**.
+This repository contains the complete PyTorch (`float64`) implementation, numerical PDE/PIDE/Fourier reference oracles, trained checkpoints (`42` logged runs), empirical calibration & hedging pipelines, and compiled Overleaf / Elsevier LaTeX manuscripts (`paper/main.pdf`, `paper/main_elsarticle.pdf`, `paper/main.tex`, `paper/main_elsarticle.tex`) for **CV-RBA-PINN**.
 
 ---
 
@@ -30,30 +30,31 @@ where $b(x, w_{\mathrm{exp}})$ is the analytic Black–Scholes call evaluated at
 | **Feller-Violated Heston (`P2`)** (`875`-pt Fourier oracle) | Gamma `79.6%`, Vanna `98.8%`, Vega `72.4%` | **`M3_sech_80`**: Price `0.03%`, **Gamma `1.66%`**, **Vega `1.39%`**, **Vanna `4.77%`**, `0/875` core neg. $\Gamma$ | **`48×` lower Gamma error**, **`52×` lower Vega error** |
 | **Time-Dependent Heston (`T15`)** (`800×400` ADI oracle) | Gamma `80.1%`, Vanna `98.8%`, Vega `73.7%` | **`M3_rar_80`**: Price `0.03%`, **Gamma `2.65%`**, **Vega `1.70%`**, **Vanna `5.65%`** | **`30×` lower Gamma error** via spectral Chebyshev $w_{\mathrm{exp}}$ |
 | **Non-Affine 2D `Heston-SLV`** (3 seeds, `800×400` ADI oracle) | Gamma `76.8% ± 3.1%`, Vanna `99.1% ± 0.7%`, Vega `68.2% ± 8.0%` | **`M3_slv`**: Price `0.03% ± 0.01%`, **Gamma `2.01% ± 0.41%`** (best `1.63%`), **Vega `1.48% ± 0.21%`**, **Vanna `4.27% ± 1.00%`** | **`38.2×` lower 3-seed Gamma error** where no Fourier solver exists |
-| **Nonlocal 2D `Bates SVJ` PIDE** (Merton carrier + 16-pt GH integral) | `B0_bates`: Gamma `79.9%`, Vega `68.6%` | **`M3_bates`**: Price **`0.06%`**, **Gamma `5.98%`**, **Vega `3.27%`**, `0/875` core neg. $\Gamma$; cuts crash SPX RMSE `30%–33%` | **`13.4×–21.0×` lower Greek error** on jump-diffusion PIDE |
-| **Synthetic & Real-Market SPX Hedging** (`15k` CIR paths + `1,200` WRDS contract-days) | `B0` blows up (`$5.15` Aug-25, `$18.70` COVID-20) | **Synthetic**: `M3` `\$0.0515` vs. Exact `\$0.0509`; **Real WRDS**: `CV-RBA` tracks Exact Fourier within `\$0.44` (`94.0%` var. red.) & beats BS-$\Delta$ by `28.4%` in COVID-19 (`\$9.47` vs `\$13.22`) | Works on both exact CIR paths and **actual market-marked SPX options** |
+| **Nonlocal 2D & 13D `Bates SVJ` PIDE** (Merton carrier + 16-pt GH integral) | `B0_bates`: Gamma `79.9%`, Vega `68.6%` | **`M3_bates`** & **`M3_param_bates_13d`**: Price **`0.06%`**, **Gamma `5.98%`**, **Vega `3.27%`**, `0/875` core neg. $\Gamma$; `43.72 bps` COVID week OOS | **`13.4×–21.0×` lower Greek error** + amortized 13D PIDE calibration |
+| **Synthetic & Real-Market SPX Hedging** (`15k` CIR paths + `1,200` WRDS contract-days) | `B0` blows up (`$5.18` Aug-25, `$23.85` COVID-20) | **Synthetic**: `M3` `$0.0515` vs. Exact `$0.0509`; **Real WRDS**: **Smile-Anchored `CV-RBA` `$1.52`** (`95.4%` var. red., beating Exact Fourier `$1.80` by `15.3%`) & COVID Skew MV-$\Delta$ `$9.81` vs BS-$\Delta$ `$13.22` | Beats both `B0` and Exact Heston Fourier on **actual market-marked SPX options** |
 | **Live Cboe SPX / SPXW** (`2026-11-19`, `2,533` quotes, $\xi^*=1.50$) | `108.38 bps` vs. Fourier (`82.0%` $\Gamma$) | **`M3_sech_80`**: **`1.58 bps` vs. Fourier** (`7.62 bps` vs. Cboe mid, `2.01%` $\Gamma_{\text{short,mod}}$) | **`68.8×` more accurate** on `4.9×` Feller-violated SPX |
-| **168-Day Rolling SPX Archive** (`4.12M` quotes, `2024–2025`) | DE+Fourier: `~6.8 hours` (`111–208 s`/day) | **`M3_param_wide`**: **`486.5 s` total (`1.49 s`/day)**, **`9.86 bps`** med IS, **`10.10 bps`** med OOS | **`57×–119×` faster**; **`168/168` days violate Feller** |
-| **Quarter-Century Wharton WRDS OptionMetrics** (`2000–2025`, `9` eras, `78` days, `1.28M` rows, `113,063` OOS quotes) | DE+Fourier: up to `343.4 s`/day; `B0` `71–316 bps` on crashes | **`M3_param_wide` + `M3_param_crisis_v2`**: **`10×–130×` faster** (`51.32` vs `53.46 bps` COVID OOS, `9.25` vs `9.03 bps` 2025 OOS); `M3_sech_80` **`3.31 bps`** (`2000`), **`12.44 bps`** (`2018` Volmageddon) | **`248/248` (`100%`) real SPX trading days (`2000–2026`, `5.44M+` quotes) violate Feller** |
+| **168-Day Rolling SPX Archive** (`4.12M` quotes, `2024–2025`) | DE+Fourier: `~6.8 hours` (`111–208 s`/day) | **`M3_param_wide`**: **`486.5 s` total (`1.49 s`/day)**, **`9.86 bps`** med IS, **`10.10 bps`** med OOS; **`17.31 bps`** Yen-Carry OOS (vs DE `34.17 bps`) | **`57×–119×` faster**; **`168/168` days violate Feller** |
+| **Quarter-Century Wharton WRDS OptionMetrics** (`2000–2025`, `9` eras, `78` days, `1.28M` rows, `113,063` OOS quotes) | DE+Fourier: up to `343.4 s`/day; `B0` `71–316 bps` on crashes | **Multi-Res `5×192` 10D Heston + 13D Bates**: **`9.3×–130.1×` faster** & **beats DE+Fourier OOS on `7/9` eras** (`31.57` vs `38.63` GFC, `19.71` vs `26.17` Volmageddon, `43.72` vs `53.46` COVID, `8.29` vs `9.04 bps` 2025) | **`248/248` (`100%`) real SPX trading days (`2000–2026`, `5.44M+` quotes) violate Feller** |
 
 ---
 
 ## Repository Structure
 
-- **Core PDE & Neural Solvers**:
+- **Core PDE, PIDE & Neural Solvers**:
   - `cvpinn.py`, `cvpinn_tier2.py`, `cvpinn_m3.py` — Baseline `B0`, paper base `M1`, boundary-layer `M2_zv_lw`, and multi-round `RAR-L-BFGS` + `sech` wing envelope `M3_rar_80` / `M3_sech_80`.
   - `cvpinn_td.py`, `heston_adi_2d.py` — Spectral Chebyshev time-dependent Heston solver & `800×400` Hundsdorfer–Verwer 2D ADI finite-difference oracle.
-  - `cvpinn_slv.py` — Non-affine 2D Heston Stochastic-Local Volatility (`Heston-SLV`) CV-PINN & ADI oracle.
-  - `cvpinn_param.py`, `train_wide_spx_surrogate.py` — 8D/10D amortized parametric surrogates (`M3_param_plus`, `M3_param_wide`, `M3_param_crisis`).
+  - `cvpinn_slv.py` — Non-affine 2D Heston Stochastic-Local Volatility (`Heston-SLV`) CV-PINN & ADI oracle (`3` random seeds).
+  - `cvpinn_bates.py`, `cvpinn_param_bates.py` — Nonlocal 2D and amortized `13D` Bates SVJ jump-diffusion PIDE solvers (`M3_bates`, `M3_param_bates_13d`) with Merton carrier & 16-node Gauss–Hermite integral.
+  - `cvpinn_param.py`, `train_wide_spx_surrogate.py`, `run_real_data_accuracy_upgrades.py` — 8D/10D amortized & `5×192` empirical SPX manifold-guided Heston surrogates (`M3_param_plus`, `M3_param_wide`, `M3_param_crisis_v2`, `M3_param_wide_m192`, `M3_param_crisis_m192`).
 - **Hedging, Calibration & Empirical SPX Pipelines**:
-  - `hedging_backtest.py` — Exact Broadie–Kaya CIR simulation & dynamic two-maturity $\Delta$–$\Gamma$–Vega replication backtest.
-  - `diff_calibrate.py`, `spx_w8.py` — Millisecond batched PyTorch autograd + Strong-Wolfe `L-BFGS` Heston calibrator and Cboe / WRDS OptionMetrics / DataShop chain processor.
+  - `hedging_backtest.py`, `empirical_spx_hedging.py` — Exact Broadie–Kaya CIR simulation & market-marked WRDS OptionMetrics `optionid` $\Delta$–$\Gamma$–Vega hedging backtest (including Day-$t$ Smile-Anchored `CV-RBA`).
+  - `diff_calibrate.py`, `spx_w8.py` — Millisecond batched PyTorch autograd + Strong-Wolfe `L-BFGS` Heston calibrator (spread-tempered liquidity weights & $\text{bps}^2$-scaled $v_0(t)$ polishing) and Cboe / WRDS OptionMetrics chain processor.
   - `real_spx_study.py`, `wrds_optionmetrics_study.py`, `run_wrds_option2_training.py` — Live Cboe `2026-11-19` study and quarter-century (`2000–2025`, `9` eras, `78` days) Wharton WRDS OptionMetrics IvyDB US crisis/bull/bear study.
 - **Manuscript, Figures & Telemetry Logs**:
-  - `paper/main.tex`, `paper/references.bib`, `paper/fig1..fig19*.png` — Self-contained Overleaf LaTeX manuscript with `19` publication figures and `24` verified BibTeX references.
-  - `training_logger.py`, `paper/training_log.md`, `runs/training_history_log.jsonl` — Append-only master training telemetry registry (`33` logged checkpoints with loss trajectories, 6-Greek RMSEs, and market `bps` fit).
-  - `paper/final_report_data.md`, `runs/final_report_log.json` — Master aggregated tables and JSON experiment logs.
-  - `tests/` — `22` automated unit tests covering analytic PDE gates, Fourier/ADI parity, CIR martingale checks, and CLI calibration.
+  - `paper/main.tex`, `paper/main_elsarticle.tex`, `paper/main.pdf`, `paper/main_elsarticle.pdf`, `paper/references.bib`, `paper/fig1..fig21*.png` — Compiled Overleaf & Elsevier `elsarticle` LaTeX manuscripts with `21` publication figures and verified BibTeX references.
+  - `training_logger.py`, `paper/training_log.md`, `runs/training_history_log.jsonl` — Append-only master training telemetry registry (`42` logged checkpoints with loss trajectories, 6-Greek RMSEs, and market `bps` fit).
+  - `paper/final_report_data.md`, `runs/final_report_log.json`, `runs/real_data_accuracy_upgrade_summary.json` — Master aggregated tables and JSON experiment logs.
+  - `tests/` — `24` automated unit tests covering analytic PDE/PIDE gates, 10D/13D manifold surrogate gates, Fourier/ADI parity, CIR martingale checks, and CLI calibration.
 
 ---
 

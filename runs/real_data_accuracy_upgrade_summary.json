@@ -11,7 +11,7 @@
       "manifold_10d_heston_oos_bps": 18.53,
       "bates_13d_svj_oos_bps": 18.53,
       "surr_vs_fourier_bps": 12.85,
-      "speedup_x": 9.7
+      "speedup_x": 9.3
     },
     {
       "era": "2008_Oct_GFC",
@@ -19,7 +19,7 @@
       "manifold_10d_heston_oos_bps": 31.57,
       "bates_13d_svj_oos_bps": 31.57,
       "surr_vs_fourier_bps": 6.3,
-      "speedup_x": 20.1
+      "speedup_x": 18.2
     },
     {
       "era": "2011_Aug_USDowngrade",
@@ -27,7 +27,7 @@
       "manifold_10d_heston_oos_bps": 22.2,
       "bates_13d_svj_oos_bps": 22.2,
       "surr_vs_fourier_bps": 14.52,
-      "speedup_x": 30.7
+      "speedup_x": 29.9
     },
     {
       "era": "2015_Aug_FlashCrash",
@@ -35,7 +35,7 @@
       "manifold_10d_heston_oos_bps": 20.24,
       "bates_13d_svj_oos_bps": 20.24,
       "surr_vs_fourier_bps": 8.81,
-      "speedup_x": 12.9
+      "speedup_x": 13.2
     },
     {
       "era": "2018_Feb_Volmageddon",
@@ -43,7 +43,7 @@
       "manifold_10d_heston_oos_bps": 19.71,
       "bates_13d_svj_oos_bps": 19.71,
       "surr_vs_fourier_bps": 18.09,
-      "speedup_x": 15.3
+      "speedup_x": 15.5
     },
     {
       "era": "2020_Mar_COVID_FullMonth",
@@ -51,7 +51,7 @@
       "manifold_10d_heston_oos_bps": 49.57,
       "bates_13d_svj_oos_bps": 43.72,
       "surr_vs_fourier_bps": 27.41,
-      "speedup_x": 25.3
+      "speedup_x": 24.9
     },
     {
       "era": "2021_Jul_LowVol_Bull",
@@ -59,7 +59,7 @@
       "manifold_10d_heston_oos_bps": 12.31,
       "bates_13d_svj_oos_bps": 12.31,
       "surr_vs_fourier_bps": 6.81,
-      "speedup_x": 111.4
+      "speedup_x": 116.3
     },
     {
       "era": "2022_Oct_Inflation_Bear",
@@ -67,7 +67,7 @@
       "manifold_10d_heston_oos_bps": 14.18,
       "bates_13d_svj_oos_bps": 14.18,
       "surr_vs_fourier_bps": 5.34,
-      "speedup_x": 38.7
+      "speedup_x": 40.3
     },
     {
       "era": "2025_Aug_Latest_FullMonth",
@@ -75,7 +75,7 @@
       "manifold_10d_heston_oos_bps": 8.29,
       "bates_13d_svj_oos_bps": 8.29,
       "surr_vs_fourier_bps": 4.13,
-      "speedup_x": 126.8
+      "speedup_x": 130.1
     }
   ],
   "continuous_months": {
@@ -89,7 +89,7 @@
       ],
       "median_in_sample_bps": 22.98,
       "median_next_day_oos_bps": 28.32,
-      "mean_calib_sec_per_day": 1.923
+      "mean_calib_sec_per_day": 1.871
     },
     "August_2025_Latest_21Days": {
       "n_days": 21,
@@ -101,7 +101,7 @@
       ],
       "median_in_sample_bps": 8.66,
       "median_next_day_oos_bps": 8.66,
-      "mean_calib_sec_per_day": 1.895
+      "mean_calib_sec_per_day": 1.796
     }
   },
   "yen_carry_2024_08_05_06": {
