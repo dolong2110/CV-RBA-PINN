@@ -1,0 +1,99 @@
+{
+  "arm": "M3_param_bates_13d",
+  "width": 160,
+  "depth": 5,
+  "v_max": 1.0,
+  "n_params": 105441,
+  "box": {
+    "kappa_min": 0.3,
+    "kappa_max": 10.5,
+    "theta_min": 0.01,
+    "theta_max": 0.42,
+    "xi_min": 0.1,
+    "xi_max": 2.9,
+    "rho_min": -0.985,
+    "rho_max": -0.15,
+    "lam_min": 0.0,
+    "lam_max": 2.4,
+    "mu_j_min": -0.28,
+    "mu_j_max": -0.01,
+    "sig_j_min": 0.04,
+    "sig_j_max": 0.26,
+    "n_merton": 14
+  },
+  "gate2_param_bates": 0.002143062564287886,
+  "gate2_v0_source": 0.0,
+  "gate3_param_bates": 0.0,
+  "adam_sec": 521.0,
+  "total_sec": 1591.18,
+  "rounds": [
+    {
+      "lbfgs_pre_loss": 0.0006961719315134641,
+      "lbfgs_post_loss": 0.0003190891756488503,
+      "lbfgs_best_loss": 0.0003190891756488503,
+      "lbfgs_evals": 604,
+      "lbfgs_iters": 550,
+      "lbfgs_rolled_back": false,
+      "lbfgs_sec": 485.7578,
+      "trace": [
+        [
+          0,
+          0.0006961719315134641
+        ],
+        [
+          200,
+          0.0006118214851697987
+        ],
+        [
+          400,
+          0.00042418122854945425
+        ],
+        [
+          600,
+          0.0003218428774743543
+        ],
+        [
+          604,
+          0.0003190891756488503
+        ]
+      ],
+      "round_sec": 486.72
+    },
+    {
+      "lbfgs_pre_loss": 0.0007910391884519022,
+      "lbfgs_post_loss": 0.00023055983985316295,
+      "lbfgs_best_loss": 0.00023055983985316295,
+      "lbfgs_evals": 587,
+      "lbfgs_iters": 550,
+      "lbfgs_rolled_back": false,
+      "lbfgs_sec": 581.2656,
+      "trace": [
+        [
+          0,
+          0.0007910391884519022
+        ],
+        [
+          200,
+          0.00046408164018758884
+        ],
+        [
+          400,
+          0.00031684275500846776
+        ],
+        [
+          587,
+          0.00023055983985316295
+        ]
+      ],
+      "round_sec": 583.46
+    }
+  ],
+  "zeroshot_bates_benchmark_overall": {
+    "c": 0.004,
+    "cx": 0.0213,
+    "gam": 0.2797,
+    "cv": 0.1442,
+    "cxv": 0.4331,
+    "cvv": 0.8221
+  }
+}

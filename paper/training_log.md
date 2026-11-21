@@ -1,6 +1,6 @@
 # Master Training Telemetry Log (`CV-RBA-PINN`)
 
-- **Total Logged Training Runs**: `39` (structured JSONL at `runs/training_history_log.jsonl`)
+- **Total Logged Training Runs**: `42` (structured JSONL at `runs/training_history_log.jsonl`)
 - Every single training execution automatically appends its exact hyperparameters, loss descent, wall-clock seconds, 6-Greek accuracy, and market pricing fit to this registry.
 
 | UTC Timestamp | Run ID | Arm | Regime / Dataset | $v_{\max}$ | Train (s) | Post-LBFGS Loss | Price Rel | Gamma Rel | Vega Rel | Vanna Rel | Market vs Fourier (bps) |
@@ -44,3 +44,6 @@
 | `2026-11-21T13:43:12Z` | `slv/M3_slv_SLV_seed2` | `M3_slv` | `Heston_SLV` | `0.50` | `1167.5` | `2.60e-06` | `0.0004` | `0.0244` | `0.0168` | `0.0538` | — |
 | `2026-11-21T13:52:20Z` | `bates/B0_bates_BATES_seed0` | `B0_bates` | `Bates_SVJ_PIDE` | `0.50` | `219.0` | `2.86e-03` | `0.0483` | `0.7988` | `0.6859` | `0.9946` | — |
 | `2026-11-21T14:09:26Z` | `bates/M3_bates_BATES_seed0` | `M3_bates` | `Bates_SVJ_PIDE` | `0.50` | `1025.4` | `7.48e-06` | `0.0006` | `0.0598` | `0.0327` | `0.1329` | — |
+| `2026-11-21T20:23:11Z` | `param/M3_param_wide_m192_seed0` | `M3_param_wide_m192` | `10D_SPX_Manifold_Wide` | `0.36` | `1735.7` | `5.60e-05` | `0.0034` | `0.1178` | `0.0938` | `0.2588` | — |
+| `2026-11-21T20:52:32Z` | `param/M3_param_crisis_m192_seed0` | `M3_param_crisis_m192` | `10D_SPX_Manifold_Crisis` | `1.00` | `1759.1` | `1.95e-04` | `0.0057` | `0.3633` | `0.1577` | `0.5590` | — |
+| `2026-11-21T21:19:04Z` | `bates/M3_param_bates_13d_seed0` | `M3_param_bates_13d` | `13D_Bates_SVJ_Manifold_Box` | `1.00` | `1591.2` | `2.31e-04` | `0.0040` | `0.2797` | `0.1442` | `0.4331` | — |

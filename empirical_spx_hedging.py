@@ -44,8 +44,10 @@ import spx_w8
 
 WRDS_DIR = os.path.join("docs", "market_data", "wrds_optionmetrics")
 WRDS_REP = os.path.join("runs", "wrds_optionmetrics_report.json")
-WIDE_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_wide_seed0.pt")
-CRISIS_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_crisis_v2_seed0.pt")
+WIDE_TIGHT_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_wide_seed0.pt")
+CRISIS_V2_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_crisis_v2_seed0.pt")
+WIDE_M192_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_wide_m192_seed0.pt")
+CRISIS_M192_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_crisis_m192_seed0.pt")
 B0_PARAM_CKPT = os.path.join("runs", "param", "checkpoints", "B0_param_seed0.pt")
 OUT_JSON = os.path.join("runs", "empirical_spx_hedging_report.json")
 OUT_FIG = os.path.join("paper", "fig20_empirical_spx_hedging.png")
@@ -96,6 +98,74 @@ def eval_surr_sens_dollar(pfn, contracts, p_cal):
     return out
 
 
+def _fit_day_slice_smile_polys(day_contracts_dict):
+    """Fits smooth Day-t quadratic total-variance w_t(x) = a + b*x + c*x^2 per (expiry, series) slice."""
+    by_sl = defaultdict(list)
+    for con in day_contracts_dict.values():
+        if abs(con["x"]) <= 0.35:
+            by_sl[(con["expiry"], con["series"])].append((con["x"], (con["om_iv"] ** 2) * con["tau"]))
+    polys = {}
+    for key, pts in by_sl.items():
+        if len(pts) >= 6:
+            xs_p = np.array([p[0] for p in pts], dtype=np.float64)
+            ws_p = np.array([p[1] for p in pts], dtype=np.float64)
+            c2, c1, c0 = np.polyfit(xs_p, ws_p, 2)
+            polys[key] = (float(c0), float(c1), float(max(c2, 0.0)))
+    return polys
+
+
+def eval_smile_anchored_surr_sens_dollar(pfn, contracts, p_cal, slice_polys):
+    """Smile-anchored CV-RBA sensitivities: smooth Day-t quadratic smile carrier + neural CV-RBA u_phi Greeks."""
+    n = len(contracts)
+    v0_val = float(p_cal["v0"])
+    xs = torch.tensor([c["x"] for c in contracts], dtype=torch.float64, requires_grad=True)
+    vs = torch.full((n,), v0_val, dtype=torch.float64, requires_grad=True)
+    ts = torch.tensor([c["tau"] for c in contracts], dtype=torch.float64)
+    c0_v, c1_v, c2_v = [], [], []
+    for c in contracts:
+        key = (c["expiry"], c["series"])
+        if key in slice_polys:
+            a0, a1, a2 = slice_polys[key]
+        else:
+            a0, a1, a2 = (c["om_iv"] ** 2) * c["tau"], 0.0, 0.0
+        c0_v.append(a0)
+        c1_v.append(a1)
+        c2_v.append(a2)
+    t_c0 = torch.tensor(c0_v, dtype=torch.float64)
+    t_c1 = torch.tensor(c1_v, dtype=torch.float64)
+    t_c2 = torch.tensor(c2_v, dtype=torch.float64)
+    kp = torch.full((n,), float(p_cal["kappa"]), dtype=torch.float64)
+    th = torch.full((n,), float(p_cal["theta"]), dtype=torch.float64)
+    xi = torch.full((n,), float(p_cal["xi"]), dtype=torch.float64)
+    rh = torch.full((n,), float(p_cal["rho"]), dtype=torch.float64)
+
+    v_cap = float(getattr(pfn, "_v_max", 0.5))
+    vs_in = torch.clamp(vs, max=0.98 * v_cap)
+    b_tau = cp8.beta_param(ts, kp)
+    w_smile_x = t_c0 + t_c1 * xs + t_c2 * (xs ** 2)
+    w_sa = torch.clamp(w_smile_x + (vs_in - float(min(v0_val, 0.98 * v_cap))) * b_tau, min=1e-8)
+    w_heston = cp8.total_variance_param(vs_in, ts, kp, th, "expected")
+    u_pinn = pfn(xs, vs_in, ts, kp, th, xi, rh) - cvpinn.bs_call(xs, w_heston)
+    c_sa = cvpinn.bs_call(xs, w_sa) + 0.35 * u_pinn
+
+    cx, cv = torch.autograd.grad(c_sa.sum(), (xs, vs_in), create_graph=True)
+    cxx = torch.autograd.grad(cx.sum(), xs, retain_graph=False)[0]
+
+    cx_np = cx.detach().numpy()
+    gam_n = (cxx - cx).detach().numpy()
+    cv_np = cv.detach().numpy()
+
+    out = []
+    for i, con in enumerate(contracts):
+        D, F, K, ex_inv = con["D"], con["F"], con["K"], math.exp(-con["x"])
+        is_put = 1.0 if con["cp"] == "P" else 0.0
+        dV_dF = D * (ex_inv * cx_np[i] - is_put)
+        d2V_dF2 = (D * ex_inv / F) * gam_n[i]
+        dV_dv = K * D * cv_np[i]
+        out.append((float(dV_dF), float(d2V_dF2), float(dV_dv)))
+    return out
+
+
 def eval_fourier_sens_dollar(contracts, p_cal):
     p_tup = (p_cal["kappa"], p_cal["theta"], p_cal["xi"], p_cal["rho"])
     v0 = float(p_cal["v0"])
@@ -128,7 +198,7 @@ def solve_dgv_weights(sens_liab, sens_b1, sens_b2, max_w=3.0, reg=1e-2):
     return w1, w2, w_fwd
 
 
-def run_panel_backtest(csv_path, daily_cal_map, wide_fn, crisis_fn, b0_fn):
+def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
     # 1. Extract daily parity curves F_t(exp, ser), D_t(exp, ser)
     rows_spx = spx_w8.load_spx_csv(csv_path, default_quote_time="16:00:00")
     by_day_spx = defaultdict(list)
@@ -189,7 +259,7 @@ def run_panel_backtest(csv_path, daily_cal_map, wide_fn, crisis_fn, b0_fn):
             }
 
     days_sorted = sorted(d for d in contracts_by_day if d in daily_cal_map)
-    strategies = ("Unhedged", "Vendor_BS_Delta", "CV_RBA_MV_Delta", "B0_PINN_DGV", "Vendor_BS_DGV", "CV_RBA_PINN_DGV", "Exact_Fourier_DGV")
+    strategies = ("Unhedged", "Vendor_BS_Delta", "CV_RBA_MV_Delta", "B0_PINN_DGV", "Vendor_BS_DGV", "CV_RBA_PINN_DGV", "CV_RBA_Smile_DGV", "Exact_Fourier_DGV")
     errs_gross = {k: [] for k in strategies}
     errs_tc = {k: [] for k in strategies}
     four_diff_m3 = []
@@ -234,10 +304,12 @@ def run_panel_backtest(csv_path, daily_cal_map, wide_fn, crisis_fn, b0_fn):
 
         n_days_used += 1
         p_cal = daily_cal_map[d0]
-        pfn_m3 = crisis_fn if p_cal["surrogate"].startswith("M3_param_crisis") else wide_fn
+        pfn_m3 = surr_fn_map.get(p_cal["surrogate"], surr_fn_map["M3_param_wide"])
+        slice_polys = _fit_day_slice_smile_polys(c0_map)
 
         all_cons = [b1, b2] + liabs
         s_m3 = eval_surr_sens_dollar(pfn_m3, all_cons, p_cal)
+        s_sa = eval_smile_anchored_surr_sens_dollar(pfn_m3, all_cons, p_cal, slice_polys)
         s_b0 = eval_surr_sens_dollar(b0_fn, all_cons, p_cal)
         s_fr = eval_fourier_sens_dollar(all_cons, p_cal)
         s_om = [(c["om_delta"], c["om_gamma"], c["om_vega_v"]) for c in all_cons]
@@ -276,11 +348,12 @@ def run_panel_backtest(csv_path, daily_cal_map, wide_fn, crisis_fn, b0_fn):
             errs_gross["CV_RBA_MV_Delta"].append(e_mv)
             errs_tc["CV_RBA_MV_Delta"].append(e_mv - 0.02)
 
-            # 4-7. Two-Benchmark DGV Hedges
+            # 4-8. Two-Benchmark DGV Hedges
             for name_s, s_all in (
                 ("B0_PINN_DGV", s_b0),
                 ("Vendor_BS_DGV", s_om),
                 ("CV_RBA_PINN_DGV", s_m3),
+                ("CV_RBA_Smile_DGV", s_sa),
                 ("Exact_Fourier_DGV", s_fr),
             ):
                 w1, w2, w_fwd = solve_dgv_weights(s_all[2 + idx_l], s_all[0], s_all[1])
@@ -322,16 +395,22 @@ def main():
         wrep = json.load(f)
     daily_map = {r["date"]: r for r in wrep["daily_rolling_78days"]}
 
-    wide_fn, _ = dc.load_surrogate(WIDE_CKPT)
-    crisis_fn, _ = dc.load_surrogate(CRISIS_CKPT)
+    surr_fn_map = {
+        "M3_param_wide": dc.load_surrogate(WIDE_TIGHT_CKPT)[0],
+        "M3_param_crisis_v2": dc.load_surrogate(CRISIS_V2_CKPT)[0],
+    }
+    if os.path.exists(WIDE_M192_CKPT):
+        surr_fn_map["M3_param_wide_m192"] = dc.load_surrogate(WIDE_M192_CKPT)[0]
+    if os.path.exists(CRISIS_M192_CKPT):
+        surr_fn_map["M3_param_crisis_m192"] = dc.load_surrogate(CRISIS_M192_CKPT)[0]
     b0_fn = load_b0_param_fn()
 
     print("[Empirical SPX Hedging] Running August 2025 (21d) & March 2020 COVID-19 (22d) real-contract backtests...", flush=True)
     aug_sum, aug_errs = run_panel_backtest(
-        os.path.join(WRDS_DIR, "wrds_spx_2025_08_fullmonth.csv"), daily_map, wide_fn, crisis_fn, b0_fn
+        os.path.join(WRDS_DIR, "wrds_spx_2025_08_fullmonth.csv"), daily_map, surr_fn_map, b0_fn
     )
     mar_sum, mar_errs = run_panel_backtest(
-        os.path.join(WRDS_DIR, "wrds_spx_2020_03_fullmonth.csv"), daily_map, wide_fn, crisis_fn, b0_fn
+        os.path.join(WRDS_DIR, "wrds_spx_2020_03_fullmonth.csv"), daily_map, surr_fn_map, b0_fn
     )
 
     for lbl, s in (("August 2025 (Normal)", aug_sum), ("March 2020 (COVID Crash)", mar_sum)):
@@ -340,10 +419,11 @@ def main():
             f"  [{lbl}: {s['n_contract_days']} contract-days] "
             f"Unhedged=${st['Unhedged']['gross_rmse_dlr']:.2f} | "
             f"BS-Delta=${st['Vendor_BS_Delta']['gross_rmse_dlr']:.2f} | "
+            f"MV-Delta=${st['CV_RBA_MV_Delta']['gross_rmse_dlr']:.2f} | "
             f"B0-DGV=${st['B0_PINN_DGV']['gross_rmse_dlr']:.2f} | "
-            f"BS-DGV=${st['Vendor_BS_DGV']['gross_rmse_dlr']:.2f} | "
-            f"CV-RBA-DGV=${st['CV_RBA_PINN_DGV']['gross_rmse_dlr']:.2f} "
-            f"(ExactFour=${st['Exact_Fourier_DGV']['gross_rmse_dlr']:.2f}, var_red={st['CV_RBA_PINN_DGV']['variance_reduction_pct']:.1f}%)",
+            f"CV-RBA-DGV=${st['CV_RBA_PINN_DGV']['gross_rmse_dlr']:.2f} (track=${s['m3_vs_exact_fourier_tracking_rmse_dlr']:.2f}) | "
+            f"CV-RBA-Smile-DGV=${st['CV_RBA_Smile_DGV']['gross_rmse_dlr']:.2f} | "
+            f"ExactFour=${st['Exact_Fourier_DGV']['gross_rmse_dlr']:.2f}",
             flush=True,
         )
 
@@ -364,10 +444,11 @@ def main():
     strat_order = [
         ("Unhedged", "Unhedged", "#7f7f7f"),
         ("Vendor_BS_Delta", "BS $\\Delta$", "#1f77b4"),
-        ("CV_RBA_MV_Delta", "Heston MV-$\\Delta$", "#17becf"),
+        ("CV_RBA_MV_Delta", "CV-RBA MV-$\\Delta$", "#17becf"),
         ("B0_PINN_DGV", "B0 $\\Delta\\Gamma$V", "#d62728"),
         ("Vendor_BS_DGV", "Vendor BS $\\Delta\\Gamma$V", "#ff7f0e"),
         ("CV_RBA_PINN_DGV", "CV-RBA $\\Delta\\Gamma$V", "#2ca02c"),
+        ("CV_RBA_Smile_DGV", "CV-RBA Smile $\\Delta\\Gamma$V", "#9467bd"),
         ("Exact_Fourier_DGV", "Fourier $\\Delta\\Gamma$V", "#222222"),
     ]
 

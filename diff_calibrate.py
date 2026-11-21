@@ -35,13 +35,14 @@ DEFAULT_PARAM_CKPT = os.path.join("runs", "param", "checkpoints", "M3_param_plus
 def load_surrogate(ckpt_path=DEFAULT_PARAM_CKPT, box=None):
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     arm_base = ckpt.get("arm", "M_param_plus")
-    extra = bool(ckpt.get("extra_scales", ("plus" in arm_base) or ("wide" in arm_base) or ("crisis" in arm_base) or ("plus" in ckpt.get("upgraded_arm", ""))))
+    extra = bool(ckpt.get("extra_scales", ("plus" in arm_base) or ("wide" in arm_base) or ("crisis" in arm_base) or ("m192" in arm_base) or ("plus" in ckpt.get("upgraded_arm", ""))))
     width = int(ckpt["width"])
+    depth = int(ckpt.get("depth", 4))
     v_max = float(ckpt.get("v_max", 0.5))
     dom = cvpinn.Domain(v_max=v_max)
     if box is None:
         box = cp8.ParamBox(**ckpt["box_dict"]) if "box_dict" in ckpt else cp8.ParamBox()
-    net = cvpinn.Mlp(8 + (2 if extra else 0), width=width, depth=4)
+    net = cvpinn.Mlp(8 + (2 if extra else 0), width=width, depth=depth)
     net.load_state_dict(ckpt["state_dict"])
     net.eval()
     for p in net.parameters():
@@ -70,20 +71,29 @@ def _map_params(raw, box: cp8.ParamBox, v0_bounds=(0.002, 0.25)):
     return kap, tht, xi, rho, v0
 
 
+def _tempered_quote_weights(quotes):
+    """Spread-tempered liquidity-balanced weights preventing penny-wing quotes from dominating ATM core."""
+    sprs = np.array([max(q[3], 1e-5) for q in quotes], dtype=np.float64)
+    floor_s = max(0.35 * float(np.median(sprs)), 5e-4)
+    w_spr = 1.0 / np.maximum(sprs, floor_s) ** 2
+    w_spr = w_spr / max(float(np.mean(w_spr)), 1e-30)
+    w_blend = 0.5 * w_spr + 0.5
+    return torch.tensor(w_blend / float(np.mean(w_blend)), dtype=torch.float64)
+
+
 def calibrate_day1_differentiable(quotes, ckpt_path=DEFAULT_PARAM_CKPT, n_starts=8,
                                   adam_steps=60, lbfgs_iter=30, seed=0, preloaded=None, v0_bounds=None):
     """Fits (kappa, theta, xi, rho, v0(t1)) by exact PyTorch autograd through M3_param_plus / wide / crisis."""
     price_fn_param, box = load_surrogate(ckpt_path) if preloaded is None else preloaded
     if v0_bounds is None:
         vm = float(getattr(price_fn_param, "_v_max", 0.5))
-        v0_bounds = (0.002, round(0.95 * vm, 4)) if vm > 0.5 else (0.002, 0.25)
+        v0_bounds = (0.002, round(0.95 * vm, 4)) if vm > 0.35 else (0.002, round(0.96 * vm, 4))
     t0 = time.perf_counter()
 
     taus = torch.tensor([q[0] for q in quotes], dtype=torch.float64)
     xs = torch.tensor([q[1] for q in quotes], dtype=torch.float64)
     ym = torch.tensor([q[2] for q in quotes], dtype=torch.float64)
-    ws = torch.tensor([1.0 / max(q[3], 1e-4) ** 2 for q in quotes], dtype=torch.float64)
-    ws = ws / ws.mean()
+    ws = _tempered_quote_weights(quotes)
 
     n_q = len(quotes)
     gen = torch.Generator().manual_seed(seed)
@@ -152,7 +162,7 @@ def calibrate_day1_differentiable(quotes, ckpt_path=DEFAULT_PARAM_CKPT, n_starts
         best_idx = int(torch.argmin(losses).item())
 
     best_raw = raw[best_idx].detach().clone().requires_grad_(True)
-    lbfgs = torch.optim.LBFGS([best_raw], lr=1.0, max_iter=lbfgs_iter, line_search_fn="strong_wolfe", tolerance_grad=1e-11, tolerance_change=1e-14)
+    lbfgs = torch.optim.LBFGS([best_raw], lr=1.0, max_iter=lbfgs_iter, line_search_fn="strong_wolfe", tolerance_grad=1e-12, tolerance_change=1e-15)
 
     def closure():
         lbfgs.zero_grad()
@@ -160,7 +170,7 @@ def calibrate_day1_differentiable(quotes, ckpt_path=DEFAULT_PARAM_CKPT, n_starts
         pr = price_fn_param(
             xs, vv.expand(n_q), taus, kp.expand(n_q), th.expand(n_q), xv.expand(n_q), rh.expand(n_q)
         )
-        loss_1 = (ws * (pr - ym) ** 2).mean()
+        loss_1 = 1e8 * (ws * (pr - ym) ** 2).mean()
         loss_1.backward()
         return loss_1
 
@@ -188,18 +198,17 @@ def calibrate_day1_differentiable(quotes, ckpt_path=DEFAULT_PARAM_CKPT, n_starts
 
 
 def recalibrate_day2_differentiable(quotes_t2, struct_params, preloaded=None, ckpt_path=DEFAULT_PARAM_CKPT, v0_max=None):
-    """1D autograd L-BFGS polish of scalar v0(t2) on Day-2 quotes."""
+    """1D autograd L-BFGS polish of scalar v0(t2) on Day-2 quotes (scaled in bps^2 so Strong-Wolfe converges to machine precision)."""
     price_fn_param, _ = load_surrogate(ckpt_path) if preloaded is None else preloaded
     if v0_max is None:
         vm = float(getattr(price_fn_param, "_v_max", 0.5))
-        v0_max = round(0.95 * vm, 4) if vm > 0.5 else 0.25
+        v0_max = round(0.95 * vm, 4) if vm > 0.35 else round(0.96 * vm, 4)
     v_span = v0_max - 0.002
     t0 = time.perf_counter()
     taus = torch.tensor([q[0] for q in quotes_t2], dtype=torch.float64)
     xs = torch.tensor([q[1] for q in quotes_t2], dtype=torch.float64)
     ym = torch.tensor([q[2] for q in quotes_t2], dtype=torch.float64)
-    ws = torch.tensor([1.0 / max(q[3], 1e-4) ** 2 for q in quotes_t2], dtype=torch.float64)
-    ws = ws / ws.mean()
+    ws = _tempered_quote_weights(quotes_t2)
     n_q = len(quotes_t2)
 
     kp = torch.full_like(xs, struct_params["kappa"])
@@ -208,7 +217,7 @@ def recalibrate_day2_differentiable(quotes_t2, struct_params, preloaded=None, ck
     rh = torch.full_like(xs, struct_params["rho"])
 
     with torch.no_grad():
-        g_raw = torch.linspace(-4.5, 4.5, 32, dtype=torch.float64)
+        g_raw = torch.linspace(-5.5, 5.5, 64, dtype=torch.float64)
         g_vv = 0.002 + v_span * torch.sigmoid(g_raw)
         n_g = len(g_raw)
         pr_g = price_fn_param(
@@ -220,20 +229,23 @@ def recalibrate_day2_differentiable(quotes_t2, struct_params, preloaded=None, ck
             xv[None, :].expand(n_g, n_q).reshape(-1),
             rh[None, :].expand(n_g, n_q).reshape(-1),
         ).reshape(n_g, n_q)
-        g_losses = (ws[None, :] * (pr_g - ym[None, :]) ** 2).mean(dim=1)
+        g_losses = 1e8 * (ws[None, :] * (pr_g - ym[None, :]) ** 2).mean(dim=1)
         init_idx = int(torch.argmin(g_losses).item())
         best_r = float(g_raw[init_idx].item())
         best_l = float(g_losses[init_idx].item())
 
     raw_v = torch.tensor([best_r], dtype=torch.float64, requires_grad=True)
-    lbfgs = torch.optim.LBFGS([raw_v], lr=1.0, max_iter=20, line_search_fn="strong_wolfe")
+    lbfgs = torch.optim.LBFGS(
+        [raw_v], lr=1.0, max_iter=25, line_search_fn="strong_wolfe",
+        tolerance_grad=1e-12, tolerance_change=1e-15,
+    )
 
     def closure():
         nonlocal best_r, best_l
         lbfgs.zero_grad()
         vv = 0.002 + v_span * torch.sigmoid(raw_v[0])
         pr = price_fn_param(xs, vv.expand(n_q), taus, kp, th, xv, rh)
-        loss = (ws * (pr - ym) ** 2).mean()
+        loss = 1e8 * (ws * (pr - ym) ** 2).mean()
         lv = float(loss.detach().item())
         if math.isfinite(lv) and lv < best_l:
             best_l = lv

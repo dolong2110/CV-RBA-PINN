@@ -149,6 +149,28 @@ class TestExtensions(unittest.TestCase):
         for k in ("c", "cx", "gam", "cv", "cxv", "cvv"):
             self.assertLessEqual(float(np.max(np.abs(ref_b[k] - ref_h[k]))), 1e-13)
 
+    def test_param_bates_13d_and_manifold_192_gates(self):
+        import cvpinn_param_bates as cpb
+
+        dom = cvpinn.Domain(v_max=1.0)
+        box = cpb.BatesParamBox()
+        g2, v0_src = cpb.gate2_param_bates(dom, box, n=128, seed=0)
+        g3 = cpb.gate3_param_bates(dom, box, n=128, seed=0)
+        self.assertLessEqual(g2, 5e-3)
+        self.assertEqual(v0_src, 0.0)
+        self.assertEqual(g3, 0.0)
+
+        for ck in (
+            os.path.join("runs", "param", "checkpoints", "M3_param_wide_m192_seed0.pt"),
+            os.path.join("runs", "param", "checkpoints", "M3_param_crisis_m192_seed0.pt"),
+        ):
+            if os.path.exists(ck):
+                pfn, lbox = dc.load_surrogate(ck)
+                self.assertAlmostEqual(lbox.kappa_max, 10.5, places=5)
+                x0 = torch.tensor([-0.25, 0.0, 0.25], dtype=torch.float64)
+                c0 = pfn(x0, torch.full_like(x0, 0.09), torch.zeros_like(x0), torch.full_like(x0, 7.5), torch.full_like(x0, 0.06), torch.full_like(x0, 1.9), torch.full_like(x0, -0.88)).detach()
+                self.assertLessEqual(float((c0 - torch.clamp(torch.exp(x0) - 1.0, min=0.0)).abs().max().item()), 1e-15)
+
 
 if __name__ == "__main__":
     unittest.main()
