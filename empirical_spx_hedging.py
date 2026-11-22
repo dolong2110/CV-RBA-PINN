@@ -140,13 +140,19 @@ def eval_smile_anchored_surr_sens_dollar(pfn, contracts, p_cal, slice_polys):
     rh = torch.full((n,), float(p_cal["rho"]), dtype=torch.float64)
 
     v_cap = float(getattr(pfn, "_v_max", 0.5))
+    v_anchor_val = float(min(v0_val, 0.98 * v_cap))
     vs_in = torch.clamp(vs, max=0.98 * v_cap)
+    v_anchor = torch.full_like(vs_in, v_anchor_val)
     b_tau = cp8.beta_param(ts, kp)
     w_smile_x = t_c0 + t_c1 * xs + t_c2 * (xs ** 2)
-    w_sa = torch.clamp(w_smile_x + (vs_in - float(min(v0_val, 0.98 * v_cap))) * b_tau, min=1e-8)
+    w_sa = torch.clamp(w_smile_x + (vs_in - v_anchor_val) * b_tau, min=1e-8)
     w_heston = cp8.total_variance_param(vs_in, ts, kp, th, "expected")
+    w_heston_0 = cp8.total_variance_param(v_anchor, ts, kp, th, "expected")
     u_pinn = pfn(xs, vs_in, ts, kp, th, xi, rh) - cvpinn.bs_call(xs, w_heston)
-    c_sa = cvpinn.bs_call(xs, w_sa) + 0.35 * u_pinn
+    u_pinn_0 = pfn(xs, v_anchor, ts, kp, th, xi, rh) - cvpinn.bs_call(xs, w_heston_0)
+    # Exact parameter-free anchor subtraction: c_SA(x, v0*, tau) == b_BS(x, w_smile_t(x)) identically
+    # while d c_SA / dv |_{v=v0*} = beta(tau) b_w(x, w_smile_t) + d u_phi / dv |_{v=v0*}
+    c_sa = cvpinn.bs_call(xs, w_sa) + (u_pinn - u_pinn_0)
 
     cx, cv = torch.autograd.grad(c_sa.sum(), (xs, vs_in), create_graph=True)
     cxx = torch.autograd.grad(cx.sum(), xs, retain_graph=False)[0]
@@ -210,8 +216,12 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
         sl, _ = spx_w8.process_chain_parity_and_quotes(drows)
         parity_by_day[d] = {(s["expiry"], s["series"]): s for s in sl}
 
-    # 2. Load raw WRDS optionid records with vendor Greeks
+    # 2. Load raw WRDS optionid records:
+    #    - Day-t entry map (`contracts_by_day`) enforces clean tradable liquidity (`bid > 0.25`, `spr/mid <= 0.20`, valid IV).
+    #    - Day-(t+1) mark-to-market map (`mark_by_day`) accepts ALL valid positive closing quotes (`bid > 0`, `ask >= bid`)
+    #      so zero ex-post spread-widening survivorship bias occurs during volatility spikes!
     contracts_by_day = defaultdict(dict)
+    mark_by_day = defaultdict(dict)
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             d = r["date"].strip()
@@ -222,11 +232,22 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
             if (exp_s, ser) not in parity_by_day[d]:
                 continue
             bid, ask = float(r["best_bid"]), float(r["best_offer"])
-            if bid <= 0.25 or ask <= bid:
+            if bid <= 0.0 or ask < bid:
                 continue
             mid = 0.5 * (bid + ask)
             spr = ask - bid
-            if spr / mid > 0.20:
+            sl = parity_by_day[d][(exp_s, ser)]
+            k = float(r["strike_price"]) * 0.001
+            x = math.log(sl["F"] / k)
+            oid = r["optionid"].strip()
+            mark_by_day[d][oid] = {
+                "optionid": oid,
+                "mid": mid,
+                "half_spr": 0.5 * spr,
+                "F": sl["F"],
+                "D": sl["D"],
+            }
+            if bid <= 0.25 or ask <= bid or (spr / max(mid, 1e-8) > 0.20):
                 continue
             iv_s, del_s, gam_s, veg_s = r["impl_volatility"].strip(), r["delta"].strip(), r["gamma"].strip(), r["vega"].strip()
             if not (iv_s and del_s and gam_s and veg_s):
@@ -234,10 +255,6 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
             iv = float(iv_s)
             if iv <= 0.03:
                 continue
-            sl = parity_by_day[d][(exp_s, ser)]
-            k = float(r["strike_price"]) * 0.001
-            x = math.log(sl["F"] / k)
-            oid = r["optionid"].strip()
             contracts_by_day[d][oid] = {
                 "optionid": oid,
                 "expiry": exp_s,
@@ -262,13 +279,14 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
     strategies = ("Unhedged", "Vendor_BS_Delta", "CV_RBA_MV_Delta", "B0_PINN_DGV", "Vendor_BS_DGV", "CV_RBA_PINN_DGV", "CV_RBA_Smile_DGV", "Exact_Fourier_DGV")
     errs_gross = {k: [] for k in strategies}
     errs_tc = {k: [] for k in strategies}
+    day_sq_errs = {k: defaultdict(list) for k in strategies}
     four_diff_m3 = []
     four_diff_b0 = []
     n_days_used = 0
 
     for i in range(len(days_sorted) - 1):
         d0, d1 = days_sorted[i], days_sorted[i + 1]
-        c0_map, c1_map = contracts_by_day[d0], contracts_by_day[d1]
+        c0_map, c1_map = contracts_by_day[d0], mark_by_day[d1]
         shared_ids = set(c0_map) & set(c1_map)
         if len(shared_ids) < 15:
             continue
@@ -331,22 +349,28 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
             dV_L = c1_map[con_l["optionid"]]["mid"] - con_l["mid"]
             dF_L_move = c1_map[con_l["optionid"]]["F"] - con_l["F"]
 
+            # Short 1 liability option + long hedge portfolio:
+            # Terminal Gross PnL = hedged_pnl - dV_L, Terminal Net PnL = Gross PnL - tc_cost (tc_cost >= 0)
             # 1. Unhedged
-            errs_gross["Unhedged"].append(dV_L)
-            errs_tc["Unhedged"].append(dV_L)
+            pnl_unh = -dV_L
+            errs_gross["Unhedged"].append(pnl_unh)
+            errs_tc["Unhedged"].append(pnl_unh)
+            day_sq_errs["Unhedged"][d0].append(pnl_unh ** 2)
 
             # 2. Vendor BS Delta
             wF_bs = con_l["om_delta"] / max(con_l["D"], 0.8)
-            e_bsd = dV_L - wF_bs * dF_L_move * con_l["D"]
-            errs_gross["Vendor_BS_Delta"].append(e_bsd)
-            errs_tc["Vendor_BS_Delta"].append(e_bsd - 0.02)
+            pnl_bsd = wF_bs * dF_L_move * con_l["D"] - dV_L
+            errs_gross["Vendor_BS_Delta"].append(pnl_bsd)
+            errs_tc["Vendor_BS_Delta"].append(pnl_bsd - 0.02)
+            day_sq_errs["Vendor_BS_Delta"][d0].append(pnl_bsd ** 2)
 
             # 3. CV-RBA Minimum-Variance Skew-Adjusted Delta: dV/dF_MV = dV/dF + (rho*xi / F) * dV/dv
             dF_m3, g_m3, v_m3 = s_m3[2 + idx_l]
             wF_mv = dF_m3 + (rho_xi_scale / con_l["F"]) * v_m3
-            e_mv = dV_L - wF_mv * dF_L_move
-            errs_gross["CV_RBA_MV_Delta"].append(e_mv)
-            errs_tc["CV_RBA_MV_Delta"].append(e_mv - 0.02)
+            pnl_mv = wF_mv * dF_L_move - dV_L
+            errs_gross["CV_RBA_MV_Delta"].append(pnl_mv)
+            errs_tc["CV_RBA_MV_Delta"].append(pnl_mv - 0.02)
+            day_sq_errs["CV_RBA_MV_Delta"][d0].append(pnl_mv ** 2)
 
             # 4-8. Two-Benchmark DGV Hedges
             for name_s, s_all in (
@@ -358,10 +382,11 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
             ):
                 w1, w2, w_fwd = solve_dgv_weights(s_all[2 + idx_l], s_all[0], s_all[1])
                 hedged_pnl = w1 * dV_b1 + w2 * dV_b2 + w_fwd * raw_dF
-                err_g = dV_L - hedged_pnl
+                pnl_g = hedged_pnl - dV_L
                 tc_cost = abs(w1) * tc_b1 + abs(w2) * tc_b2 + 0.02
-                errs_gross[name_s].append(err_g)
-                errs_tc[name_s].append(err_g - tc_cost)
+                errs_gross[name_s].append(pnl_g)
+                errs_tc[name_s].append(pnl_g - tc_cost)
+                day_sq_errs[name_s][d0].append(pnl_g ** 2)
 
             four_diff_m3.append(errs_gross["CV_RBA_PINN_DGV"][-1] - errs_gross["Exact_Fourier_DGV"][-1])
             four_diff_b0.append(errs_gross["B0_PINN_DGV"][-1] - errs_gross["Exact_Fourier_DGV"][-1])

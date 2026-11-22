@@ -42,7 +42,7 @@ import training_logger as tlog
 GH_NODES_NP, GH_WEIGHTS_NP = np.polynomial.hermite.hermgauss(16)
 GH_NODES = torch.tensor(GH_NODES_NP, dtype=torch.float64)
 GH_WEIGHTS = torch.tensor(GH_WEIGHTS_NP / math.sqrt(math.pi), dtype=torch.float64)
-LOG_FACT = [math.lgamma(n + 1) for n in range(20)]
+LOG_FACT = [math.lgamma(n + 1) for n in range(40)]
 
 BATES_DIR = os.path.join("runs", "bates")
 OUT_JSON = os.path.join("runs", "bates_pide_report.json")
@@ -58,7 +58,7 @@ class BatesSVJ:
     lam: float = 0.80      # Jump intensity (jumps / yr)
     mu_j: float = -0.12    # Mean log-jump size
     sig_j: float = 0.15    # Jump volatility
-    n_merton: int = 16
+    n_merton: int = 28
 
     @property
     def k_bar(self) -> float:
@@ -174,10 +174,49 @@ def operator_bates(fn, x, v, tau, bp: BatesSVJ, clamp_jump_domain=False, x_max=2
     return l_diff - bp.lam * j_int
 
 
-def gate2_bates(bp: BatesSVJ, dom: cvpinn.Domain, n=1024, seed=0):
+def gate2_bates_analytic(bp: BatesSVJ, dom: cvpinn.Domain, n=1024, seed=0):
+    """Exact analytical PIDE carrier cancellation check using Gaussian-Merton shift E_J[b(x_n+J, w_n)] = b(x_{n+1}, w_{n+1})."""
     gen = torch.Generator().manual_seed(seed)
     x, v, tau = cvpinn.sample_with_vmin(n, n // 16, dom, gen)
-    # Use tau >= 0.02 where 16-node GH on smooth BS call is exact to machine precision
+    tau = torch.clamp(tau, min=1e-3)
+    x_g = x.detach().clone().requires_grad_(True)
+    v_g = v.detach().clone().requires_grad_(True)
+    t_g = tau.detach().clone().requires_grad_(True)
+    b_val = merton_carrier_expected(x_g, v_g, t_g, bp)
+    ones = torch.ones_like(b_val)
+    b_x, b_v, b_tau = torch.autograd.grad(b_val, (x_g, v_g, t_g), ones, create_graph=True)
+    b_xx, b_xv = torch.autograd.grad(b_x, (x_g, v_g), torch.ones_like(b_x), create_graph=True)
+    b_vv = cvpinn.grad(b_v, v_g)
+    l_diff = (
+        b_tau
+        - 0.5 * v_g * (b_xx - b_x)
+        - bp.rho * bp.xi * v_g * b_xv
+        - 0.5 * (bp.xi ** 2) * v_g * b_vv
+        - bp.kappa * (bp.theta - v_g) * b_v
+        + bp.lam * bp.k_bar * b_x
+    )
+    # Exact analytical expected jump E_J[b_MJD(x+J) - b_MJD(x)] via Poisson index shift n -> n+1
+    w_base = cvpinn.total_variance(v_g, t_g, bp.to_heston(), "expected")
+    lt = bp.lam * t_g
+    lt_safe = torch.clamp(lt, min=1e-30)
+    log_lt = torch.log(lt_safe)
+    x_drift = x_g - bp.lam * bp.k_bar * t_g
+    j_shift = bp.mu_j + 0.5 * (bp.sig_j ** 2)
+    sj2 = bp.sig_j ** 2
+    eb_shift = torch.zeros_like(x_g)
+    for m in range(bp.n_merton):
+        pois_w = torch.exp(-lt) if m == 0 else torch.exp(-lt + m * log_lt - LOG_FACT[m])
+        eb_shift = eb_shift + pois_w * cvpinn.bs_call(x_drift + (m + 1) * j_shift, w_base + (m + 1) * sj2)
+    lhs_exact = l_diff - bp.lam * (eb_shift - b_val)
+    rhs = -source_bates(x_g, v_g, t_g, bp)
+    v0_src = float(source_bates(x[:64], torch.zeros(64), tau[:64], bp).abs().max().item())
+    return float(max((lhs_exact - rhs).abs().max().item(), v0_src))
+
+
+def gate2_bates(bp: BatesSVJ, dom: cvpinn.Domain, n=1024, seed=0):
+    """16-node Gauss-Hermite PIDE quadrature discretization diagnostic at tau >= 0.02."""
+    gen = torch.Generator().manual_seed(seed)
+    x, v, tau = cvpinn.sample_with_vmin(n, n // 16, dom, gen)
     tau = torch.clamp(tau, min=0.02)
     lhs = operator_bates(lambda a, b, c: merton_carrier_expected(a, b, c, bp), x, v, tau, bp, clamp_jump_domain=False)
     rhs = -source_bates(x, v, tau, bp)

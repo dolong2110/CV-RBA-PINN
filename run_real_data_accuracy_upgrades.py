@@ -277,7 +277,11 @@ def calibrate_day1_multires(quotes_cal, is_crisis, wide_tight, crisis_v2, wide_m
     res = dc.calibrate_day1_differentiable(
         quotes_cal, n_starts=n_starts, adam_steps=adam_steps, lbfgs_iter=lbfgs_iter, seed=seed, preloaded=base_surr
     )
-    hit_wall = res["kappa"] >= 0.97 * base_box.kappa_max
+    hit_wall = (
+        res["kappa"] >= 0.97 * base_box.kappa_max
+        or res["xi"] >= 0.97 * base_box.xi_max
+        or res["theta"] >= 0.96 * base_box.theta_max
+    )
     if hit_wall:
         ext_surr = crisis_m192 if is_crisis else wide_m192
         ext_tag = "M3_param_crisis_m192" if is_crisis else "M3_param_wide_m192"

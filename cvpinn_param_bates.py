@@ -52,14 +52,14 @@ class BatesParamBox:
     mu_j_max: float = -0.01
     sig_j_min: float = 0.04
     sig_j_max: float = 0.26
-    n_merton: int = 14
+    n_merton: int = 32
 
 
 def k_bar_tensor(mu_j, sig_j):
     return torch.exp(mu_j + 0.5 * (sig_j ** 2)) - 1.0
 
 
-def merton_carrier_param(x, v, tau, kap, tht, lam, mu_j, sig_j, n_merton=14):
+def merton_carrier_param(x, v, tau, kap, tht, lam, mu_j, sig_j, n_merton=32):
     """Exact parameter-explicit Merton jump-diffusion call evaluated at w_exp(v, tau; kap, tht)."""
     w_base = cp8.total_variance_param(v, tau, kap, tht, "expected")
     lt = lam * tau
@@ -83,7 +83,7 @@ def merton_carrier_param(x, v, tau, kap, tht, lam, mu_j, sig_j, n_merton=14):
     return tot
 
 
-def source_param_bates(x, v, tau, kap, tht, xi, rho, lam, mu_j, sig_j, n_merton=14):
+def source_param_bates(x, v, tau, kap, tht, xi, rho, lam, mu_j, sig_j, n_merton=32):
     """Exact nonsingular PIDE residual source S_Bates = -L_Bates[b_MJD(x, w_exp)]."""
     w_base = cp8.total_variance_param(v, tau, kap, tht, "expected")
     b_t = cp8.beta_param(tau, kap)
@@ -142,7 +142,7 @@ def make_u_param_bates(net, dom: cvpinn.Domain, box: BatesParamBox, sech_alpha=0
     return u_fn
 
 
-def make_price_param_bates(u_fn, n_merton=14):
+def make_price_param_bates(u_fn, n_merton=32):
     return lambda x, v, tau, kap, tht, xi, rho, lam, mu_j, sig_j: (
         merton_carrier_param(x, v, tau, kap, tht, lam, mu_j, sig_j, n_merton=n_merton)
         + u_fn(x, v, tau, kap, tht, xi, rho, lam, mu_j, sig_j)
@@ -266,7 +266,47 @@ def sample_bates_manifold_collocation(n_int, n_strip, dom: cvpinn.Domain, box: B
     return x_all, v_all, t_all, kap, tht, xi, rho, lam, mu_j, sig_j
 
 
+def gate2_param_bates_analytic(dom: cvpinn.Domain, box: BatesParamBox, n=512, seed=0):
+    """Exact analytical 13D PIDE carrier cancellation check via Gaussian-Merton shift n -> n+1."""
+    gen = torch.Generator().manual_seed(seed)
+    x, v, tau, kap, tht, xi, rho, lam, mu_j, sig_j = sample_bates_manifold_collocation(n, 32, dom, box, gen)
+    tau = torch.clamp(tau, min=1e-3)
+    xg = x.detach().clone().requires_grad_(True)
+    vg = v.detach().clone().requires_grad_(True)
+    tg = tau.detach().clone().requires_grad_(True)
+    b_val = merton_carrier_param(xg, vg, tg, kap, tht, lam, mu_j, sig_j, box.n_merton)
+    b_x, b_v, b_tau = torch.autograd.grad(b_val, (xg, vg, tg), torch.ones_like(b_val), create_graph=True)
+    b_xx, b_xv = torch.autograd.grad(b_x, (xg, vg), torch.ones_like(b_x), create_graph=True)
+    b_vv = cvpinn.grad(b_v, vg)
+    kb = k_bar_tensor(mu_j, sig_j)
+    l_diff = (
+        b_tau
+        - 0.5 * vg * (b_xx - b_x)
+        - rho * xi * vg * b_xv
+        - 0.5 * (xi ** 2) * vg * b_vv
+        - kap * (tht - vg) * b_v
+        + lam * kb * b_x
+    )
+    w_base = cp8.total_variance_param(vg, tg, kap, tht, "expected")
+    lt = lam * tg
+    lt_safe = torch.clamp(lt, min=1e-30)
+    log_lt = torch.log(lt_safe)
+    pos_lt = lt > 0.0
+    x_drift = xg - lt * kb
+    j_shift = mu_j + 0.5 * (sig_j ** 2)
+    sj2 = sig_j ** 2
+    eb_shift = torch.zeros_like(xg)
+    for m in range(box.n_merton):
+        pois_w = torch.exp(-lt) if m == 0 else torch.where(pos_lt, torch.exp(-lt + m * log_lt - bmod.LOG_FACT[m]), torch.zeros_like(lt))
+        eb_shift = eb_shift + pois_w * cvpinn.bs_call(x_drift + (m + 1) * j_shift, w_base + (m + 1) * sj2)
+    lhs_exact = l_diff - lam * (eb_shift - b_val)
+    rhs = -source_param_bates(xg, vg, tg, kap, tht, xi, rho, lam, mu_j, sig_j, box.n_merton)
+    v0_src = float(source_param_bates(x[:32], torch.zeros(32), tau[:32], kap[:32], tht[:32], xi[:32], rho[:32], lam[:32], mu_j[:32], sig_j[:32], box.n_merton).abs().max().item())
+    return float(max((lhs_exact - rhs).abs().max().item(), v0_src)), v0_src
+
+
 def gate2_param_bates(dom: cvpinn.Domain, box: BatesParamBox, n=512, seed=0):
+    """16-node Gauss-Hermite PIDE quadrature discretization diagnostic at tau >= 0.025."""
     gen = torch.Generator().manual_seed(seed)
     x, v, tau, kap, tht, xi, rho, lam, mu_j, sig_j = sample_bates_manifold_collocation(n, 32, dom, box, gen)
     tau = torch.clamp(tau, min=0.025)
@@ -304,7 +344,9 @@ def load_bates_surrogate(ckpt_path=DEFAULT_BATES_PARAM_CKPT):
     depth = int(ckpt.get("depth", 5))
     v_max = float(ckpt.get("v_max", 1.0))
     dom = cvpinn.Domain(v_max=v_max)
-    box = BatesParamBox(**ckpt["box_dict"])
+    bdict = dict(ckpt["box_dict"])
+    bdict["n_merton"] = max(int(bdict.get("n_merton", 32)), 32)
+    box = BatesParamBox(**bdict)
     net = cvpinn.Mlp(13, width=width, depth=depth)
     net.load_state_dict(ckpt["state_dict"])
     net.eval()

@@ -150,15 +150,20 @@ class TestExtensions(unittest.TestCase):
             self.assertLessEqual(float(np.max(np.abs(ref_b[k] - ref_h[k]))), 1e-13)
 
     def test_param_bates_13d_and_manifold_192_gates(self):
+        import cvpinn_bates as bmod
         import cvpinn_param_bates as cpb
 
         dom = cvpinn.Domain(v_max=1.0)
         box = cpb.BatesParamBox()
-        g2, v0_src = cpb.gate2_param_bates(dom, box, n=128, seed=0)
+        g2_exact, v0_src = cpb.gate2_param_bates_analytic(dom, box, n=128, seed=0)
+        g2_gh16, _ = cpb.gate2_param_bates(dom, box, n=128, seed=0)
         g3 = cpb.gate3_param_bates(dom, box, n=128, seed=0)
-        self.assertLessEqual(g2, 5e-3)
+        self.assertLessEqual(g2_exact, 1e-12)
+        self.assertLessEqual(g2_gh16, 5e-3)
         self.assertEqual(v0_src, 0.0)
         self.assertEqual(g3, 0.0)
+        bp2d = bmod.BatesSVJ()
+        self.assertLessEqual(bmod.gate2_bates_analytic(bp2d, cvpinn.Domain(v_max=0.5), n=128, seed=0), 1e-12)
 
         for ck in (
             os.path.join("runs", "param", "checkpoints", "M3_param_wide_m192_seed0.pt"),
