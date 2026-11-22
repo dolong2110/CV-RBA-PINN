@@ -181,10 +181,10 @@ def build_diagram():
         [
             ("• 1,200 Traded WRDS Contract-Days (Bid-Ask Mid):", True, "#0F766E", 8.4),
             ("   Two ATM calendar SPX options + forward + spread TC", False, "#334155", 8.0),
-            ("• Aug 2025 (800 pairs): Smile CV-RBA USD 1.52", True, "#0F766E", 8.4),
-            ("   95.4% var. red. (beats Exact Fourier USD 1.80 by 15.3%)", False, "#1E293B", 8.0),
-            ("• Mar 2020 COVID (400 pairs): USD 9.81 Skew MV-Δ", True, "#0F766E", 8.4),
-            ("   90.9% var. red. (25.8% below Vendor BS-Δ USD 13.22)", False, "#1E293B", 8.0),
+            ("• Aug 2025 (800 pairs): CV-RBA USD 1.74 vs 1.61", True, "#0F766E", 8.4),
+            ("   94.4% var. red. (USD 0.64 track vs B0 blowup USD 5.18)", False, "#1E293B", 8.0),
+            ("• Mar 2020 COVID (400 pairs): USD 9.46 Skew MV-Δ", True, "#0F766E", 8.4),
+            ("   27.2% below BS-Δ; Smile CV-RBA USD 10.22 < Four. 10.97", False, "#1E293B", 7.9),
         ],
         header_color="#0D9488", face_color="#F0FDFA", border_color="#5EEAD4"
     )

@@ -1,0 +1,107 @@
+{
+  "framework": "PaperOrchestra Native Multi-Agent Q1 Pipeline (Option A)",
+  "mean_overall_score_before": 7.67,
+  "mean_overall_score_after": 8.67,
+  "score_gain": 1.0,
+  "unanimous_hill_climbing_accepted": true,
+  "verified_bibtex_references_total": 39,
+  "unit_tests_passing": "24/24",
+  "post_revision_reviews": [
+    {
+      "hill_climbing_accepted": true,
+      "resolved_objections": [
+        "Proposition 4 (Nonlocal Bates SVJ PIDE and Merton Carrier Cancellation) added and proved in Section 3.3 with exact forward compensator +lambda*k_bar*c_x, Gaussian-Merton shift E_J[b(x_n+J,w_n)] = b(x_{n+1},w_{n+1}), closed-form nonsingular source F_Bates vanishing at xi=0 and v=0, and exact algebraic N-term truncation remainder -lambda*p_{N-1}(lambda*tau)*b(x_N,w_N).",
+        "Poisson carrier truncation upgraded in code to n_merton=28 (cvpinn_bates.py, lambda*tau <= 1.6) and n_merton=32 (cvpinn_param_bates.py, lambda*tau <= 4.8), and analytical carrier cancellation gates gate2_bates_analytic = 7.11e-15 (2D) and gate2_param_bates_analytic = 2.47e-14 (13D) implemented, unit-tested (24/24 tests passing), and separated in Table 1 from the 1.36e-3 16-node Gauss-Hermite quadrature aliasing diagnostic at tau=0.02.",
+        "Degenerate v=0 nonlocal integro-differential transport equation u_tau - kappa*theta*u_v + lambda*k_bar*u_x - lambda*I_J[u] = 0 (Cont & Voltchkova 2005) and zero exterior jump truncation u(y,v,tau)=0 for |y|>x_max (via asymptotic payoff absorption by b_MJD and sech(0.35z) wing decay) explicitly established in Proposition 4 and enforced on v=0 strip collocation points; Tier-1 v=0 vs A1 v_min=1e-3 boundary treatment also clarified in Section 3.4.",
+        "Exact MLP parameter counts verified in PyTorch and corrected in Section 6.5 and Table 5: 150,529 parameters for 10D 5x192 manifold surrogates (replacing 151,105) and 105,441 parameters for 13D 5x160 Bates surrogate (replacing 107,041), alongside explicit clarification of 8D/10D/13D augmented MLP input dimensions vs 7D/10D state-parameter dimensions and CV-RBA-PINN vs M3 weighting nomenclature.",
+        "Introduction, Abstract, Graphical Abstract, Highlights, Related Literature (39 references), classical-vs-neural Pareto frontier (Section 5.4, Table 5), symmetric 8-strategy survivorship-free WRDS hedging (Section 6.6, Table 12), Limitations (Section 7), and Table 13 Volga column (M3_bates = 0.2525) fully synchronized across the manuscript."
+      ],
+      "reviewer_role": "Referee 1 (Mathematical Finance & PDE/PIDE Theory, SIAM J. Fin. Math. / MATCOM)",
+      "scores_after": {
+        "clarity_presentation": 8.6,
+        "experimental_depth": 8.9,
+        "mathematical_rigor": 8.8,
+        "novelty_positioning": 8.7,
+        "overall_score": 8.8
+      },
+      "scores_before": {
+        "clarity_presentation": 6.9,
+        "experimental_depth": 8.4,
+        "mathematical_rigor": 7.2,
+        "novelty_positioning": 8.1,
+        "overall_score": 7.6
+      },
+      "verdict": "ACCEPT WITH MINOR EDITORIAL CORRECTIONS (Hill-Climbing ACCEPTED: overall 7.6 -> 8.8, all four sub-scores strictly improved). Re-reading paper/main_elsarticle.tex, cvpinn_bates.py, and cvpinn_param_bates.py\u2014and executing the PyTorch float64 gate checks and 24-test suite directly\u2014confirms that all major mathematical, numerical, and structural objections from Phase 1 have been thoroughly resolved. Proposition 4 now provides a rigorous proof of Merton Poisson carrier cancellation inside the nonlocal Bates SVJ PIDE, establishes the degenerate v=0 integro-differential transport equation and zero exterior jump truncation for u = c - b_MJD, and separates exact analytical operator cancellation (7.11e-15 in 2D at n_merton=28; 2.47e-14 in 13D at n_merton=32) from the 1.36e-3 16-node Gauss-Hermite near-expiry quadrature diagnostic. Exact MLP parameter counts (150,529 and 105,441), explicit calibration weighting and L-BFGS secant-curvature scaling formulas, a candid classical-vs.-neural computational break-even analysis (Table 5), Diebold-Mariano OOS inference (Table 11), symmetric 8-strategy survivorship-free empirical SPX hedging (Table 12), and full Introduction-to-Conclusion synchronization elevate the manuscript to strong Q1 MATCOM standard. Two tiny non-blocking camera-ready edits remain: (1) in Proposition 4 (line 177), clarify the parenthetical truncation bound as '< 2.5e-14 at N=28 for lambda*tau <= 1.6 and N=32 on the 13D collocation test (lambda*tau <= 4.8)' since literal N=28 at extreme lambda*tau = 4.8 has p_27(4.8) = 1.87e-12; and (2) in Table 13 (line 750), update B0_bates Volga from 1.0012 to the exact logged checkpoint value 0.9990 (M3_bates Volga = 0.2525 is exact) and refresh the cached n_merton metadata field in runs/bates/*.json."
+    },
+    {
+      "hill_climbing_accepted": true,
+      "resolved_objections": [
+        "Section 5.4 and Table 5 (tab:pareto) now report exact offline training and online evaluation wall-clock times across all 42 float64 runs, credit 16-GL Fourier and 2D Hundsdorfer-Verwer ADI where they dominate (1-shot affine and <45 fixed-SLV solves), and establish the exact amortized SPX calibration Pareto break-even frontier (N_BE = 6-16 trading days for M3_param_wide; 27-58 days for the full 8,001 s 5-surrogate suite).",
+        "Equation (10) (labeled eq:w_temp in Section 6.3) explicitly states the spread-tempered liquidity weight formula matching diff_calibrate.py, and documents the exact PyTorch torch.optim.LBFGS secant curvature skip mechanism (y_k^T s_k <= 1e-10 under compressed logit gradients) resolved by 10^8 bps^2 objective scaling with tolerance_grad=1e-12.",
+        "Elsevier frontmatter (5 highlights strictly <= 85 characters each, graphicalabstract, keywords, JEL codes), backmatter declarations (Data and Code Availability, Competing Interest, Funding), and 39/39 clean BibTeX references in main_elsarticle.tex compile cleanly without unresolved citations or raw LaTeX leaks; visual inspection of fig0_graphical_abstract.png confirms crisp mathtext and clean 6-card layout (with only a minor stale-number desync in Card 6 relative to updated Table 12).",
+        "Section 6.5 and Table 5 specify the exact 5x192 (150,529-parameter) 10D manifold boxes, 5x160 (105,441-parameter) 13D Bates box, 65% prior-based Feller-violating ridge + 35% uniform collocation, cumulative multi-resolution router wall-clock accounting (t_base + t_ext at >=97% box saturation), and honest zero-shot wide-box Greek accuracy tradeoffs (11.8%-36.3% Gamma on 10D wide/crisis boxes and 28.0% on 13D Bates).",
+        "Nomenclature ambiguities are explicitly resolved in Sections 1, 2, and 3.4: CV-RBA-PINN vs. M3 clarifies the transition from Tier-1 energy-locked RBA (A2b) to static (v + v_floor)^(-1/2) boundary-layer weighting + multi-round RAR-L-BFGS, and 8D/10D/13D is explicitly defined as the augmented MLP input dimension for 7-variable Heston and 10-variable Bates surrogates.",
+        "Proposition 4, Section 4 (Gate G2_bates), and Section 7 add the analytical Poisson truncation bound (<2.5e-14 for N>=28), quantitative 16-node Gauss-Hermite quadrature aliasing analysis (1.36e-3 on raw b_MJD at tau=0.02 vs. 7.11e-15 analytical subtraction), and structural limitations (0DTE jump quadrature, American LCP free boundaries, rough volatility Hessian scaling)."
+      ],
+      "reviewer_role": "Referee 2 (Scientific Machine Learning & Numerical PDEs, JCP / MATCOM)",
+      "scores_after": {
+        "clarity_presentation": 8.3,
+        "experimental_depth": 8.7,
+        "mathematical_rigor": 8.8,
+        "novelty_positioning": 8.5,
+        "overall_score": 8.6
+      },
+      "scores_before": {
+        "clarity_presentation": 6.9,
+        "experimental_depth": 7.9,
+        "mathematical_rigor": 8.1,
+        "novelty_positioning": 7.8,
+        "overall_score": 7.7
+      },
+      "verdict": "Accept with Minor Revisions (Hill-Climbing Accepted: overall 7.7 -> 8.6; camera-ready sync needed for Card 6 numbers in fig0_graphical_abstract.png vs. Table 12)"
+    },
+    {
+      "hill_climbing_accepted": true,
+      "resolved_objections": [
+        "Eliminated ex-post spread-widening survivorship bias in empirical_spx_hedging.py by decoupling Day-t tradable entry filters (contracts_by_day: bid > $0.25, rel_spread <= 20%) from unfiltered Day-(t+1) closing midpoints (mark_by_day: all valid quotes with bid > 0, ask >= bid) across all 1,200 WRDS contract-day transitions.",
+        "Fixed short-option portfolio transaction-cost sign convention in empirical_spx_hedging.py so Gross PnL = hedged_pnl - dV_L and Net PnL = Gross PnL - tc_cost (tc_cost >= 0) consistently across all 8 strategies.",
+        "Replaced the ad-hoc 0.35 damping constant in Smile-Anchored CV-RBA with exact parameter-free anchor subtraction c_SA(x,v,tau) = b(x, w_hat_t(x,tau) + (v - v0*)*beta(tau)) + [u_phi(x,v,tau) - u_phi(x,v0*,tau)] (Eq. 11 in main_elsarticle.tex), eliminating static smile double-counting while preserving 100% of neural stochastic-volatility Vega and cutting March 2020 COVID-19 hedging RMSE to $10.22 ($10.19 net of TC, beating Exact Heston Fourier's $10.97 by 6.8%).",
+        "Reported all 8 hedging strategies symmetrically across August 2025 (800 contract-days) and March 2020 COVID-19 (400 contract-days) in Table 12 and Figure 20, including per-quote Practitioner Black-Scholes DGV ($0.76 Aug 2025, $5.35 COVID) with a rigorous Bakshi-Cao-Chen (1997) / Dumas-Fleming-Whaley (1998) econometric explanation of static IV pinning and BS Gamma-Vega collinearity vs. cross-strike dynamic consistency.",
+        "Added paired Diebold-Mariano (1995) t-statistics across all 113,063 held-out WRDS OptionMetrics OOS quotes in Table 11 (independently verified from the raw WRDS CSVs: 6/9 eras significant at p < 0.001, 1/9 statistical parity in 2022 Bear t_DM = -1.55), explicitly disentangling spread-tempered Day-1 liquidity weighting (Eq. 10) from manifold regularization and explaining the 2/9 calm/sparse exceptions (2000 Dot-Com +2.08*, 2021 Bull +12.19***).",
+        "Added a dedicated Section 7 (Limitations and Empirical Scope) covering ultra-short 0DTE (<5 calendar days) exclusions and 16-node Gauss-Hermite jump quadrature aliasing, American early-exercise linear complementarity free boundaries, and rough volatility (H ~ 0.1) multi-factor Hessian scaling, alongside Classical-vs.-Neural Pareto break-even Table 5 (N_BE = 6-16 SPX days).",
+        "Expanded and verified all 39 BibTeX references (100% cited, zero missing/uncited keys) spanning canonical Q1 finance/econometrics venues (RFS, JF, JFE, JFQA, JBF, JBES, OR, Mathematical Finance, Finance & Stochastics, SIFIN, Quantitative Finance) and SciML/PINN benchmarks, plus Elsevier graphical abstract, highlights, JEL codes, and 24/24 passing automated unit tests."
+      ],
+      "reviewer_role": "Referee 3 (Empirical Derivatives & Financial Econometrics, JBF / RFS)",
+      "scores_after": {
+        "clarity_presentation": 8.5,
+        "experimental_depth": 8.8,
+        "mathematical_rigor": 8.7,
+        "novelty_positioning": 8.4,
+        "overall_score": 8.6
+      },
+      "scores_before": {
+        "clarity_presentation": 7.4,
+        "experimental_depth": 7.8,
+        "mathematical_rigor": 8.1,
+        "novelty_positioning": 7.6,
+        "overall_score": 7.7
+      },
+      "verdict": "Accept (Hill-Climbing Accepted: +0.9 overall score gain from 7.7 to 8.6; all seven Phase-1 econometric and empirical objections verified resolved in code, JSON telemetry, and manuscript)."
+    }
+  ],
+  "literature_audit_added": [
+    "buehler2019deep",
+    "hull2017optimal",
+    "horvath2021deep",
+    "huge2020differential",
+    "cont2004financial",
+    "wang2021understanding",
+    "rathore2024challenges",
+    "bansal2026application",
+    "cont2005integro",
+    "bakshi1997empirical",
+    "dumas1998implied",
+    "gatheral2018volatility",
+    "diebold1995comparing"
+  ]
+}
