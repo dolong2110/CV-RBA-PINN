@@ -195,7 +195,7 @@ def build_diagram():
     # Footer bar
     ax.text(
         0.50, 0.026,
-        "Verification Suite:  24 / 24 Automated Gates Passing   |   Gate G2 <= 6.3e-13 (PDE)   |   Gate G3 == 0.0 (Deterministic Limit)   |   Zero Price or Greek Supervision Labels",
+        "Verification Suite:  24 / 24 Automated Gates Passing   |   Gate G2 <= 1.2e-12 (PDE/PIDE)   |   Gate G3 == 0.0 (Deterministic Limit)   |   Zero Price or Greek Supervision Labels",
         ha="center", va="center", fontsize=8.6, fontweight="bold", color="#475569",
         bbox=dict(boxstyle="round,pad=0.28", fc="#F8FAFC", ec="#CBD5E1", lw=1.0)
     )

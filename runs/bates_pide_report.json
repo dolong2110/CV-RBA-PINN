@@ -7,7 +7,8 @@
     "lam": 0.8,
     "mu_j": -0.12,
     "sig_j": 0.15,
-    "n_merton": 16
+    "n_merton": 16,
+    "n_merton_analytic": 28
   },
   "gate2_bates": 0.0013628539345696515,
   "gate3_bates": 0.001362853934569655,
@@ -100,5 +101,9 @@
         "sig_j": 0.0859
       }
     }
-  }
+  },
+  "gate2_bates_analytic_2d": 5.50923781421353e-15,
+  "gate2_bates_analytic_13d": 1.8561541192951836e-14,
+  "gate3_bates_analytic": 0.0,
+  "gate2_bates_16gh_tau002": 0.0013628539345696515
 }

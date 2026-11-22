@@ -722,6 +722,10 @@ def main():
         ax_r.set_xticklabels(d_lbls[::3], rotation=20, fontsize=8.5)
         ax_r.set_ylabel("Normalized Price RMSE (bps)")
         ax_r.set_title(f"{p_title}: Rolling Fit")
+        y_lo = min(min(is_v), min(oos_v))
+        y_hi = max(max(is_v), max(oos_v))
+        y_sp = max(y_hi - y_lo, 1.0)
+        ax_r.set_ylim(max(0.0, y_lo - 0.08 * y_sp), y_hi + 0.28 * y_sp)
         ax_r.grid(alpha=0.25)
         ax_r.legend(loc="upper right", fontsize=8.5)
 
