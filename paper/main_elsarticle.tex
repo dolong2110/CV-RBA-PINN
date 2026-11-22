@@ -163,7 +163,10 @@ Write $\frac{1}{2}L^2 v(b_{xx} - b_x) = \frac{1}{2}v(b_{xx} - b_x) + \frac{1}{2}
 \label{prop:bates}
 Consider the Bates~\cite{bates1996jumps,cont2004financial} stochastic-volatility jump-diffusion (\texttt{SVJ}) model with Poisson intensity $\lambda \ge 0$, Gaussian log-jump $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$, compensator $\bar{k} = e^{\mu_J + \frac{1}{2}\sigma_J^2} - 1$, and nonlocal PIDE operator
 \begin{equation}
-  \mathcal{L}_{\mathrm{Bates}}[c] := \mathcal{L}[c] + \lambda\bar{k}\,c_x - \lambda\,\mathcal{I}_J[c] = 0, \qquad \mathcal{I}_J[c](x,v,\tau) := \mathbb{E}_J\big[c(x + J, v, \tau) - c(x, v, \tau)\big].
+\begin{split}
+  \mathcal{L}_{\mathrm{Bates}}[c] &:= \mathcal{L}[c] + \lambda\bar{k}\,c_x - \lambda\,\mathcal{I}_J[c] = 0,\\
+  \mathcal{I}_J[c](x,v,\tau) &:= \mathbb{E}_J\big[c(x + J, v, \tau) - c(x, v, \tau)\big].
+\end{split}
   \label{eq:bates_pide}
 \end{equation}
 Define the Merton~\cite{merton1976jumps} expected-variance carrier $b_{\mathrm{MJD}}(x, w_{\mathrm{exp}}(v,\tau)) := \sum_{n=0}^{\infty} p_n(\lambda\tau)\,b(x_n, w_n)$ with $p_n(\mu) = e^{-\mu}\mu^n/n!$, $x_n = x - \lambda\bar{k}\tau + n(\mu_J + \frac{1}{2}\sigma_J^2)$, and $w_n = w_{\mathrm{exp}}(v,\tau) + n\sigma_J^2$. Decomposing $c = b_{\mathrm{MJD}} + u$ yields $u(x,v,0) = 0$ identically and $\mathcal{L}_{\mathrm{Bates}}[u] = F_{\mathrm{Bates}}(x,v,\tau)$ with closed-form nonsingular source
@@ -526,7 +529,10 @@ Scenario & Hedge Engine & Delta-Only RMSE & \textbf{DGV RMSE} & DGV $95\%$ CVaR 
 
 A decisive practical payoff of an accurate parametric PINN surrogate is \emph{exact gradient-based calibration} \cite{horvath2021deep}. Given an option chain $\{(x_j, \tau_j, c_j^{\mathrm{mkt}}, s_j)\}_{j=1}^M$ with normalized bid--ask spread $s_j = (\mathrm{Ask}_j - \mathrm{Bid}_j)/(K_j D_j)$ extracted via model-free put--call parity regression ($C_{\mathrm{mid}} - P_{\mathrm{mid}} = D(F - K)$ with $R^2 \ge 0.999$), \texttt{diff\_calibrate.py} forms spread-tempered liquidity weights
 \begin{equation}
-  w_j^{\mathrm{temp}} = \frac{\frac{1}{2}\tilde{w}_j + \frac{1}{2}}{\frac{1}{M}\sum_{m=1}^M\big(\frac{1}{2}\tilde{w}_m + \frac{1}{2}\big)}, \qquad \tilde{w}_j = \frac{\max(s_j, s_{\mathrm{floor}})^{-2}}{\frac{1}{M}\sum_{m=1}^M \max(s_m, s_{\mathrm{floor}})^{-2}}, \quad s_{\mathrm{floor}} = \max(0.35\,\mathrm{med}(s),\, 5\times 10^{-4}),
+\begin{split}
+  w_j^{\mathrm{temp}} &= \frac{\frac{1}{2}\tilde{w}_j + \frac{1}{2}}{\frac{1}{M}\sum_{m=1}^M\big(\frac{1}{2}\tilde{w}_m + \frac{1}{2}\big)}, \qquad \tilde{w}_j = \frac{\max(s_j, s_{\mathrm{floor}})^{-2}}{\frac{1}{M}\sum_{m=1}^M \max(s_m, s_{\mathrm{floor}})^{-2}},\\
+  s_{\mathrm{floor}} &= \max\!\big(0.35\,\mathrm{med}(s),\, 5\times 10^{-4}\big),
+\end{split}
   \label{eq:w_temp}
 \end{equation}
 which prevent nickel/dime deep-OTM quotes from receiving $2{,}500\times$ ATM weight under raw $s_j^{-2}$ weighting while down-weighting illiquid wide-spread strikes. Unconstrained logits $r \in \mathbb{R}^5$ map smoothly into $\mathcal{B} \times [v_{\min}, v_{\max}]$ (seeded with two model-free short/long ATM variance term-structure warm-starts plus $K - 2$ Sobol/random starts), run $60\text{--}65$ vectorized Adam steps, and polish via $30$ Strong-Wolfe \texttt{L-BFGS} steps. Crucially, because normalized option MSE is $O(10^{-7}\text{--}10^{-6})$ and sigmoid-logit derivatives $(v_{\max} - v_{\min})\sigma(r)(1 - \sigma(r))$ compress $\partial_r \mathcal{J}$ to $10^{-8}\text{--}10^{-9}$, unscaled secant curvature inner products $y_k^\top s_k$ fall below PyTorch \texttt{torch.optim.LBFGS}'s hardcoded update threshold (\texttt{ys > 1e-10}), silently skipping inverse-Hessian updates on Day-2 scalar $v_0(t_2)$ polishing; scaling the objective by $10^8$ ($\mathrm{bps}^2$ units) with \texttt{tolerance\_grad=1e-12} preserves the exact minimizer while lifting $y_k^\top s_k$ into $O(10^{-2})$ for superlinear $8\,\mathrm{ms}$ convergence.
