@@ -31,6 +31,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy import stats as sp_stats
 import torch
 
 torch.set_default_dtype(torch.float64)
@@ -412,6 +413,42 @@ def run_panel_backtest(csv_path, daily_cal_map, surr_fn_map, b0_fn):
             "p95_abs_err_dlr": round(float(np.percentile(np.abs(arr_g), 95)), 4),
             "variance_reduction_pct": round(var_red, 2),
         }
+
+    dm_pairs = (
+        ("CV_RBA_PINN_DGV_vs_B0_PINN_DGV", "CV_RBA_PINN_DGV", "B0_PINN_DGV"),
+        ("CV_RBA_Smile_DGV_vs_B0_PINN_DGV", "CV_RBA_Smile_DGV", "B0_PINN_DGV"),
+        ("CV_RBA_MV_Delta_vs_Vendor_BS_Delta", "CV_RBA_MV_Delta", "Vendor_BS_Delta"),
+        ("CV_RBA_Smile_DGV_vs_Exact_Fourier_DGV", "CV_RBA_Smile_DGV", "Exact_Fourier_DGV"),
+        ("CV_RBA_PINN_DGV_vs_Exact_Fourier_DGV", "CV_RBA_PINN_DGV", "Exact_Fourier_DGV"),
+        ("CV_RBA_Smile_DGV_vs_Vendor_BS_Delta", "CV_RBA_Smile_DGV", "Vendor_BS_Delta"),
+    )
+    dm_comp = {}
+    days_used_sorted = sorted(day_sq_errs["Unhedged"].keys())
+    for lbl_pair, k_a, k_b in dm_pairs:
+        ea = np.asarray(errs_gross[k_a], dtype=np.float64)
+        eb = np.asarray(errs_gross[k_b], dtype=np.float64)
+        d_sq = (ea ** 2) - (eb ** 2)
+        d_abs = np.abs(ea) - np.abs(eb)
+        t_sq, p_sq = sp_stats.ttest_1samp(d_sq, 0.0)
+        t_abs, p_abs = sp_stats.ttest_1samp(d_abs, 0.0)
+        _, p_wilc = sp_stats.wilcoxon(d_sq)
+        day_means = np.asarray(
+            [np.mean(day_sq_errs[k_a][d]) - np.mean(day_sq_errs[k_b][d]) for d in days_used_sorted],
+            dtype=np.float64,
+        )
+        t_day, p_day = sp_stats.ttest_1samp(day_means, 0.0)
+        win_pct = 100.0 * float(np.mean(np.abs(ea) < np.abs(eb)))
+        dm_comp[lbl_pair] = {
+            "dm_sq_tstat": round(float(t_sq), 4),
+            "dm_sq_pval": float(f"{p_sq:.4e}"),
+            "dm_abs_tstat": round(float(t_abs), 4),
+            "dm_abs_pval": float(f"{p_abs:.4e}"),
+            "wilcoxon_sq_pval": float(f"{p_wilc:.4e}"),
+            "day_clustered_dm_tstat": round(float(t_day), 4),
+            "day_clustered_dm_pval": float(f"{p_day:.4e}"),
+            "abs_err_win_rate_pct": round(win_pct, 2),
+        }
+    summary["dm_comparisons"] = dm_comp
     return summary, errs_gross
 
 
