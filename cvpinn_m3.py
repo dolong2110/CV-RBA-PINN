@@ -254,6 +254,20 @@ M3_CONFIGS = {
         "n_lbfgs_base": 16384, "rar_pool": 49152, "rar_add": 4096,
         "arb_gam_w": 0.0, "arb_flr_w": 0.0,
     },
+    "M3_sech_a020": {
+        "width": 80, "depth": 4, "act": "tanh", "extra_scales": True, "z2": False, "sech_alpha": 0.20,
+        "z_frac": 0.60, "z_max": 5.0, "vp": 2.5, "tp": 2.2, "lowv_weight": True,
+        "adam_steps": 4000, "lbfgs_rounds": 3, "lbfgs_per_round": 1200, "history_size": 100,
+        "n_lbfgs_base": 16384, "rar_pool": 49152, "rar_add": 4096,
+        "arb_gam_w": 0.0, "arb_flr_w": 0.0,
+    },
+    "M3_sech_a050": {
+        "width": 80, "depth": 4, "act": "tanh", "extra_scales": True, "z2": False, "sech_alpha": 0.50,
+        "z_frac": 0.60, "z_max": 5.0, "vp": 2.5, "tp": 2.2, "lowv_weight": True,
+        "adam_steps": 4000, "lbfgs_rounds": 3, "lbfgs_per_round": 1200, "history_size": 100,
+        "n_lbfgs_base": 16384, "rar_pool": 49152, "rar_add": 4096,
+        "arb_gam_w": 0.0, "arb_flr_w": 0.0,
+    },
 }
 
 

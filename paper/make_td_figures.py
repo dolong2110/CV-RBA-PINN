@@ -86,7 +86,7 @@ def plot_td_error_surfaces(ref, preds, key, title_prefix, out_name, tau_indices=
     fig.subplots_adjust(right=0.90, hspace=0.28, wspace=0.12)
     cbar_ax = fig.add_axes([0.92, 0.14, 0.018, 0.72])
     fig.colorbar(im, cax=cbar_ax, label=f"Absolute {title_prefix} Error (log scale)")
-    fig.suptitle(f"Time-Dependent Heston (Check T15): {title_prefix} Error vs. ADI Oracle (Median Seeds)", fontsize=12, y=0.98)
+    fig.suptitle(f"Time-Dependent Heston (Schedule T15): {title_prefix} Error vs. ADI Oracle (Median Seeds)", fontsize=12, y=0.98)
     out_path = os.path.join(ROOT, "paper", out_name)
     fig.savefig(out_path, dpi=220, bbox_inches="tight")
     plt.close(fig)

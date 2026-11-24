@@ -201,8 +201,9 @@ def _eval_group_complete(group, arm, pname, seeds):
 def make_fig9_convergence():
     arms = [
         ("M3_rar_80", "#2ca02c", "M3_rar_80 (4x80 Tanh, 20k params)"),
-        ("M3_rar_112", "#1f77b4", "M3_rar_112 (4x112 Tanh, 39k params)"),
-        ("M3_rar_112_silu", "#9467bd", "M3_rar_112_silu (4x112 SiLU+Arb)"),
+        ("M3_sech_80", "#1f77b4", "M3_sech_80 (4x80 Tanh + sech(0.35z), 20k)"),
+        ("M3_rar_112_arb", "#ff7f0e", "M3_rar_112_arb (4x112 Tanh + Arb, 39k)"),
+        ("M3_rar_112_silu", "#9467bd", "M3_rar_112_silu (4x112 SiLU + Arb, 39k)"),
     ]
     loaded = []
     for arm, col, lbl in arms:
@@ -290,7 +291,7 @@ def make_fig10_error_surfaces(preds_p2, preds_td):
         cbar = fig.colorbar(im, ax=axes[r_idx, :].tolist(), pad=0.015, fraction=0.022)
         cbar.set_label("Abs Error (log)", fontsize=8.5)
 
-    fig.suptitle("Error Surface Collapse: Tuned Baseline B0 vs. Paper Base M1 vs. Championship M3_rar_80", fontsize=12.5, y=0.995)
+    fig.suptitle("Error Surface Collapse: Tuned Baseline B0 vs. Tier-1 M1 vs. Tier-3 M3_rar_80", fontsize=12.5, y=0.995)
     out = os.path.join(ROOT, "paper", "fig10_m3_error_surfaces_p2_and_td.png")
     fig.savefig(out, dpi=220, bbox_inches="tight")
     plt.close(fig)
@@ -346,7 +347,7 @@ def make_fig12_ladder_and_arbitrage(p2_ladder):
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=24, ha="right", fontsize=8.8)
     ax.set_ylabel("Overall Rel. RMSE on P2 (log scale)")
-    ax.set_title("Mechanistic Ablation Ladder (P2: Failure -> Championship)")
+    ax.set_title("Mechanistic Ablation Progression (Feller-Violated P2)")
     ax.grid(axis="y", alpha=0.25)
     ax.legend(fontsize=8.5, frameon=True, loc="upper right", ncol=2)
 
@@ -699,13 +700,14 @@ def main():
     if res_m3_td:
         log["models"]["TD"]["M3_rar_80"], preds_td["M3_rar_80"] = res_m3_td
 
-    # Single-seed ablations on P2
-    for grp, arm in (
-        ("tier2", "A0_intr"), ("tier2", "M1_noz"), ("tier2", "M2_zband"),
-        ("tier2", "M2_zband_lw"), ("tier2", "M2_zv_feat_lw"),
-        ("m3", "M3_sech_80"), ("m3", "M3_rar_112"), ("m3", "M3_rar_112_arb"), ("m3", "M3_rar_112_silu"),
+    # Ablations on P2 (M3_sech_80 aggregated across all available seeds 0..2)
+    for grp, arm, seeds in (
+        ("tier2", "A0_intr", [0]), ("tier2", "M1_noz", [0]), ("tier2", "M2_zband", [0]),
+        ("tier2", "M2_zband_lw", [0]), ("tier2", "M2_zv_feat_lw", [0]),
+        ("m3", "M3_sech_80", range(3)), ("m3", "M3_sech_a020", [0]), ("m3", "M3_sech_a050", [0]),
+        ("m3", "M3_rar_112", [0]), ("m3", "M3_rar_112_arb", [0]), ("m3", "M3_rar_112_silu", [0]),
     ):
-        res = _eval_group_complete(grp, arm, "P2", [0])
+        res = _eval_group_complete(grp, arm, "P2", seeds)
         if res:
             log["ablations_p2"][arm] = res[0]
 
@@ -737,7 +739,6 @@ def main():
         ("M1_noz", log["ablations_p2"].get("M1_noz")),
         ("A1", log["models"]["P2"].get("A1")),
         ("M1", log["models"]["P2"].get("M1")),
-        ("M2_zband", log["ablations_p2"].get("M2_zband")),
         ("M2_zv_lw", log["models"]["P2"].get("M2_zv_lw")),
         ("M3_rar_80", log["models"]["P2"].get("M3_rar_80")),
         ("M3_sech_80", log["ablations_p2"].get("M3_sech_80")),
@@ -747,12 +748,11 @@ def main():
     if ladder:
         make_fig12_ladder_and_arbitrage(ladder)
 
-    # Refresh fig8_param8d_zeroshot.png to include RAR-upgraded M3_param / M3_param_plus
+    # Refresh fig8_param8d_zeroshot.png to match Table 6 1-to-1 (B0_param, M3_param, M3_param_plus)
     if log["param8d"]:
         regimes = ("P1", "P2", "P3_steep", "P4_calm")
         arm_styles = [
             ("B0_param", "#d62728"),
-            ("M_param", "#1f77b4"),
             ("M3_param", "#2ca02c"),
             ("M3_param_plus", "#9467bd"),
         ]

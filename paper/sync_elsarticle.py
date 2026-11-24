@@ -58,6 +58,7 @@ def main() -> None:
 
 \\newtheorem{{proposition}}{{Proposition}}
 \\newtheorem{{remark}}{{Remark}}
+\\newcounter{{algorithm}}
 
 \\journal{{Mathematics and Computers in Simulation}}
 
