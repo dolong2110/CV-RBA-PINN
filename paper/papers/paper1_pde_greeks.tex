@@ -1,0 +1,580 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,multirow,tabularx}
+\usepackage{graphicx}
+\graphicspath{{../}}
+\usepackage{xcolor}
+\usepackage{microtype}
+\emergencystretch=2em
+\usepackage[section]{placeins}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcounter{algorithm}
+
+\title{\textbf{Operator-Level Expected-Variance Control Variates and Multi-Round RAR-L-BFGS for Second-Order Option Greeks in Singular Stochastic, Stochastic-Local, and Jump-Diffusion PDEs and PIDEs}}
+
+\author{Long Chau Do\\
+\small Independent Researcher\\
+\small \texttt{dolong211098@gmail.com}}
+
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Unsupervised physics-informed neural networks (PINNs) for option pricing partial differential equations (PDEs) and partial integro-differential equations (PIDEs) routinely achieve small price residuals while failing on second-order automatic-differentiation Greeks: Gamma ($\Gamma_{\mathrm{norm}} = c_{xx} - c_x$), Vanna ($c_{xv}$), and Volga ($c_{vv}$). Two analytical singularities drive this failure: as maturity $\tau \to 0^+$, the call payoff kink $(e^x - 1)^+$ generates an $O(\tau^{-1/2})$ curvature spike inside an $O(\sqrt{w_{\mathrm{exp}}})$ boundary layer, while Feller-violating parameters ($2\kappa\theta < \xi^2$) render the degenerate boundary $v = 0$ attainable. We formulate a label-free Control-Variate Residual-/Boundary-Adaptive PINN (CV-RBA-PINN) decomposing normalized prices as $c(x,v,\tau) = b(x, w_{\mathrm{exp}}(v,\tau)) + \tau\,\mathcal{E}_\alpha(z)\,N_\phi(\cdot)$, where $b(x, w_{\mathrm{exp}})$ is the exact Black--Scholes or Merton jump-diffusion call evaluated at expected integrated variance $w_{\mathrm{exp}}(v,\tau) = \theta(\tau - \beta(\tau)) + v\beta(\tau)$ and $z = x/\sqrt{w_{\mathrm{exp}}}$. Substituting this ansatz cancels the terminal kink, spatial diffusion, mean-reversion drift, and nonlocal jump integral analytically, leaving a smooth source that vanishes identically on $v = 0$ under the Ekstr\"om--Tysk transport condition. Paired with self-similar boundary-layer scaling, a Lee-moment $\operatorname{sech}(0.35z)$ wing envelope, and multi-round Residual-Adaptive Refinement with Strong-Wolfe L-BFGS (RAR-L-BFGS), the solver cuts Feller-violated Heston Gamma relative RMSE from $78.3\%$ to $1.66\% \pm 0.10\%$ (3 seeds) with zero liquid-core ($|z|\le 2$) convexity violations and broad insensitivity across $\alpha \in [0.20, 0.50]$. The same operator-cancellation framework extends to spectral Chebyshev time-dependent Heston ($3.55\% \pm 1.32\%$ Gamma), non-affine 2D Heston stochastic-local volatility ($2.01\% \pm 0.41\%$ Gamma against an $800\times 400$ ADI oracle), and nonlocal 2D Bates jump-diffusion PIDEs ($0.06\% \pm 0.00\%$ price, $5.19\% \pm 0.69\%$ overall Gamma, $1.62\% \pm 0.38\%$ short-maturity active-variance Gamma).
+\end{abstract}
+
+\noindent\textbf{Keywords:} Physics-informed neural networks; Option Greeks (Gamma, Vanna, Volga); Control variates; Heston stochastic volatility; Stochastic-local volatility; Bates jump-diffusion PIDE; Degenerate boundary conditions; Residual-adaptive L-BFGS.
+
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Mesh-free neural PDE and PIDE solvers---including the Deep Galerkin Method (DGM) \cite{sirignano2018dgm}, physics-informed neural networks (PINNs) \cite{raissi2019physics,lu2021deepxde}, and unsupervised variational formulations \cite{salvador2021financial}---approximate option pricing surfaces by minimizing interior and boundary operator residuals directly, without pre-computed price labels or finite-difference grids \cite{cont2004financial,cont2005integro}. For pricing a single European surface under constant-parameter affine Heston dynamics, classical semi-analytic Fourier quadrature \cite{heston1993closed,carr1999option,lewis2000option,albrecher2007little,fang2009novel} and alternating-direction-implicit (ADI) finite differences \cite{inthout2010adi} remain strictly faster and more accurate. Mesh-free neural operators become competitive once non-affine stochastic-local volatility (SLV) leverage surfaces \cite{ren2007calibrating,guyon2013nonlinear}, nonlocal jump-diffusion integrals \cite{bates1996jumps}, or high-dimensional parameter manifolds eliminate closed-form characteristic functions or make repeated off-grid sensitivity queries expensive (quantified in Section~\ref{sec:pareto}, Table~\ref{tab:pareto}).
+
+Yet in label-free financial PDE training \cite{hainaut2024option,chakhoyan2025deepsvm,lararangel2026betinn}, recovering accurate second-order sensitivities remains an open numerical challenge \cite{wang2021understanding,rathore2024challenges}. Normalized Gamma ($\Gamma_{\mathrm{norm}} = c_{xx} - c_x$), mixed spot--variance Vanna ($c_{xv}$), and variance convexity Volga ($c_{vv}$) deteriorate sharply near expiry. Much as payoff non-smoothness obstructs pathwise differentiation in Monte Carlo simulation \cite{giles2006smoking}, the terminal call payoff $\max(e^x - 1, 0)$ generates a Dirac delta curvature limit as $\tau \to 0^+$, concentrating an $O(\tau^{-1/2})$ curvature spike inside an $O(\sqrt{w_{\mathrm{exp}}})$ diffusive boundary layer around at-the-money (ATM) forward log-moneyness $x = 0$. Recent studies confirm that enforcing hard intrinsic payoffs (\emph{DeepSVM} \cite{chakhoyan2025deepsvm}) or attaining $10^{-5}$ PDE residuals (\emph{BeTINN} \cite{lararangel2026betinn}) still leaves ATM Delta oscillations and locally negative automatic-differentiation Gamma, while soft convexity penalties degrade price accuracy and stiffen optimization \cite{chakhoyan2025deepsvm}. A second singularity compounds this stiffness whenever the Feller condition $2\kappa\theta \ge \xi^2$ fails---the empirically pervasive equity-index regime where variance paths reach $v = 0$ in finite time, parabolic variance diffusion vanishes along $v = 0$, and naive Dirichlet clamping corrupts low-variance Greeks \cite{ekstrom2010black}.
+
+We present a label-free Control-Variate Residual-/\allowbreak Boundary-Adaptive PINN (\textbf{CV-RBA-PINN}) that removes both singularities inside the governing differential operator before optimization begins \cite{hu2024solving}. Instead of fitting an unbounded near-expiry Gaussian or Poisson--Gaussian curvature kernel with a smooth multilayer perceptron (MLP), we subtract an exact analytical carrier evaluated at expected integrated variance directly inside the PDE or PIDE operator. Within our systematic ablation hierarchy, we contrast per-step energy-locked residual-based attention (RBA; \texttt{A2b}) \cite{anagnostopoulos2024residual} against static $(v + v_{\mathrm{floor}})^{-1/2}$ boundary-layer residual multipliers paired with multi-round Residual-Adaptive Refinement and Strong-Wolfe L-BFGS (hereafter RAR-L-BFGS; \texttt{M3}). Our contributions are threefold:
+
+\begin{enumerate}
+  \item \textbf{Unified Operator-Level Expected-Variance Cancellation Across Four PDE and PIDE Families}: Decomposing normalized call prices as $c(x,v,\tau) = b(x, w_{\mathrm{exp}}(v,\tau)) + u(x,v,\tau)$ with $w_{\mathrm{exp}}(v,\tau) = \theta(\tau - \beta(\tau)) + v\beta(\tau)$ cancels the $\tau = 0$ payoff kink, spatial diffusion, and $\kappa(\theta - v)$ mean-reversion drift identically (Proposition~\ref{prop:const}). In self-similar coordinates $z = x/\sqrt{w_{\mathrm{exp}}}$, the residual forcing stays uniformly bounded near expiry (Remark~\ref{rem:scaling}), vanishes identically at $\xi = 0$ and along $v = 0$ under the intrinsic Ekstr\"om--Tysk transport condition, and avoids the $v \to 0^+$ blowup and fourfold Volga distortion of spot-variance carriers $w_{\mathrm{spot}} = v\tau$. We prove exact extensions to Chebyshev spectral time-dependent Heston (Proposition~\ref{prop:td}), ATM-normalized non-affine 2D Heston-SLV (Proposition~\ref{prop:slv}), and nonlocal Bates stochastic-volatility jump-diffusion (SVJ) PIDEs using an analytical Merton Poisson--Gaussian carrier (Proposition~\ref{prop:bates}).
+  \item \textbf{Self-Similar Boundary-Layer Scaling, Lee-Moment Wing Decay, and Multi-Round RAR-L-BFGS}: Combining $\tanh(z/2)$ boundary-layer coordinates, smooth low-$(v,\tau)$ features, inverse-variance residual weighting, and three $1{,}200$-iteration Strong-Wolfe RAR-L-BFGS rounds \cite{lu2021deepxde,rathore2024challenges} reaches $2.73\% \pm 0.52\%$ three-seed Gamma RMSE on Feller-violated Heston (\texttt{P2}; \texttt{M3\_\allowbreak rar\_\allowbreak 80}). Adding a parameter-free Lee-moment $\operatorname{sech}(\alpha z)$ wing envelope \cite{lee2004moment} (\texttt{M3\_\allowbreak sech\_\allowbreak 80}, $\alpha = 0.35$) lowers \texttt{P2} three-seed errors to $1.66\% \pm 0.10\%$ in Gamma ($5.1\times$ lower seed variance), $4.46\% \pm 0.55\%$ in Vanna, and $1.49\% \pm 0.09\%$ in Vega, with zero liquid-core ($|z|\le 2$) convexity violations across every seed and a broad accuracy plateau over $\alpha \in [0.20, 0.50]$ (Tables~\ref{tab:headline}--\ref{tab:alpha_sweep}).
+  \item \textbf{Verified Non-Affine SLV, Nonlocal Bates PIDE Accuracy, and Classical-vs.-Neural Pareto Frontier}: Against converged $800\times 400$ Hundsdorfer--Verwer ADI and exact Lewis--Albrecher Bates Fourier oracles verified by automated double-precision gates (Table~\ref{tab:gates}), \texttt{M3\_slv} achieves $2.01\% \pm 0.41\%$ three-seed Gamma RMSE ($38.2\times$ below \texttt{B0\_slv}; Table~\ref{tab:slv}) and \texttt{M3\_bates} achieves $0.06\% \pm 0.00\%$ price, $5.19\% \pm 0.69\%$ overall Gamma, and $1.62\% \pm 0.38\%$ short-maturity active-variance Gamma ($15.4\times\text{--}34.5\times$ below direct quadrature \texttt{B0\_bates}; Table~\ref{tab:bates}). Mapping exact offline training against online inference times delineates when classical Fourier/ADI solvers remain optimal versus where mesh-free \texttt{autograd} sensitivities break even ($\ge 45$ off-grid SLV/PIDE queries; Table~\ref{tab:pareto}).
+\end{enumerate}
+
+The paper proceeds as follows. Section~\ref{sec:lit} reviews financial PINNs, singularity subtraction, and second-order PINN optimization. Section~\ref{sec:method} derives Propositions~\ref{prop:const}--\ref{prop:bates}, Remark~\ref{rem:scaling}, the network architecture, and Algorithm~\ref{alg:cvrba}. Section~\ref{sec:gates} documents pre-training analytical gates and 2D ADI convergence tests. Section~\ref{sec:results} presents multi-seed affine and time-dependent Heston benchmarks, mechanistic ablations, static no-arbitrage audits, and the $\alpha$-sensitivity sweep. Section~\ref{sec:nonaffine} evaluates non-affine 2D Heston-SLV and nonlocal 2D Bates SVJ PIDEs. Section~\ref{sec:pareto} analyzes the classical-versus-neural Pareto frontier and scope limitations, and Section~\ref{sec:conclusion} concludes.
+
+% ==============================================================================
+\section{Related Literature}
+\label{sec:lit}
+
+Three strands of numerical PDE analysis and quantitative finance frame this work; Table~\ref{tab:taxonomy} contrasts representative methods across five structural PDE and Greek dimensions.
+
+\subsection{Unsupervised Financial PDEs, Degenerate Boundaries, and Nonlocal PIDEs}
+Mesh-free residual minimization for pricing PDEs began with DGM \cite{sirignano2018dgm}, PINNs \cite{raissi2019physics,lu2021deepxde}, and unsupervised variational networks \cite{salvador2021financial}. Hainaut and Casas \cite{hainaut2024option} solved a parametric Heston PDE using Adam and soft terminal penalties without evaluating second-order Greeks. Subsequent architectures tightened boundary enforcement yet retained restrictive domain or derivative assumptions: Tan and Zhang \cite{tan2026icpinns} (\emph{ICPINNs}) pre-trained an auxiliary boundary network strictly inside the Feller-satisfied regime ($2\kappa\theta > \xi^2$); Lara Rangel and V\'azquez Mendoza \cite{lararangel2026betinn} (\emph{BeTINN}) applied Levenberg--Marquardt training on $v \in [0.1, 1.0]$, bounded well away from $v = 0$, while omitting cross-partial Vanna. For non-affine volatility, Wang et al.\ \cite{wang2025deep} fit 1D Dupire local volatility via self-consistent PINNs and Hoshisashi et al.\ \cite{hoshisashi2025probability} trained Fokker--Planck density PINNs for SLV calibration without reporting second-order price Greeks. In jump-diffusion PIDEs, Bansal et al.\ \cite{bansal2026application} applied quadrature PINNs directly to 1D Merton equations without carrier subtraction, and Georgoulis et al.\ \cite{georgoulis2026deep} developed an implicit--explicit minimizing movement scheme. By contrast, our formulation recovers prices and all five first- and second-order sensitivities simultaneously down to degenerate $v = 0$ under Feller-violating dynamics across affine, time-dependent, non-affine 2D SLV, and nonlocal 2D Bates operators.
+
+\subsection{Payoff Non-Smoothness and Operator-Level Singularity Subtraction}
+Non-smooth terminal payoffs obstruct derivative estimation in both Monte Carlo adjoints \cite{giles2006smoking} and neural PDE solvers. In elliptic and parabolic PDEs with corner singularities, Hu et al.\ \cite{hu2024solving} proved that subtracting the leading analytical singular profile from the neural ansatz restores high-order PINN convergence. Several financial PINNs enforce the terminal payoff algebraically without removing the near-expiry heat-kernel spike: Malandain et al.\ \cite{chakhoyan2025deepsvm} (\emph{DeepSVM}) set $c = (e^x - 1)^+ + \tau\,\mathrm{Softplus}(\mathfrak{N}_\theta)$ inside the Feller-satisfied region yet still observe ATM Delta oscillations, locally negative Gamma, and degraded pricing under soft convexity penalties; Hsu et al.\ \cite{hsu2024accurate} subtract raw or smoothed intrinsic value, leaving the $O(\tau^{-1/2})$ curvature spike inside the neural residual. Supervised Differential Machine Learning \cite{huge2020differential,sakuma2026dml} embeds Black--Scholes representations using offline Fourier price and Greek labels. Our ablation \texttt{A0\_intr} in Section~\ref{sec:results} demonstrates that intrinsic-only subtraction yields $100\%$ second-order Greek error in label-free PDE training, whereas subtracting an exact expected-variance Gaussian \cite{hull1987pricing,ball1994stochastic,lewis2000option,benhamou2010time,takahashi2022control} or Merton \cite{merton1976jumps} carrier cancels both the $\tau = 0$ corner and near-expiry curvature analytically with zero supervision labels.
+
+\subsection{Adaptive Collocation Sampling and Second-Order PINN Optimization}
+Neural Tangent Kernel and loss-landscape studies by Wang et al.\ \cite{wang2021understanding,wang2022when} and Rathore et al.\ \cite{rathore2024challenges} establish that second-order PDE operators induce severe Hessian ill-conditioning that stalls first-order Adam optimization, whereas quasi-Newton L-BFGS preconditioning accelerates convergence. Across more than $6{,}000$ PINN benchmarks, Wu et al.\ \cite{wu2023comprehensive} showed that residual-based adaptive sampling (such as RAR \cite{lu2021deepxde}) systematically outperforms uniform collocation on sharp-gradient PDEs, while Anagnostopoulos et al.\ \cite{anagnostopoulos2024residual} introduced residual-based attention (RBA) for pointwise loss weighting. Extending these ideas to stochastic-volatility boundary layers, we benchmark energy-locked RBA (\texttt{A2b}) against static $(v + v_{\mathrm{floor}})^{-1/2}$ multipliers paired with multi-round RAR-L-BFGS, lowering Feller-violated \texttt{P2} Gamma RMSE from $9.43\%$ (\texttt{A2b}) to $2.73\% \pm 0.52\%$ (\texttt{M3\_rar\_80}) and $1.66\% \pm 0.10\%$ with structural Lee-moment wing decay (\texttt{M3\_sech\_80}).
+
+\begin{table}[htbp]
+\centering
+\caption{Comparative taxonomy of neural PDE/PIDE option pricing and Greek frameworks (Yes: supported and quantitatively verified; Partial: restricted domain or subset; ---: not addressed).}
+\label{tab:taxonomy}
+\small
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
+\toprule
+Study / Framework & Label-Free PDE/PIDE & Feller-Viol.\ $v = 0$ & Operator Gaussian CV & 2nd-Order Greeks ($\Gamma, c_{xv}, c_{vv}$) & Non-Affine SLV / PIDE \\
+\midrule
+Hainaut \& Casas \cite{hainaut2024option} (2024) & Yes & Partial (soft) & --- & --- (Prices only) & --- \\
+Hsu et al.\ \cite{hsu2024accurate} (2024) & Yes & --- & --- (intrinsic) & Partial (BS $\Delta,\Gamma$) & --- \\
+Wang et al.\ \cite{wang2025deep} (2025) & Yes (Dupire) & --- (1D LV) & --- & --- (Prices/LV) & Partial (Dupire LV) \\
+Hoshisashi et al.\ \cite{hoshisashi2025probability} (ICAIF '25) & Yes (FP-PINN) & Partial (density) & --- & --- (Densities) & Yes (SLV calib.) \\
+Malandain et al.\ \cite{chakhoyan2025deepsvm} (DeepSVM, 2025) & Yes & --- ($2\kappa\theta > \xi^2$) & --- (intrinsic) & Partial (oscill.\ $\Gamma$) & --- \\
+Tan \& Zhang \cite{tan2026icpinns} (ICPINNs, 2026) & Yes & --- ($2\kappa\theta > \xi^2$) & --- (aux.\ MLP) & --- (Prices only) & --- \\
+Lara Rangel \& V\'azquez Mendoza \cite{lararangel2026betinn} (BeTINN, 2026) & Yes & --- ($v \ge 0.1$) & --- & Partial (no $c_{xv}, v=0$) & --- \\
+Bansal et al.\ \cite{bansal2026application} (2026) & Yes & --- & --- & Partial (1D $\Delta,\Gamma$) & Yes (1D Merton) \\
+Sakuma \cite{sakuma2026dml} (DML, 2026) & --- (Sup.\ AAD) & Yes & Yes (BS embed) & Partial ($\Delta,\Gamma,\mathcal{V}_v$ sup.) & Yes (Bates) \\
+\textbf{CV-RBA-PINN / \texttt{M3} (Ours)} & \textbf{Yes} & \textbf{Yes (Ekstr\"om--Tysk)} & \textbf{Yes} ($b, b_{\mathrm{MJD}}$) & \textbf{Yes (all 6 outputs)} & \textbf{Yes (2D SLV \& Bates)} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Operator-Level Singularity Subtraction and Architecture}
+\label{sec:method}
+
+We formulate the normalized stochastic-volatility pricing PDE and its degenerate $v = 0$ transport boundary, prove exact operator cancellation across all four PDE/PIDE families, analyze near-expiry scaling, and specify the boundary-layer-weighted RAR-L-BFGS solver.
+
+\subsection{Normalized Heston PDE and Degenerate Zero-Variance Regularity}
+
+Consider an underlying asset $S_t$ under risk-neutral dynamics with risk-free rate $r$, continuous dividend yield $q$, instantaneous variance $v_t$, mean-reversion speed $\kappa > 0$, long-run variance $\theta > 0$, volatility-of-volatility $\xi \ge 0$, and spot--variance correlation $\rho \in (-1, 1)$. Define time to maturity $\tau = T - t$, forward price $F = S e^{(r-q)\tau}$, and forward log-moneyness $x = \ln(F/K)$, so out-of-the-money (OTM) puts ($K < F$) have $x > 0$ and OTM calls ($K > F$) have $x < 0$. Normalizing the European call price as $c(x, v, \tau) = C(S, v, t)/(K e^{-r\tau})$ eliminates $(K, r, q)$ and yields the dimensionless PDE
+\begin{equation}
+  \mathcal{L}[c] := \frac{\partial c}{\partial \tau} - \frac{v}{2}\left(\frac{\partial^2 c}{\partial x^2} - \frac{\partial c}{\partial x}\right) - \rho\xi v \frac{\partial^2 c}{\partial x \partial v} - \frac{\xi^2 v}{2}\frac{\partial^2 c}{\partial v^2} - \kappa(\theta - v)\frac{\partial c}{\partial v} = 0,
+  \label{eq:heston_pde}
+\end{equation}
+for $(x, v, \tau) \in \mathbb{R} \times (0, \infty) \times (0, \tau_{\max}]$, with terminal payoff $c(x, v, 0) = (e^x - 1)^+$. Discounted dollar sensitivities follow immediately from partial derivatives of $c$: forward Delta $\Delta_F = \partial_F C = e^{-r\tau}(K/F) c_x$, forward Gamma $\Gamma_F = \partial_{FF} C = e^{-r\tau}(K/F^2)(c_{xx} - c_x) =: e^{-r\tau}(K/F^2)\Gamma_{\mathrm{norm}}$, variance Vega $\mathcal{V}_v = \partial_v C = K e^{-r\tau} c_v$, forward Vanna $\mathcal{V}_{Fv} = \partial_{Fv} C = e^{-r\tau}(K/F) c_{xv}$, and Volga $\mathcal{V}_{vv} = \partial_{vv} C = K e^{-r\tau} c_{vv}$. All benchmark tables report the six dimensionless outputs $(c, c_x, \Gamma_{\mathrm{norm}}, c_{xv}, c_v, c_{vv})$.
+
+Whenever the Feller condition fails ($2\kappa\theta < \xi^2$), the Cox--Ingersoll--Ross (CIR) variance process hits $v = 0$ with positive probability. Because every second-order coefficient in~\eqref{eq:heston_pde} contains a factor of $v$, diffusion degenerates along $v = 0$, while Fichera's inward drift $\kappa\theta > 0$ carries information into $v > 0$. By Ekstr\"om and Tysk \cite{ekstrom2010black}, no artificial Dirichlet condition may be imposed on $v = 0$; instead, the unique classical and viscosity solution satisfies the intrinsic first-order transport condition $c_\tau - \kappa\theta c_v = 0$ along $v = 0$.
+
+\subsection{Expected-Variance Carrier Cancellation and Asymptotic Scaling}
+
+Let $b(x, w) = e^x \Phi(d_1) - \Phi(d_2)$ denote the normalized Black--Scholes call at total integrated variance $w > 0$, where $d_1 = x/\sqrt{w} + \frac{1}{2}\sqrt{w}$, $d_2 = d_1 - \sqrt{w}$, and $\Phi, \varphi$ are the standard normal CDF and PDF, extended continuously by $b(x, 0) := (e^x - 1)^+$. Recall the heat-kernel identity $b_w = \frac{1}{2}(b_{xx} - b_x)$. Under CIR variance dynamics, the mean-reversion kernel and expected integrated variance are
+\begin{equation}
+  \beta(\tau) = \frac{1 - e^{-\kappa\tau}}{\kappa}, \quad w_{\mathrm{exp}}(v, \tau) = \mathbb{E}\!\left[\int_0^\tau v_s\,ds \,\middle|\, v_0 = v\right] = \theta(\tau - \beta(\tau)) + v\beta(\tau).
+  \label{eq:w_exp}
+\end{equation}
+To avoid catastrophic cancellation when $\kappa\tau \ll 1$, our double-precision implementation computes $\beta(\tau) = -\operatorname{expm1}(-\kappa\tau)/\kappa$ and switches to the four-term Taylor expansion $\tau - \beta(\tau) \approx \tau(\frac{1}{2}\kappa\tau - \frac{1}{6}(\kappa\tau)^2 + \frac{1}{24}(\kappa\tau)^3 - \frac{1}{120}(\kappa\tau)^4)$ for $\kappa\tau < 10^{-3}$, maintaining relative precision within $2.49 \times 10^{-16}$.
+
+\begin{proposition}[Expected-Variance Carrier Cancellation and $v = 0$ Regularity]
+\label{prop:const}
+Let $c \in C^{2,2,1}(\mathbb{R}\times(0,\infty)\times(0,\tau_{\max}]) \cap C^{0,1,1}(\mathbb{R}\times[0,\infty)\times(0,\tau_{\max}])$ satisfy $\lim_{v\to 0^+} v(|c_{xx}-c_x| + |c_{xv}| + |c_{vv}|) = 0$, and decompose $c(x, v, \tau) = b(x, w_{\mathrm{exp}}(v, \tau)) + u(x, v, \tau)$. Then $u(x, v, 0) = 0$ identically, and $c$ solves $\mathcal{L}[c] = 0$ on $\mathbb{R} \times [0, \infty) \times (0, \tau_{\max}]$ if and only if the residual $u$ solves $\mathcal{L}[u] = F_{\mathrm{exp}}(x, v, \tau)$ with closed-form source
+\begin{equation}
+  F_{\mathrm{exp}}(x,v,\tau) := -\mathcal{L}[b(\cdot, w_{\mathrm{exp}})] = \rho\xi v\beta(\tau) b_{xw}(x, w_{\mathrm{exp}}) + \tfrac{1}{2}\xi^2 v\beta(\tau)^2 b_{ww}(x, w_{\mathrm{exp}}),
+  \label{eq:f_exp}
+\end{equation}
+where $b_{xw}(x,w) = -d_2 \varphi(d_2)/(2w)$ and $b_{ww}(x,w) = \varphi(d_2)(d_1 d_2 - 1)/(4 w^{3/2})$. Moreover:
+\begin{enumerate}
+  \item[(i)] \textbf{Exact deterministic-variance limit}: When $\xi = 0$, $F_{\mathrm{exp}} \equiv 0$ and $u \equiv 0$ is exact.
+  \item[(ii)] \textbf{Uniform smoothness at $v = 0$}: For every $\tau > 0$, $w_{\mathrm{exp}}(0, \tau) = \theta(\tau - \beta(\tau)) > 0$, so $b(\cdot, w_{\mathrm{exp}})$ is $C^\infty$ up to $v = 0$ and $F_{\mathrm{exp}}(x, 0, \tau) = 0$ identically, reducing $\mathcal{L}[u] = F_{\mathrm{exp}}$ on $v = 0$ to the homogeneous transport condition $u_\tau - \kappa\theta u_v = 0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Differentiating~\eqref{eq:w_exp} gives $\partial_\tau w_{\mathrm{exp}} = \theta(1 - e^{-\kappa\tau}) + v e^{-\kappa\tau} = v + \kappa(\theta - v)\beta(\tau)$, $\partial_v w_{\mathrm{exp}} = \beta(\tau)$, and $\partial_{vv} w_{\mathrm{exp}} = 0$. Applying the chain rule with $b_w = \frac{1}{2}(b_{xx} - b_x)$ yields
+\begin{align*}
+  \mathcal{L}\big[b(x, w_{\mathrm{exp}})\big]
+  &= b_w \big[v + \kappa(\theta - v)\beta(\tau)\big] - \frac{v}{2}(b_{xx} - b_x) - \kappa(\theta - v)\beta(\tau) b_w \\
+  &\quad - \rho\xi v\beta(\tau) b_{xw} - \frac{\xi^2 v}{2}\beta(\tau)^2 b_{ww} = -F_{\mathrm{exp}}(x, v, \tau),
+\end{align*}
+canceling both spatial diffusion and $\kappa(\theta - v)$ variance drift identically, with $u(x,v,0) = 0$. Claims~(i) and~(ii) follow directly: $\xi = 0$ gives $F_{\mathrm{exp}} \equiv 0$, while strict convexity of $e^{-\kappa\tau}$ yields $\beta(\tau) < \tau$ and $w_{\mathrm{exp}}(0, \tau) > 0$ for every $\tau > 0$, keeping $b(\cdot, w_{\mathrm{exp}})$ smooth up to $v = 0$ while the factor of $v$ in~\eqref{eq:f_exp} forces $F_{\mathrm{exp}}(x, 0, \tau) = 0$.
+\end{proof}
+
+\begin{remark}[Asymptotic Near-Expiry and Low-Variance Boundary-Layer Scaling]
+\label{rem:scaling}
+Rewriting~\eqref{eq:f_exp} in self-similar moneyness $z = x/\sqrt{w_{\mathrm{exp}}}$ explains why expected-variance subtraction stabilizes automatic-differentiation Greeks where intrinsic or spot-variance carriers fail. Along any ray of fixed $z \in \mathbb{R}$ and $v > 0$ as $\tau \to 0^+$, $w_{\mathrm{exp}}(v,\tau) = v\tau + \frac{1}{2}\kappa(\theta - v)\tau^2 + O(\tau^3)$ and $\beta(\tau) = \tau + O(\tau^2)$. Hence $\beta b_{xw} = O(v^{-1}(|z| + \sqrt{w_{\mathrm{exp}}})\varphi(d_2))$ and $\beta^2 b_{ww} = O(v^{-3/2}\tau^{1/2}(z^2 + 1)\varphi(d_2))$. Multiplying by $\rho\xi v$ and $\frac{1}{2}\xi^2 v$ cancels inverse powers of $v$, leaving bounded skew forcing $\rho\xi v\beta b_{xw} = O(\rho\xi(|z| + \sqrt{w_{\mathrm{exp}}})\varphi(d_2))$ and uniformly bounded kurtosis forcing $\frac{1}{2}\xi^2 v\beta^2 b_{ww} = O(\xi^2(v\tau^2 / w_{\mathrm{exp}}^{3/2})(z^2+1)\varphi(d_2))$, which peaks at $O(\xi^2(\kappa\theta)^{-1/2})$ along $v \propto \kappa\theta\tau$ and vanishes identically at $v = 0$ because $w_{\mathrm{exp}}(0,\tau) = \frac{1}{2}\kappa\theta\tau^2 + O(\tau^3) > 0$. Thus $u(x,v,\tau) = O(\xi\tau)$ stays smooth in $z$, while $b(x, w_{\mathrm{exp}})$ absorbs the singular $O((v\tau)^{-1/2}e^{-z^2/2})$ Gamma spike analytically. By contrast, a spot-variance carrier $w_{\mathrm{spot}} = v\tau$ (ablation \texttt{A1} in Section~\ref{sec:results}) leaves an uncancelled drift residual $\kappa(\theta - v)\tau b_w(x, v\tau) = O(\kappa\theta\tau^{1/2}v^{-1/2}e^{-z^2/2})$ that blows up as $v \to 0^+$, forcing an interior cutoff $v_{\min} = 10^{-3}$ and distorting long-horizon variance derivatives because $\partial_v w_{\mathrm{spot}} = \tau \gg \beta(\tau)$.
+\end{remark}
+
+\subsection{Extensions to Spectral Time-Dependent, Non-Affine SLV, and Nonlocal Bates Operators}
+
+\begin{proposition}[Time-Dependent Heston Spectral Carrier]
+\label{prop:td}
+Suppose $(\kappa(\tau), \theta(\tau), \xi(\tau), \rho(\tau))$ are smooth schedules on $[0, \tau_{\max}]$ with $\kappa(\tau) > 0$, $\theta(\tau) > 0$, $\xi(\tau) \ge 0$, and $\rho(\tau) \in (-1, 1)$, and let $\mathcal{L}_{\mathrm{td}}$ denote~\eqref{eq:heston_pde} with these $\tau$-dependent coefficients. Let $(\beta(\tau), \alpha(\tau))$ solve
+\begin{equation}
+  \beta'(\tau) = 1 - \kappa(\tau)\beta(\tau), \quad \beta(0) = 0, \qquad \alpha'(\tau) = \kappa(\tau)\theta(\tau)\beta(\tau), \quad \alpha(0) = 0,
+  \label{eq:td_odes}
+\end{equation}
+and set $w_{\mathrm{td}}(v, \tau) = \alpha(\tau) + v\beta(\tau)$. Solving~\eqref{eq:td_odes} on 65-node Chebyshev spectral nodes via $\beta(\tau) = \tau\tilde{\beta}(\tau)$ and $\alpha(\tau) = \tau^2\tilde{\alpha}(\tau)$ avoids $0/0$ loss of significance in $w_{\mathrm{td}}/\tau$ near $\tau = 0$, and $u = c - b(x, w_{\mathrm{td}})$ satisfies
+\begin{equation}
+  \mathcal{L}_{\mathrm{td}}[u] = F_{\mathrm{td}}(x, v, \tau) := \rho(\tau)\xi(\tau)v\beta(\tau)b_{xw}(x, w_{\mathrm{td}}) + \tfrac{1}{2}\xi(\tau)^2 v\beta(\tau)^2 b_{ww}(x, w_{\mathrm{td}}),
+  \label{eq:f_td}
+\end{equation}
+with $w_{\mathrm{td}}(0, \tau) = \alpha(\tau) > 0$ and $F_{\mathrm{td}}(x, 0, \tau) = 0$ identically for all $\tau > 0$.
+\end{proposition}
+\begin{proof}
+Solving~\eqref{eq:td_odes} via the integrating factor $\exp(\int_0^\tau \kappa(s)\,ds)$ yields $\beta(\tau) > 0$ and $w_{\mathrm{td}}(0, \tau) = \alpha(\tau) = \int_0^\tau \kappa(s)\theta(s)\beta(s)\,ds > 0$ for all $\tau > 0$. Differentiating gives $\partial_\tau w_{\mathrm{td}} = v + \kappa(\tau)(\theta(\tau) - v)\beta(\tau)$, $\partial_v w_{\mathrm{td}} = \beta(\tau)$, and $\partial_{vv} w_{\mathrm{td}} = 0$, canceling diffusion and time-dependent drift in $\mathcal{L}_{\mathrm{td}}[b(x, w_{\mathrm{td}})]$ identically as in Proposition~\ref{prop:const}.
+\end{proof}
+
+\begin{proposition}[Non-Affine 2D Heston Stochastic-Local Volatility Carrier]
+\label{prop:slv}
+Consider the non-affine 2D Heston-SLV pricing PDE with leverage surface $L \in C^1(\mathbb{R}\times[0,\tau_{\max}])$ satisfying $\inf L > 0$, $L(0, \tau) = 1$, and $\sup_{\mathbb{R}\times[0,\tau_{\max}]}(|L| + |\partial_x L|) < \infty$:
+\begin{equation}
+  \mathcal{L}_{\mathrm{SLV}}[c] := c_\tau - \frac{1}{2}L(x,\tau)^2 v(c_{xx} - c_x) - \rho\xi L(x,\tau) v c_{xv} - \frac{1}{2}\xi^2 v c_{vv} - \kappa(\theta - v)c_v = 0.
+  \label{eq:slv_pde}
+\end{equation}
+Subtracting the ATM-normalized carrier $b(x, w_{\mathrm{exp}}(v, \tau))$ yields $u(x, v, 0) = 0$ identically and $\mathcal{L}_{\mathrm{SLV}}[u] = F_{\mathrm{SLV}}(x, v, \tau)$ with nonsingular source
+\begin{equation}
+\begin{split}
+  F_{\mathrm{SLV}}(x, v, \tau) &= \frac{1}{2}\big(L(x,\tau)^2 - 1\big)v\,b_{\mathrm{gam}}(x, w_{\mathrm{exp}}) \\
+  &\quad + \rho\xi L(x,\tau)v\beta(\tau)\,b_{xw}(x, w_{\mathrm{exp}}) + \frac{1}{2}\xi^2 v\beta(\tau)^2\,b_{ww}(x, w_{\mathrm{exp}}),
+\end{split}
+  \label{eq:f_slv}
+\end{equation}
+where $b_{\mathrm{gam}}(x, w) := b_{xx}(x,w) - b_x(x,w) = \varphi(d_2)/\sqrt{w}$. Because $L(0, \tau) = 1$ implies $L(x, \tau)^2 - 1 = O(x) = O(z\sqrt{w_{\mathrm{exp}}})$, the mismatch $\frac{1}{2}(L^2 - 1)v b_{\mathrm{gam}} = O(v |z| \varphi(d_2))$ stays uniformly bounded as $\tau \to 0^+$ and vanishes on $v = 0$.
+\end{proposition}
+\begin{proof}
+Splitting $\frac{1}{2}L^2 v(b_{xx} - b_x) = \frac{1}{2}v(b_{xx} - b_x) + \frac{1}{2}(L^2 - 1)v b_{\mathrm{gam}}$ and invoking Proposition~\ref{prop:const} cancels $b_\tau - \frac{1}{2}v(b_{xx} - b_x) - \kappa(\theta - v)b_v = 0$ identically, leaving $\mathcal{L}_{\mathrm{SLV}}[u] = F_{\mathrm{SLV}}$. By the mean-value theorem, $|L(x,\tau)^2 - 1| = |L+1|\,|L(x,\tau) - L(0,\tau)| \le C|x| = C|z|\sqrt{w_{\mathrm{exp}}}$, canceling the $w_{\mathrm{exp}}^{-1/2}$ factor in $b_{\mathrm{gam}}$ and ensuring boundedness as $\tau \to 0^+$ and zero forcing on $v = 0$.
+\end{proof}
+
+\begin{proposition}[Nonlocal Bates SVJ PIDE and Merton Carrier Cancellation]
+\label{prop:bates}
+Consider the Bates \cite{bates1996jumps,cont2004financial} SVJ model with Poisson jump intensity $\lambda \ge 0$, Gaussian log-jump size $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$, martingale compensator $\bar{k} = e^{\mu_J + \frac{1}{2}\sigma_J^2} - 1$, and nonlocal PIDE operator
+\begin{equation}
+\begin{split}
+  \mathcal{L}_{\mathrm{Bates}}[c] &:= \mathcal{L}[c] + \lambda\bar{k}\,c_x - \lambda\,\mathcal{I}_J[c] = 0,\\
+  \mathcal{I}_J[c](x,v,\tau) &:= \mathbb{E}_J\big[c(x + J, v, \tau) - c(x, v, \tau)\big].
+\end{split}
+  \label{eq:bates_pide}
+\end{equation}
+Define the Merton \cite{merton1976jumps} expected-variance carrier $b_{\mathrm{MJD}}(x, w_{\mathrm{exp}}(v,\tau)) := \sum_{n=0}^{\infty} p_n(\lambda\tau)\,b(x_n, w_n)$ with Poisson weights $p_n(\mu) = e^{-\mu}\mu^n/n!$, shifted moneyness $x_n = x - \lambda\bar{k}\tau + n(\mu_J + \frac{1}{2}\sigma_J^2)$, and modal variance $w_n = w_{\mathrm{exp}}(v,\tau) + n\sigma_J^2$. Decomposing $c = b_{\mathrm{MJD}} + u$ yields $u(x,v,0) = 0$ identically and $\mathcal{L}_{\mathrm{Bates}}[u] = F_{\mathrm{Bates}}(x,v,\tau)$ with closed-form source
+\begin{equation}
+  F_{\mathrm{Bates}}(x,v,\tau) = \sum_{n=0}^{\infty} p_n(\lambda\tau)\!\left[\rho\xi v\beta(\tau)\,b_{xw}(x_n, w_n) + \frac{1}{2}\xi^2 v\beta(\tau)^2\,b_{ww}(x_n, w_n)\right],
+  \label{eq:f_bates}
+\end{equation}
+which vanishes identically at $\xi = 0$ and along $v = 0$. Along $v = 0$, $u$ satisfies the intrinsic nonlocal transport condition $u_\tau - \kappa\theta u_v + \lambda\bar{k}u_x - \lambda\mathcal{I}_J[u] = 0$ \cite{cont2005integro}; truncating $b_{\mathrm{MJD}}$ and $F_{\mathrm{Bates}}$ to $N$ modes leaves exact telescoping remainder $\mathcal{L}_{\mathrm{Bates}}[b_{\mathrm{MJD}}^{(N)}] + F_{\mathrm{Bates}}^{(N)} = -\lambda p_{N-1}(\lambda\tau)b(x_N, w_N)$, which falls below $10^{-22}$ analytically ($5.51\times 10^{-15}$ numerical Gate \texttt{G2\_bates}) at $N = 28$ for $\lambda\tau \le 1.6$.
+\end{proposition}
+\begin{proof}
+Using the Gaussian representation $b(x_n, w_n) = \mathbb{E}_Z[(e^{x_n - w_n/2 + \sqrt{w_n}\,Z} - 1)^+]$ with $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$ independent of $Z \sim \mathcal{N}(0,1)$, convolving independent normals gives $\mathbb{E}_J[b(x_n + J, w_n)] = b(x_{n+1}, w_{n+1})$. Applying $\partial_\tau p_n(\lambda\tau) = \lambda(p_{n-1} - p_n)$ ($p_{-1} \equiv 0$) and $\partial_\tau x_n = -\lambda\bar{k}$ cancels $\lambda\bar{k}\partial_x b_{\mathrm{MJD}}^{(N)} - \lambda\mathcal{I}_J[b_{\mathrm{MJD}}^{(N)}]$ by telescoping up to the remainder $-\lambda p_{N-1}(\lambda\tau)b(x_N, w_N)$, while Proposition~\ref{prop:const} cancels diffusion and variance drift inside each mode. Exponential far-wing decay of $u = c - b_{\mathrm{MJD}}$ justifies homogeneous truncation $u(y, v, \tau) = 0$ for $|y| > x_{\max}$.
+\end{proof}
+
+\subsection{Boundary-Layer Ansatz, Wing Envelope, and RAR-L-BFGS Hierarchy}
+
+Working on $\Omega = [-x_{\max}, x_{\max}] \times [0, v_{\max}] \times [\tau_{\min}, \tau_{\max}]$ with $x_{\max} = 2.5$, $v_{\max} = 0.5$, $\tau_{\min} = 10^{-4}$, and $\tau_{\max} = 2.0$ in double precision (\texttt{torch.float64}), we parameterize the smooth residual network as
+\begin{equation}
+\begin{split}
+  u_\phi(x, v, \tau) = \tau\,\mathcal{E}_\alpha(z)\,N_\phi\!\Big(&\frac{x}{x_{\max}},\, \frac{2v}{v_{\max}} - 1,\, \frac{2\tau}{\tau_{\max}} - 1,\\
+  &\tanh\!\left(\frac{v}{0.02}\right),\, \tanh\!\left(\frac{\tau}{0.05}\right),\, \tanh\!\left(\frac{z}{2}\right)\!\Big),
+\end{split}
+  \label{eq:ansatz}
+\end{equation}
+where $z = x/\sqrt{w_{\mathrm{exp}}(v,\tau)}$ ($w_{\mathrm{td}}$ on \texttt{TD}) resolves the contracting near-expiry layer, and the two low-$(v,\tau)$ features expand resolution inside $v \le 0.02$ and $\tau \le 0.05$. The Lee-moment wing envelope $\mathcal{E}_\alpha(z) = \operatorname{sech}(\alpha z)$ \cite{lee2004moment} ($\alpha = 0$ in baseline \texttt{M3\_rar\_80}; $\alpha = 0.35$ in \texttt{M3\_sech\_80}) enforces exponential curvature decay in deep wings $|z| \gg 1$ without soft penalty stiffness. Analytically, $\alpha = 0.35$ keeps $\operatorname{sech}(0.35z) \in [0.81, 1.0]$ with small curvature ($|\mathcal{E}''/\mathcal{E}| \le \alpha^2 = 0.1225$) across the liquid core $|z| \le 2$, while attenuating deep wings $|z| \ge 5$ by $>3\times$ ($>8\times$ at $|z| = 8$); Table~\ref{tab:alpha_sweep} confirms a broad accuracy plateau across $\alpha \in [0.20, 0.50]$.
+
+Because the $\tau$ prefactor enforces $u_\phi(x,v,0) \equiv 0$ identically, training minimizes the label-free boundary-layer-weighted objective
+\begin{equation}
+\begin{split}
+  \mathcal{J}_{\mathrm{PINN}}(\phi) &= \frac{1}{N_{\mathrm{tot}}}\!\left[\sum_{i=1}^{N_{\mathrm{int}}} \tilde{w}(v_i)\Big(\mathcal{L}_\star[u_\phi](X_i) - F_\star(X_i)\Big)^2\right. \\
+  &\qquad\quad\left. + \sum_{m=1}^{N_{\mathrm{bdy}}} \tilde{w}(0)\Big(\mathcal{B}_{v=0}[u_\phi]\big(X_m^{(0)}\big)\Big)^2\right] \\
+  &\quad + \frac{1}{N_{\mathrm{edge}}}\sum_{k=1}^{N_{\mathrm{edge}}} \Big(u_\phi\big(X_k^{(\pm x_{\max})}\big)\Big)^2,
+\end{split}
+  \label{eq:pinn_loss}
+\end{equation}
+where $N_{\mathrm{tot}} = N_{\mathrm{int}} + N_{\mathrm{bdy}}$ ($N_{\mathrm{bdy}} = N_{\mathrm{int}}/16$, $N_{\mathrm{edge}} = N_{\mathrm{int}}/8$), $\tilde{w}(v_i) = (v_i + 0.02)^{-1} / \overline{(v + 0.02)^{-1}}$ normalizes unsquared weights $(v_i + 0.02)^{-1/2}$ to unit RMS, and $\mathcal{B}_{v=0}[u_\phi] := \partial_\tau u_\phi - \kappa(\tau)\theta(\tau)\partial_v u_\phi + \mathbf{1}_{\mathrm{Bates}}(\lambda\bar{k}\partial_x u_\phi - \lambda\mathcal{I}_J[u_\phi])$ with 16-node Gauss--Hermite quadrature on $\mathcal{I}_J[u_\phi]$. No artificial boundary condition is applied at $v = v_{\max}$.
+
+Table~\ref{tab:nomenclature} summarizes the three-tier ablation and method hierarchy tested across all four operator families, and Algorithm~\ref{alg:cvrba} details the offline RAR-L-BFGS procedure. Tier-1 arms (\texttt{B0}, \texttt{A0\_intr}, \texttt{A1}, \texttt{M1\_noz}, \texttt{M1}, \texttt{A2a}, \texttt{A2b}) use $4\times 64$ Tanh MLPs ($12{,}801\text{--}12{,}865$ parameters) trained with $10{,}000$ Cosine-Adam steps ($10^{-3}\to 10^{-4}$ on $2{,}048 + 128$ points) and $500$ L-BFGS steps ($8{,}192 + 512$ resampled points for \texttt{M1}/\texttt{A1}; soft terminal weight $100$ on \texttt{B0}; fixed-batch energy-locked RBA on \texttt{A2b} vs.\ fixed-batch control \texttt{A2a} at $13.46\% \pm 0.39\%$ \texttt{P2} Gamma). Tier-2 (\texttt{M2\_zv\_lw}) expands to $4\times 80$ ($20{,}081$ parameters), activates all six inputs in~\eqref{eq:ansatz}, draws $55\%$ of samples from $z\sim\mathcal{U}(-4,4)$, and applies $(v+0.02)^{-1/2}$ weighting on $16{,}384 + 1{,}024$ L-BFGS points. Tier-3 (\texttt{M3}) reallocates compute to $4{,}000$ Adam steps ($60\%$ in $z\sim\mathcal{U}(-5,5)$, $v\propto \zeta_1^{2.5}, \tau\propto \zeta_2^{2.2}$) plus three $1{,}200$-iteration Strong-Wolfe RAR-L-BFGS rounds appending the top $4{,}096$ weighted-residual points from a $49{,}152 + 3{,}072$ candidate pool.
+
+\begin{table}[htbp]
+\centering
+\caption{Model nomenclature and architectural specification across all three single-surface experimental tiers (suffix \texttt{\_td} denotes the spectral time-dependent Heston variant of any Tier-1--3 arm).}
+\label{tab:nomenclature}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lllllll}
+\toprule
+Tier & Identifier & Carrier & Network (Width) & Key Input / Wing Features & Residual Weighting & Optimizer Schedule \\
+\midrule
+\multirow{6}{*}{Tier 1}
+ & \texttt{B0} & None (soft payoff) & $4\times 64$ Tanh & Raw $(x, v, \tau)$ & Uniform ($\tilde{w} \equiv 1$) & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+ & \texttt{A0\_intr} & Intrinsic $(e^x-1)^+$ & $4\times 64$ Tanh & Hard payoff $+\,\tau N_\phi$ & Uniform & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+ & \texttt{A1} & Spot-var $b(x, v\tau)$ & $4\times 64$ Tanh & $+\tanh(z/2)$, $v_{\min}=10^{-3}$ & Uniform & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+ & \texttt{M1\_noz} & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 64$ Tanh & Raw $(x, v, \tau)$ only & Uniform & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+ & \texttt{M1} & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 64$ Tanh & $+\tanh(z/2)$, $v=0$ B.C. & Uniform & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+ & \texttt{A2a} / \texttt{A2b} & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 64$ Tanh & Same as \texttt{M1} (fixed batch) & Uniform / Energy-locked RBA & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+\midrule
+Tier 2 & \texttt{M2\_zv\_lw} & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 80$ Tanh & All $6$ inputs in~\eqref{eq:ansatz} & $(v+0.02)^{-1/2}$ & $10\text{k}$ Adam $+ 500$ L-BFGS \\
+\midrule
+\multirow{6}{*}{Tier 3}
+ & \texttt{M3\_rar\_80} & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 80$ Tanh & All $6$ inputs, $\alpha=0$ & $(v+0.02)^{-1/2}$ & $4\text{k}$ Adam $+ 3\times 1.2\text{k}$ RAR-L-BFGS \\
+ & \texttt{M3\_rar\_112\_arb} / \texttt{silu} & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 112$ Tanh / SiLU & All $6$ inputs $+$ soft arb.\ pen. & $(v+0.02)^{-1/2}$ & $4\text{k}$ Adam $+ 3\times 1.2\text{k}$ RAR-L-BFGS \\
+ & \texttt{M3\_sech\_80} (\texttt{a020}/\texttt{a050}) & Exp-var $b(x, w_{\mathrm{exp}})$ & $4\times 80$ Tanh & All $6$ inputs $+\operatorname{sech}(\alpha z)$ ($\alpha=0.35$; sweep $0.20, 0.50$) & $(v+0.02)^{-1/2}$ & $4\text{k}$ Adam $+ 3\times 1.2\text{k}$ RAR-L-BFGS \\
+ & \texttt{B0\_slv} / \texttt{M3\_slv} & None / ATM exp-var (Prop.~\ref{prop:slv}) & $4\times 64$ / $4\times 80$ Tanh & Raw / $6$ inputs $+\operatorname{sech}(0.35z)$ & Uniform / $(v+0.02)^{-1/2}$ & $10\text{k}+500$ / $4\text{k}+3\times 1.2\text{k}$ RAR \\
+ & \texttt{B0\_bates} & None (direct 16-GH PIDE) & $4\times 64$ Tanh & Raw $(x, v, \tau)$, soft payoff & Uniform & $3.5\text{k}$ Adam $+ 400$ L-BFGS \\
+ & \texttt{M3\_bates} & Merton $b_{\mathrm{MJD}}$ (Prop.~\ref{prop:bates}) & $4\times 80$ Tanh & All $6$ inputs $+\operatorname{sech}(0.35z)$ & $(v+0.02)^{-1/2}$ & $3\text{k}$ Adam $+ 2\times 750$ RAR-L-BFGS \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\refstepcounter{algorithm}\label{alg:cvrba}
+\centering
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Algorithm~\thealgorithm:} Label-Free CV-RBA-PINN Multi-Round RAR-L-BFGS Solver (\texttt{torch.float64})} \\
+\midrule
+1: & \textbf{Pre-training gates}: Verify analytic carrier cancellation Gate~\texttt{G2} ($\max|\mathcal{L}_\star[b]+F_\star| \le 10^{-12}$) and deterministic limit Gate~\texttt{G3} ($\xi=0 \Rightarrow u\equiv 0$). \\
+2: & \textbf{Adam warm-up}: For $s = 1, \dots, S_{\mathrm{Adam}}$, draw stratified $z$-band ($60\%$ in $z\sim\mathcal{U}(-5,5)$, $40\%$ uniform $x$) and low-$(v,\tau)$ samples ($v\propto\zeta_1^{2.5}, \tau\propto\zeta_2^{2.2}$, plus $v=0$ Ekstr\"om--Tysk strip and $\pm x_{\max}$ edges); minimize $\mathcal{J}_{\mathrm{PINN}}(\phi)$ in~\eqref{eq:pinn_loss} via Cosine-Adam ($10^{-3}\to 10^{-4}$). \\
+3: & \textbf{Multi-round RAR-L-BFGS}: For round $r = 1, \dots, R$ ($R=3$ for PDEs, $R=2$ for Bates PIDE): \\
+4: & \quad Draw fresh stratified base collocation set $\mathcal{X}_{\mathrm{base}}$ ($N_{\mathrm{int}} + N_{\mathrm{bdy}}$) and lateral edge set $\mathcal{X}_{\mathrm{edge}}$. \\
+5: & \quad If $r \ge 2$: score weighted residuals $\tilde{w}(v)^{1/2}|\mathcal{L}_\star[u_\phi]-F_\star|$ on a $3\times$ candidate pool; append top-$N_{\mathrm{RAR}}$ points to $\mathcal{X}_{\mathrm{base}}$. \\
+6: & \quad Cache analytic source $F_\star(\mathcal{X}_{\mathrm{base}})$ and weights $\tilde{w}(v)$; run $K_{\mathrm{LBFGS}}$ Strong-Wolfe L-BFGS steps (history $100$, with rollback guard if loss increases). \\
+7: & \textbf{Evaluation}: Extract $(c, c_x, \Gamma_{\mathrm{norm}}, c_{xv}, c_v, c_{vv})$ via nested \texttt{autograd} and audit liquid-core ($|z|\le 2$) convexity and payoff floor admissibility. \\
+\bottomrule
+\end{tabularx}
+\end{figure}
+
+% ==============================================================================
+\section{Pre-Training Verification Gates and Reference Oracles}
+\label{sec:gates}
+
+Before training any network, every analytical identity and numerical reference oracle is verified via automated double-precision gates (Table~\ref{tab:gates}). All benchmarks use a standardized $875$-point test grid spanning seven maturities $\tau \in \{0.02, 0.05, 0.1, 0.25, 0.5, 1, 2\}$, five variance levels $v \in \{0.005, 0.01, 0.04, 0.09, 0.16\}$, and $25$ self-similar moneyness nodes uniformly spaced in $z \in [-3, 3]$. Grid relative RMSE denotes $\|\hat{g} - g\|_2 / \|g\|_2$ over the $875$ nodes (or specified $(v,\tau)$ sub-bucket). Constant-parameter tests use Feller-satisfied \texttt{P1} ($\kappa = 2.0, \theta = 0.04, \xi = 0.3, \rho = -0.5$) and Feller-violated \texttt{P2} ($\kappa = 1.5, \theta = 0.04, \xi = 0.5, \rho = -0.7$, where $2\kappa\theta = 0.12 < \xi^2 = 0.25$).
+
+\medskip\noindent\textbf{Analytical Operator and Quadrature Gates.}
+Vectorized 16-node Gauss--Legendre (16-GL) integration of the little-trap Lewis--Albrecher Fourier representation \cite{lewis2000option,albrecher2007little} matches adaptive scalar quadrature across all $875$ points and six outputs within $2.44\times 10^{-12}$ maximum error (Gate~\texttt{G1}). Direct PyTorch \texttt{autograd} evaluation verifies Propositions~\ref{prop:const}--\ref{prop:bates} to $10^{-17}\text{--}10^{-13}$ (Gate~\texttt{G2}), and all deterministic $\xi = 0$ limits equal exact machine zero (Gate~\texttt{G3}). Applying fixed 16-node Gauss--Hermite (16-GH) quadrature directly to the raw Merton carrier $b_{\mathrm{MJD}}$ at $\tau = 0.02$ creates a $1.36\times 10^{-3}$ aliasing floor because node spacing ($\Delta J_q \approx 0.10$) exceeds the near-expiry ATM diffusive width ($\sqrt{w_{\mathrm{exp}}} \approx 0.009$) by an order of magnitude; analytical cancellation of $\mathcal{L}_{\mathrm{Bates}}[b_{\mathrm{MJD}}]$ eliminates this aliasing floor and restricts quadrature solely to the smooth residual $u_\phi$.
+
+\medskip\noindent\textbf{2D ADI Finite-Difference Reference Oracles.}
+For time-dependent Heston (\texttt{TD}, schedule \texttt{T15}: $\kappa(\tau) = 1.5 + 0.8\sin(2\tau)$, $\theta(\tau) = 0.04 + 0.02\tau$, $\xi(\tau) = 0.5 - 0.1\tau$, $\rho(\tau) = -0.7 + 0.2\tau$) and non-affine Heston-SLV ($L(x,\tau) = 1 + 0.25\tanh(2x)e^{-0.5\tau}$ coupled with \texttt{P2}), we build a second-order 2D Hundsdorfer--Verwer ADI solver \cite{inthout2010adi} with Rannacher backward-Euler startup steps and $\sinh$-clustered meshes around $(x,v)=(0,0)$. Cross-checked against chained Riccati Fourier inversion on \texttt{TD} and exact Fourier inversion in the zero-skew SLV limit, the $800\times 400$ ($2{,}700$-step) grid converges to $5.26\times 10^{-4}$ (\texttt{TD}) and $5.41\times 10^{-4}$ (\texttt{SLV}) relative Gamma discrepancy---more than an order of magnitude below neural errors.
+
+\begin{table}[htbp]
+\centering
+\caption{Pre-training verification gates ($\ell_\infty$ maximum absolute error in rows 1--6) and 2D ADI reference oracle convergence checks (875-point relative $\ell_2$ RMSE in rows 7--10; RK4 denotes fourth-order Runge--Kutta).}
+\label{tab:gates}
+\small
+\resizebox{\textwidth}{!}{\begin{tabular}{lll}
+\toprule
+Verification Gate / Oracle Check & Measured Discrepancy & Criterion \\
+\midrule
+Gate \texttt{G1}: Vectorized vs.\ scalar Fourier (\texttt{P1} / \texttt{P2}, 6 outputs) & $1.14 \times 10^{-12}$ / $2.44 \times 10^{-12}$ & $\le 10^{-11}$ \\
+Gate \texttt{G2}: Const.\ $\max|\mathcal{L}[b]+F|$ (\texttt{exp} / $v=0$ / \texttt{spot}) & $3.37 \times 10^{-15}$ / $4.16 \times 10^{-17}$ / $9.84 \times 10^{-15}$ & $\le 10^{-6}$ \\
+Gate \texttt{G3}: Deterministic limit $\xi = 0$ (Const, TD, SLV, Bates) & $0.00 \times 10^{0}$ (all four) & $= 0.0$ \\
+Chebyshev 65-node spectral ODE vs.\ $8{,}000$-step RK4 ($\alpha$ / $\beta$) & $1.17 \times 10^{-13}$ / $1.54 \times 10^{-14}$ & $< 10^{-12}$ \\
+Gate \texttt{G2\_td} / \texttt{G2\_slv}: Extended $\max|\mathcal{L}[b]+F|$ & $1.43 \times 10^{-13}$ / $3.32 \times 10^{-15}$ & $\le 10^{-6}$ \\
+Gate \texttt{G2\_bates}: Analytical Merton PIDE (2D, $N=28$) vs.\ 16-GH at $\tau=0.02$ & $5.51 \times 10^{-15}$ (16-GH: $1.36\times 10^{-3}$) & $\le 10^{-12}$ \\
+TD ADI ($600\times 300$) vs.\ chained Riccati Fourier ($c$ / $\Gamma$ / Vanna) & $7.15 \times 10^{-6}$ / $6.51 \times 10^{-4}$ / $1.76 \times 10^{-3}$ & Verified \\
+TD ADI Grid Refinement ($600\times 300$ vs.\ $800\times 400, 2700t$: $c$ / $\Gamma$ / Vanna) & $3.63 \times 10^{-6}$ / $5.26 \times 10^{-4}$ / $1.21 \times 10^{-3}$ & Converged \\
+SLV ADI (zero skew) vs.\ \texttt{P2} Fourier ($c$ / $\Gamma$ / Vanna / Vega / Volga) & $6.82 \times 10^{-6}$ / $1.27 \times 10^{-3}$ / $2.82 \times 10^{-3}$ / $1.86 \times 10^{-4}$ / $3.71 \times 10^{-3}$ & Verified \\
+SLV ADI Grid Refinement ($600\times 300$ vs.\ $800\times 400, 2700t$: $c$ / $\Gamma$ / Vanna / Vega) & $3.30 \times 10^{-6}$ / $5.41 \times 10^{-4}$ / $1.24 \times 10^{-3}$ / $8.22 \times 10^{-5}$ & Converged \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Affine and Spectral Time-Dependent Heston Benchmarks}
+\label{sec:results}
+
+\subsection{Multi-Seed Progression Across \texttt{P1}, \texttt{P2}, and Time-Dependent \texttt{TD}}
+
+Table~\ref{tab:headline} reports multi-seed relative RMSE across all six outputs alongside two short-maturity ($\tau \le 0.25$) Gamma sub-buckets: low variance ($\Gamma_{\text{short,low}}$, $v \le 0.04$) and active variance ($\Gamma_{\text{short,mod}}$, $v > 0.04$). Figures~\ref{fig:p2_surfaces}--\ref{fig:slice_profiles} visualize the resulting error-surface collapse, self-similar scaling, and multi-round convergence dynamics.
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-seed progression across constant-parameter (\texttt{P1}, \texttt{P2}) and time-dependent (\texttt{TD}) Heston on the 875-point grid (multi-seed mean relative $\ell_2$ RMSE, with $\pm$ SD shown on primary targets $\Gamma$ and $c_{xv}$; 875-point six-output inference takes $5.8\text{--}19.4\,\mathrm{ms}$ on CPU; \texttt{TD} ADI oracle exports $c, c_x, \Gamma, c_{xv}$).}
+\label{tab:headline}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccccc}
+\toprule
+Regime & Arm ($n$) & Price $c$ & Delta $c_x$ & \textbf{Gamma} $\Gamma$ & \textbf{Vanna} $c_{xv}$ & \textbf{Vega} $c_v$ & \textbf{Volga} $c_{vv}$ & $\Gamma_{\text{short,low}}$ & $\Gamma_{\text{short,mod}}$ \\
+\midrule
+\multirow{5}{*}{\texttt{P1}}
+ & \texttt{B0} ($5$) & $0.0466$ & $0.1467$ & $0.7512 \pm 0.0262$ & $0.9935 \pm 0.0062$ & $0.7064$ & $1.0014$ & $0.7975$ & $0.5214$ \\
+ & \texttt{A1} ($5$, spot) & $0.0095$ & $0.0328$ & $0.2265 \pm 0.0318$ & $0.7184 \pm 0.1111$ & $0.6168$ & $4.5716$ & $0.1926$ & $0.0378$ \\
+ & \texttt{M1} ($5$) & $0.0010$ & $0.0041$ & $0.0341 \pm 0.0012$ & $0.1081 \pm 0.0015$ & $0.0565$ & $0.2826$ & $0.0357$ & $0.0132$ \\
+ & \texttt{M2\_zv\_lw} ($5$) & $0.0006$ & $0.0031$ & $0.0303 \pm 0.0019$ & $0.0818 \pm 0.0040$ & $0.0295$ & $0.2041$ & $0.0317$ & $0.0105$ \\
+ & \textbf{\texttt{M3\_rar\_80}} ($3$) & $\mathbf{0.0005}$ & $\mathbf{0.0023}$ & $\mathbf{0.0241 \pm 0.0019}$ & $\mathbf{0.0664 \pm 0.0027}$ & $\mathbf{0.0257}$ & $\mathbf{0.1718}$ & $\mathbf{0.0255}$ & $\mathbf{0.0092}$ \\
+\midrule
+\multirow{7}{*}{\texttt{P2}}
+ & \texttt{B0} ($5$) & $0.0469$ & $0.1571$ & $0.7829 \pm 0.0198$ & $0.9949 \pm 0.0042$ & $0.6957$ & $1.0009$ & $0.8241$ & $0.5328$ \\
+ & \texttt{A1} ($5$, spot) & $0.0122$ & $0.0339$ & $0.1584 \pm 0.0158$ & $0.6017 \pm 0.0341$ & $0.7503$ & $3.9917$ & $0.1392$ & $0.0435$ \\
+ & \texttt{M1} ($5$) & $0.0018$ & $0.0099$ & $0.0990 \pm 0.0163$ & $0.2730 \pm 0.0149$ & $0.1188$ & $0.6395$ & $0.1021$ & $0.0327$ \\
+ & \texttt{A2b} ($5$, RBA) & $0.0026$ & $0.0102$ & $0.0943 \pm 0.0115$ & $0.2659 \pm 0.0262$ & $0.1148$ & $0.6287$ & $0.0958$ & $0.0276$ \\
+ & \texttt{M2\_zv\_lw} ($5$) & $0.0010$ & $0.0058$ & $0.0713 \pm 0.0132$ & $0.1668 \pm 0.0238$ & $0.0468$ & $0.3812$ & $0.0741$ & $0.0245$ \\
+ & \texttt{M3\_rar\_80} ($3$) & $0.0006$ & $0.0023$ & $0.0273 \pm 0.0052$ & $0.0704 \pm 0.0145$ & $0.0234$ & $0.1821$ & $0.0278$ & $0.0116$ \\
+ & \textbf{\texttt{M3\_sech\_80}} ($3$) & $\mathbf{0.0003}$ & $\mathbf{0.0014}$ & $\mathbf{0.0166 \pm 0.0010}$ & $\mathbf{0.0446 \pm 0.0055}$ & $\mathbf{0.0149}$ & $\mathbf{0.1384}$ & $\mathbf{0.0166}$ & $\mathbf{0.0094}$ \\
+\midrule
+\multirow{5}{*}{\texttt{TD}}
+ & \texttt{B0\_td} ($5$) & $0.0365$ & $0.1463$ & $0.7846 \pm 0.0195$ & $0.9957 \pm 0.0034$ & --- & --- & $0.8263$ & $0.5406$ \\
+ & \texttt{A1\_td} ($5$, spot) & $0.0065$ & $0.0314$ & $0.3404 \pm 0.1791$ & $0.7648 \pm 0.3225$ & --- & --- & $0.2972$ & $0.0726$ \\
+ & \texttt{M1\_td} ($5$) & $0.0011$ & $0.0079$ & $0.0924 \pm 0.0135$ & $0.2610 \pm 0.0252$ & --- & --- & $0.0971$ & $0.0293$ \\
+ & \texttt{M2\_zv\_lw\_td} ($5$) & $0.0008$ & $0.0043$ & $0.0590 \pm 0.0149$ & $0.1449 \pm 0.0269$ & --- & --- & $0.0629$ & $0.0201$ \\
+ & \textbf{\texttt{M3\_rar\_80}} ($3$) & $\mathbf{0.0005}$ & $\mathbf{0.0025}$ & $\mathbf{0.0355 \pm 0.0132}$ & $\mathbf{0.0999 \pm 0.0298}$ & --- & --- & $\mathbf{0.0376}$ & $\mathbf{0.0123}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Three structural conclusions emerge. First, even at the baseline Tier-1 budget, expected-variance carrier subtraction (\texttt{M1}) beats tuned soft-payoff \texttt{B0} on every seed and bucket across \texttt{P1}, \texttt{P2}, and \texttt{TD}, reducing short-maturity Gamma RMSE $22.8\times$ on \texttt{P1} and $8.3\times$ on \texttt{P2} (Figures~\ref{fig:p2_surfaces}--\ref{fig:td_surfaces}). Plotting $u_\phi/\tau$ against $z = x/\sqrt{w_{\mathrm{exp}}}$ ($w_{\mathrm{td}}$ on \texttt{TD}) across $\tau \in \{0.08, 0.02, 0.005\}$ confirms the self-similar collapse predicted by Remark~\ref{rem:scaling} (Figure~\ref{fig:bl_collapse}), and Tier-2 boundary-layer scaling (\texttt{M2\_zv\_lw}) lowers \texttt{P2} and \texttt{TD} Gamma to $7.13\%$ and $5.90\%$ (Figure~\ref{fig:tier2_comp}). Second, spot-variance ablation \texttt{A1} validates our analytical critique: uncancelled $\kappa(\theta - v)$ drift inflates Volga RMSE to $457.2\%$ on \texttt{P1} and $399.2\%$ on \texttt{P2}, whereas expected-variance \texttt{M3\_sech\_80} lowers \texttt{P2} Volga to $13.84\% \pm 1.81\%$. Third, reallocating compute to three $1{,}200$-iteration RAR-L-BFGS rounds drives the weighted objective for \texttt{M3\_rar\_80} (Seed~0) from $1.41\times 10^{-5}$ post-Adam to $4.13\times 10^{-6}$ (Round~1) and $3.36\times 10^{-6}$ (Round~3), and from $7.32\times 10^{-6}$ to $2.49\times 10^{-6}$ for \texttt{M3\_sech\_80} (Figure~\ref{fig:m3_conv}), resolving low-variance stiffness down to $1.66\% \pm 0.12\%$ $\Gamma_{\text{short,low}}$ and $0.94\%$ $\Gamma_{\text{short,mod}}$ (Figures~\ref{fig:m3_surfaces}--\ref{fig:slice_profiles}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.49\textwidth]{fig1_gamma_error_surface_p2.png}\hfill
+  \includegraphics[width=0.49\textwidth]{fig2_vanna_error_surface_p2.png}
+  \caption{Absolute Gamma ($\tau \in \{0.02, 0.1\}$, left) and Vanna ($\tau \in \{0.02, 0.5\}$, right) error surfaces on Feller-violating \texttt{P2} comparing tuned baseline \texttt{B0} against expected-variance \texttt{M1} (median seeds).}
+  \label{fig:p2_surfaces}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.49\textwidth]{fig4_td_gamma_error_surface.png}\hfill
+  \includegraphics[width=0.49\textwidth]{fig5_td_vanna_error_surface.png}
+  \caption{Time-dependent Heston (\texttt{TD}, schedule \texttt{T15}) absolute Gamma ($\tau \in \{0.02, 0.1\}$, left) and Vanna ($\tau \in \{0.02, 0.5\}$, right) error surfaces against the fine 2D ADI oracle across \texttt{B0\_td}, \texttt{M1\_td}, and energy-locked \texttt{A2b\_td}.}
+  \label{fig:td_surfaces}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.49\textwidth]{fig3_boundary_layer_collapse.png}\hfill
+  \includegraphics[width=0.49\textwidth]{fig6_td_boundary_layer_collapse.png}
+  \caption{Self-similar collapse of the learned near-expiry correction rate $u_\phi/\tau$ along $z = x/\sqrt{w_{\mathrm{exp}}}$ ($w_{\mathrm{td}}$ on \texttt{TD}) across $\tau \in \{0.08, 0.02, 0.005\}$ for constant-parameter \texttt{P2} (left) and spectral time-dependent \texttt{TD} (right).}
+  \label{fig:bl_collapse}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig7_tier2_accuracy_comparison.png}
+  \caption{Tier-2 boundary-layer upgrade (\texttt{M2\_zv\_lw} / \texttt{M2\_zv\_lw\_td}) vs.\ \texttt{M1} and \texttt{B0} across all six outputs on \texttt{P2} (overall 875-point grid, left; short-maturity low-variance corner, center) and four outputs in the \texttt{TD} short-maturity low-variance corner (right).}
+  \label{fig:tier2_comp}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig9_m3_convergence_trajectories.png}
+  \caption{Stage-by-stage weighted PDE plus edge loss trajectories across Tier-3 architectures (\texttt{M3\_rar\_80}, \texttt{M3\_sech\_80}, \texttt{M3\_rar\_112\_arb}, and \texttt{M3\_rar\_112\_silu}; left) and \texttt{M3\_rar\_80} Greek error descent across Adam warm-up and three RAR-L-BFGS rounds (right).}
+  \label{fig:m3_conv}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig10_m3_error_surfaces_p2_and_td.png}
+  \caption{Progressive error-surface reduction from \texttt{B0} through \texttt{M1} to Tier-3 \texttt{M3\_rar\_80}: \texttt{P2} Gamma at $\tau = 0.02$ (top), \texttt{P2} Vanna at $\tau = 0.05$ (middle), and \texttt{TD} Gamma at $\tau = 0.02$ against the 2D ADI oracle (bottom).}
+  \label{fig:m3_surfaces}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig11_hardest_slice_profiles.png}
+  \caption{Exact Lewis--Albrecher Fourier vs.\ \texttt{B0}, \texttt{M1}, and \texttt{M3\_rar\_80} 1D Greek profiles (Gamma, Vanna, Vega, Volga) on the single hardest Feller-violating boundary slice ($\tau = 0.05, v = 0.005$ on \texttt{P2}).}
+  \label{fig:slice_profiles}
+\end{figure}
+
+\subsection{Mechanistic Ablations, Static No-Arbitrage Audit, and Wing-Envelope Sensitivity}
+
+Table~\ref{tab:arb} and Figure~\ref{fig:ladder} isolate each architectural mechanism alongside a static no-arbitrage audit on \texttt{P2}. Intrinsic-only subtraction (\texttt{A0\_intr}: $c = (e^x - 1)^+ + \tau N_\phi$) fails outright: because pointwise differentiation gives $(\partial_{xx} - \partial_x)(e^x - 1)^+ = 0$ for $x \neq 0$ and misses the strike Dirac mass $\delta(x)$, $N_\phi \approx 0$ becomes a spurious PDE minimizer with $100\%$ Greek error and $89$ core negative-Gamma violations. Omitting $\tanh(z/2)$ (\texttt{M1\_noz}) degrades Gamma $2.6\times$ relative to matched \texttt{M1} ($25.71\%$ vs.\ $9.90\%$).
+
+Across all nine \texttt{M3\_\allowbreak rar\_\allowbreak 80} runs on \texttt{P1}, \texttt{P2}, and \texttt{TD}, liquid-core ($|z|\le 2$, $595$ nodes) negative-Gamma violations equal zero identically. Adding soft arbitrage penalties ($10^{-4}\,\overline{\max(-\Gamma_{\mathrm{norm}},0)^2}$ plus $10\,\overline{\max((e^x-1)^+ - c, 0)^2}$) on a wider $4\times 112$ MLP (\texttt{M3\_\allowbreak rar\_\allowbreak 112\_\allowbreak arb}) shrinks worst wing negativity to $-7.86\times 10^{-3}$ while inflating Gamma RMSE from $2.73\%$ to $4.03\%$, confirming the accuracy--convexity trade-off of \cite{chakhoyan2025deepsvm}; switching activation to SiLU (\texttt{M3\_\allowbreak rar\_\allowbreak 112\_\allowbreak silu}) recovers $2.23\%$ Gamma and $4.66\%$ Vanna with $18/875$ floor violations. By contrast, structural Lee-moment wing decay (\texttt{M3\_\allowbreak sech\_\allowbreak 80}, $\alpha = 0.35$) eliminates this trade-off without penalty tuning: across three seeds, it lowers \texttt{P2} errors to $1.66\% \pm 0.10\%$ Gamma ($39.0\%$ below \texttt{M3\_\allowbreak rar\_\allowbreak 80} with $5.1\times$ smaller seed SD), $4.46\% \pm 0.55\%$ Vanna, $1.49\% \pm 0.09\%$ Vega, and $13.84\% \pm 1.81\%$ Volga, maintaining $0.0 \pm 0.0$ liquid-core convexity violations and cutting floor violations in half ($36.7 \pm 7.1$ vs.\ $72.0$).
+
+Sweeping $\alpha \in \{0.00, 0.20, 0.35, 0.50\}$ on \texttt{P2} Seed~0 (Table~\ref{tab:alpha_sweep}) demonstrates a broad, insensitive plateau across $\alpha \in [0.20, 0.50]$: Gamma stays tightly in $1.52\%\text{--}1.66\%$, Vanna in $3.84\%\text{--}4.77\%$, Vega in $1.39\%\text{--}1.65\%$, and $\Gamma_{\text{short,low}}$ in $1.44\%\text{--}1.64\%$, with zero liquid-core convexity violations throughout. Within this plateau, default $\alpha = 0.35$ attains the lowest Vega ($1.39\%$) and fewest intrinsic floor violations ($38$ vs.\ $72\text{--}82$).
+
+\begin{table}[htbp]
+\centering
+\caption{Mechanistic ablation ladder, static no-arbitrage audit, and tail error percentiles on Feller-violating \texttt{P2} (875 grid points; Core Neg.\ $\Gamma$: count in $|z|\le 2$ ($595$ nodes) with $\hat{\Gamma}_{\mathrm{norm}} < 0$; Floor Viol.: count violating $\hat{c} < (e^x - 1)^+ - 10^{-6}$; multi-seed averages for \texttt{B0}, \texttt{A1}, \texttt{M1}, \texttt{M2\_zv\_lw} ($n=5$) and \texttt{M3\_rar\_80}, \texttt{M3\_sech\_80} ($n=3$), single-seed ($n=1$) otherwise; best non-degenerate entry bolded).}
+\label{tab:arb}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Model / Ablation & Gamma Rel & Vanna Rel & Core Neg.\ $\Gamma$ ($|z|\le 2$) & Total Neg.\ $\Gamma$ & Worst $\min\Gamma$ & Floor Viol.\ & $\Gamma$ MAE / P95 / P99 \\
+\midrule
+\texttt{A0\_intr} (intrinsic only) & $1.0000$ & $1.0000$ & $89.0$ & $148.0$ & $-9.66\times 10^{-6}$ & $380.0$ & $2.837$ / $12.97$ / $29.61$ \\
+\texttt{B0} (soft payoff PINN) & $0.7829$ & $0.9949$ & $13.0$ & $51.6$ & $-4.61\times 10^{-1}$ & $155.6$ & $1.975$ / $8.724$ / $25.19$ \\
+\texttt{M1\_noz} (no $\tanh(z/2)$) & $0.2571$ & $0.4029$ & $6.0$ & $59.0$ & $-1.62\times 10^{-1}$ & $141.0$ & $0.657$ / $3.301$ / $6.945$ \\
+\texttt{A1} (spot-var carrier) & $0.1584$ & $0.6017$ & $6.2$ & $38.0$ & $-2.14\times 10^{0}$ & $50.0$ & $0.411$ / $2.114$ / $4.340$ \\
+\texttt{M1} (exp-var + $z$) & $0.0990$ & $0.2730$ & $6.6$ & $86.4$ & $-3.15\times 10^{-1}$ & $148.2$ & $0.236$ / $1.096$ / $2.808$ \\
+\texttt{M2\_zv\_lw} (Tier-2) & $0.0713$ & $0.1668$ & $4.6$ & $78.4$ & $-1.69\times 10^{-1}$ & $107.4$ & $0.166$ / $0.771$ / $1.953$ \\
+\texttt{M3\_rar\_80} (3 seeds) & $0.0273$ & $0.0704$ & $\mathbf{0.0}$ & $51.3$ & $-1.01\times 10^{-1}$ & $72.0$ & $0.067$ / $0.312$ / $0.754$ \\
+\texttt{M3\_rar\_112\_arb} (soft pen.) & $0.0403$ & $0.1074$ & $\mathbf{0.0}$ & $39.0$ & $\mathbf{-7.86\times 10^{-3}}$ & $32.0$ & $0.095$ / $0.468$ / $1.012$ \\
+\texttt{M3\_rar\_112\_silu} (SiLU + arb.) & $0.0223$ & $0.0466$ & $\mathbf{0.0}$ & $45.0$ & $-1.18\times 10^{-1}$ & $\mathbf{18.0}$ & $0.058$ / $0.232$ / $0.613$ \\
+\textbf{\texttt{M3\_sech\_80}} (3 seeds, $\alpha=0.35$) & $\mathbf{0.0166}$ & $\mathbf{0.0446}$ & $\mathbf{0.0}$ & $49.7$ & $-9.31\times 10^{-2}$ & $36.7$ & $\mathbf{0.044}$ / $\mathbf{0.200}$ / $\mathbf{0.465}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Wing-envelope decay sensitivity sweep $\mathcal{E}_\alpha(z) = \operatorname{sech}(\alpha z)$ on Feller-violating \texttt{P2} (Seed~0, 875-point relative $\ell_2$ RMSE and static arbitrage counts under identical $4\times 80$ Tanh + $3\times 1{,}200$ RAR-L-BFGS schedule; broad plateau across $\alpha \in [0.20, 0.50]$).}
+\label{tab:alpha_sweep}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccccccc}
+\toprule
+$\alpha$ & Checkpoint & Price $c$ & Delta $c_x$ & \textbf{Gamma} $\Gamma$ & \textbf{Vanna} $c_{xv}$ & \textbf{Vega} $c_v$ & \textbf{Volga} $c_{vv}$ & $\Gamma_{\text{short,low}}$ & Core / Total Neg.\ $\Gamma$ & Floor Viol.\ & $\Gamma$ P95 / P99 \\
+\midrule
+$0.00$ & \texttt{M3\_rar\_80} & $0.0005$ & $0.0023$ & $0.0213$ & $0.0547$ & $0.0228$ & $0.1630$ & $0.0203$ & $\mathbf{0}$ / $60$ & $82$ & $0.236$ / $0.590$ \\
+$0.20$ & \texttt{M3\_sech\_a020} & $\mathbf{0.0003}$ & $\mathbf{0.0014}$ & $0.0158$ & $\mathbf{0.0384}$ & $0.0143$ & $0.1635$ & $0.0156$ & $\mathbf{0}$ / $43$ & $80$ & $0.209$ / $0.463$ \\
+$0.35$ & \textbf{\texttt{M3\_sech\_80}} (default) & $\mathbf{0.0003}$ & $0.0015$ & $0.0166$ & $0.0477$ & $\mathbf{0.0139}$ & $0.1578$ & $0.0164$ & $\mathbf{0}$ / $58$ & $\mathbf{38}$ & $0.194$ / $0.435$ \\
+$0.50$ & \texttt{M3\_sech\_a050} & $0.0004$ & $0.0015$ & $\mathbf{0.0152}$ & $0.0426$ & $0.0165$ & $\mathbf{0.1358}$ & $\mathbf{0.0144}$ & $\mathbf{0}$ / $\mathbf{27}$ & $72$ & $\mathbf{0.186}$ / $\mathbf{0.418}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig12_ablation_ladder_and_arbitrage.png}
+  \caption{Mechanistic ablation ladder on Feller-violating \texttt{P2} (875-point grid): overall Gamma, Vanna, Vega, and Volga relative RMSE progression (left) alongside liquid-core ($|z|\le 2$) negative-Gamma, total negative-Gamma, and payoff-floor violation counts (right).}
+  \label{fig:ladder}
+\end{figure}
+
+% ==============================================================================
+\section{Non-Affine 2D Heston-SLV and Nonlocal 2D Bates SVJ PIDE Solvers}
+\label{sec:nonaffine}
+
+\subsection{Non-Affine 2D Heston Stochastic-Local Volatility (Heston-SLV)}
+
+We benchmark soft-payoff \texttt{B0\_slv} against \texttt{M3\_slv} (Proposition~\ref{prop:slv} ATM-normalized carrier + $\operatorname{sech}(0.35z)$ + $3\times 1{,}200$ RAR-L-BFGS) under Feller-violating \texttt{P2} parameters coupled with the downside-skewed leverage surface $L(x, \tau) = 1 + 0.25\tanh(2x)\,e^{-0.5\tau}$, which amplifies downside put local volatility up to $1.25\times$ and breaks affine separability completely. Table~\ref{tab:slv} and Figure~\ref{fig:slv} compare three independent seeds against the $800\times 400$ ($2{,}700$-step) ADI oracle. While \texttt{B0\_slv} stalls at $76.83\% \pm 3.12\%$ Gamma and $99.14\% \pm 0.74\%$ Vanna ($24.7$ core negative-Gamma violations), \texttt{M3\_slv} achieves $0.03\% \pm 0.01\%$ price ($141\times$ lower), $2.01\% \pm 0.41\%$ overall Gamma ($1.93\% \pm 0.43\%$ in $\Gamma_{\text{short,low}}$, $1.63\%$ best seed), $4.27\% \pm 1.00\%$ Vanna, $1.48\% \pm 0.21\%$ Vega, and $13.35\% \pm 2.36\%$ Volga, averaging $0.3$ core violations ($0$ on seeds 0--1) at $9.87\,\mathrm{ms}$ batched CPU inference.
+
+\begin{table}[htbp]
+\centering
+\caption{Non-affine 2D Heston-SLV 3-seed benchmark ($\mathrm{mean} \pm \mathrm{SD}$ relative $\ell_2$ RMSE, seeds 0--2) on the 875-point grid against the $800\times 400$ ($2{,}700$-step) ADI oracle.}
+\label{tab:slv}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}
+\toprule
+Model ($n=3$) & Price $c$ & Delta $c_x$ & \textbf{Gamma} $\Gamma$ & \textbf{Vanna} $c_{xv}$ & \textbf{Vega} $c_v$ & \textbf{Volga} $c_{vv}$ & $\Gamma_{\text{short,low}}$ & Core Neg.\ $\Gamma$ / Floor \\
+\midrule
+\texttt{B0\_slv} & $0.0424 \pm 0.0106$ & $0.1462 \pm 0.0144$ & $0.7683 \pm 0.0312$ & $0.9914 \pm 0.0074$ & $0.6821 \pm 0.0801$ & $1.0012 \pm 0.0031$ & $0.8118 \pm 0.0291$ & $24.7$ / $149.3$ \\
+\textbf{\texttt{M3\_slv}} & $\mathbf{0.0003 \pm 0.0001}$ & $\mathbf{0.0016 \pm 0.0003}$ & $\mathbf{0.0201 \pm 0.0041}$ & $\mathbf{0.0427 \pm 0.0100}$ & $\mathbf{0.0148 \pm 0.0021}$ & $\mathbf{0.1335 \pm 0.0236}$ & $\mathbf{0.0193 \pm 0.0043}$ & $\mathbf{0.3}$ / $\mathbf{52.0}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig14_slv_benchmark.png}
+  \caption{Non-affine 2D Heston-SLV benchmark: near-expiry ($\tau = 0.05$) absolute Gamma error surfaces for \texttt{B0\_slv} (left, RMSE $= 5.687$) vs.\ \texttt{M3\_slv} (center, RMSE $= 0.120$, $47.4\times$ reduction) and 1D Vanna profile on the Feller-violating slice $(\tau = 0.05, v = 0.005)$ (right).}
+  \label{fig:slv}
+\end{figure}
+
+\subsection{Nonlocal 2D Bates SVJ PIDE}
+\label{sec:bates}
+
+To evaluate Proposition~\ref{prop:bates}, we compare direct 16-GH quadrature PIDE training (\texttt{B0\_bates}, matching the direct quadrature setup of \cite{bansal2026application}) against Merton carrier-subtracted \texttt{M3\_bates} across three seeds ($3{,}000$ Adam + $2\times 750$ RAR-L-BFGS steps on $10{,}240 + 640$ base plus $2{,}560$ RAR points, $N = 16\text{--}28$ Merton modes where truncation error $< 10^{-11}$) under Feller-violating Bates parameters ($\kappa = 2.0, \theta = 0.04, \xi = 0.60, \rho = -0.75, \lambda = 0.80, \mu_J = -0.12, \sigma_J = 0.15$; $2\kappa\theta = 0.16 < \xi^2 = 0.36$).
+
+As Table~\ref{tab:bates} and Figure~\ref{fig:bates} show, \texttt{M3\_bates} reaches $0.06\% \pm 0.00\%$ price RMSE ($80.5\times$ below \texttt{B0\_bates}), $5.19\% \pm 0.69\%$ overall Gamma ($15.4\times$ below $79.88\%$; $4.66\%$ best seed), $12.29\% \pm 0.96\%$ Vanna, $3.30\% \pm 0.13\%$ Vega ($20.8\times$ reduction), and $24.54\% \pm 0.63\%$ Volga, with $0/875$ liquid-core negative-Gamma violations across every seed and $1.11\times 10^{-16}$ put--call parity error. In the short-maturity low-variance corner ($\tau \le 0.25, v \le 0.04$), price error drops $247\times$ ($0.19\% \pm 0.02\%$ vs.\ $47.41\%$) and Gamma error drops $15.4\times$ ($5.46\% \pm 0.83\%$ vs.\ $83.98\%$); in the active-variance short-maturity regime ($\tau \le 0.25, v > 0.04$), \texttt{M3\_bates} reaches $1.62\% \pm 0.38\%$ Gamma ($34.5\times$ reduction; $1.34\%$ best seed) and $1.49\% \pm 0.06\%$ Vega. Motivating the jump-diffusion operator economically, exact Fourier fits to crash-day S\&P~500 chains confirm that adding downward Merton jumps cuts full-surface pricing RMSE by $29.7\%$ on March 16, 2020 ($101.05 \to 70.99\,\mathrm{bps}$) and $33.4\%$ on August 5, 2024 ($21.45 \to 14.29\,\mathrm{bps}$; Figure~\ref{fig:bates}, right).
+
+\begin{table}[htbp]
+\centering
+\caption{Nonlocal 2D Bates SVJ PIDE benchmark (875-point relative $\ell_2$ RMSE; 3-seed $\mathrm{mean} \pm \mathrm{SD}$ for \texttt{M3\_bates}, seeds 0--2) against the exact Bates Fourier oracle ($\lambda = 0.80, \mu_J = -0.12, \sigma_J = 0.15$).}
+\label{tab:bates}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}
+\toprule
+PIDE Model & Price $c$ & Delta $c_x$ & \textbf{Gamma} $\Gamma$ & \textbf{Vanna} $c_{xv}$ & \textbf{Vega} $c_v$ & \textbf{Volga} $c_{vv}$ & $\Gamma_{\text{short,mod}}$ & Core Neg.\ $\Gamma$ \\
+\midrule
+\texttt{B0\_bates} ($n=1$) & $0.0483$ & $0.1478$ & $0.7988$ & $0.9946$ & $0.6859$ & $0.9990$ & $0.5584$ & $2 / 875$ \\
+\textbf{\texttt{M3\_bates}} ($n=3$) & $\mathbf{0.0006}$ & $\mathbf{0.0033}$ & $\mathbf{0.0519 \pm 0.0069}$ & $\mathbf{0.1229 \pm 0.0096}$ & $\mathbf{0.0330 \pm 0.0013}$ & $\mathbf{0.2454 \pm 0.0063}$ & $\mathbf{0.0162 \pm 0.0038}$ & $\mathbf{0 / 875}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig21_bates_pide_crash_skew.png}
+  \caption{Nonlocal 2D Bates SVJ PIDE benchmark (\texttt{M3\_bates}): 875-point relative RMSE across all 6 outputs vs.\ exact Bates Fourier inversion (3-seed mean $\pm$ SD, left), median-seed corner-slice ($\tau = 0.05, v = 0.005$) normalized Gamma profile (center), and structural crash-day SPX skew relief motivating the jump-diffusion PIDE (right).}
+  \label{fig:bates}
+\end{figure}
+
+% ==============================================================================
+\section{Computational Pareto Frontier and Scope Limitations}
+\label{sec:pareto}
+
+A rigorous numerical PDE evaluation must weigh offline training cost against online query latency relative to classical methods \cite{fang2009novel,inthout2010adi,glau2020low}. Table~\ref{tab:pareto} compiles double-precision CPU wall-clock timings across our solvers. For isolated one-shot affine pricing, vectorized 16-GL Fourier quadrature ($0.37\text{--}0.82\,\mathrm{s}$ at $<2.5\times 10^{-10}\%$ error) strictly dominates single-instance PINNs (\texttt{M3\_sech\_80}: $2{,}001\,\mathrm{s}$ solo / $2{,}502\,\mathrm{s}$ three-seed mean). Likewise, for fewer than $45$ fixed-parameter 2D SLV solves, a single $600\times 300$ ADI solve ($32.9\,\mathrm{s}$ at $0.054\%$ Gamma error) is faster than training \texttt{M3\_slv} ($1{,}454\,\mathrm{s}$ three-seed mean). Mesh-free control-variate PINNs break even once continuous off-grid \texttt{autograd} sensitivities are queried across $\ge 45$ Monte Carlo rebalancing batches ($9.9\,\mathrm{ms}$/batch) or lifted into high-dimensional parameter manifolds where Chebyshev tensor grids \cite{glau2020low} scale exponentially ($10^7$ nodes in 7D Heston and $10^{10}$ in 10D Bates at $10$ nodes/axis).
+
+\begin{table}[htbp]
+\centering
+\caption{Offline training vs.\ online evaluation wall-clock times (\texttt{torch.float64}, CPU) and classical-vs.-neural break-even regimes across all four single-surface PDE/PIDE families.}
+\label{tab:pareto}
+\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccc}
+\toprule
+Solver / Model Family & Architecture (Params) & Offline Train Time & Online Eval (875 pts) & $\Gamma$ Rel.\ RMSE & Optimal Deployment Regime \\
+\midrule
+Vectorized 16-GL Fourier & Analytic characteristic fn. & $0\,\mathrm{s}$ & $0.37\text{--}0.82\,\mathrm{s}$ & $< 2.5\times 10^{-10}\%$ & Always optimal for 1-shot affine \\
+2D Hundsdorfer--Verwer ADI & $600\times 300$ / $800\times 400$ FD & $0\,\mathrm{s}$ & $32.9\,\mathrm{s}$ / $115.0\,\mathrm{s}$ & $0.054\%$ & Optimal for $< 45$ fixed-SLV solves \\
+\texttt{M1} / \texttt{M2\_zv\_lw} (\texttt{P2}) & $4\times 64$ ($12{,}865$) / $4\times 80$ ($20{,}081$) & $658\,\mathrm{s}$ / $907\,\mathrm{s}$ & $8.0\text{--}19.4\,\mathrm{ms}$ & $9.90\%$ / $7.13\%$ & Controlled ablation stepping stones \\
+\texttt{M3\_rar\_80} / \texttt{M3\_sech\_80} (\texttt{P2}, 3s) & $4\times 80$ ($20{,}081$) & $2{,}570\,\mathrm{s}$ / $2{,}502\,\mathrm{s}$ & $7.5\text{--}10.1\,\mathrm{ms}$ & $2.73\%$ / $\mathbf{1.66\%}$ & Mesh-free Greek benchmark \\
+\texttt{M3\_slv} / \texttt{M3\_bates} (2D, 3s) & $4\times 80$ ($20{,}081$) & $1{,}454\,\mathrm{s}$ / $1{,}025\,\mathrm{s}$ & $9.9\,\mathrm{ms}$ & $\mathbf{2.01\%}$ / $\mathbf{5.19\%}$ & $\ge 45$ off-grid MC Greek queries \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Three numerical scope boundaries motivate future PDE extensions:
+\begin{enumerate}
+  \item \textbf{Ultra-Short Intraday Jump Quadrature ($\tau < 0.02$)}: Even after cancelling $\mathcal{L}_{\mathrm{Bates}}[b_{\mathrm{MJD}}]$, fixed 16-GH integration of $\mathcal{I}_J[u_\phi]$ incurs residual quadrature error when $\sqrt{w_{\mathrm{exp}}} \ll \Delta J_q \approx 0.10$ ($5.19\%$ Bates Gamma vs.\ $1.66\%$ diffusive Heston), motivating variance-adaptive split-interval quadrature centered on $x + J \approx 0$.
+  \item \textbf{American Free-Boundary Complementarity}: Moving early-exercise boundaries $S^*(v,\tau)$ introduce an interior Heaviside jump in Gamma inside linear complementarity problems $\min\{\mathcal{L}_{\mathrm{Am}}[V],\, V - (K - S)^+\} = 0$ that smooth European carriers alone do not remove \cite{sirignano2018dgm,salvador2021financial}.
+  \item \textbf{Multi-Factor Rough-Volatility Cascades}: Extending operator subtraction to $d$-factor Markovian approximations of rough volatility \cite{gatheral2018volatility,horvath2021deep} scales second-order \texttt{autograd} Hessian cost quadratically in $d$, calling for stochastic Hutchinson or forward-over-reverse Laplacian estimators.
+\end{enumerate}
+
+% ==============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Standard unsupervised PINNs fail to recover second-order option sensitivities because the $\tau = 0$ payoff corner and degenerate $v = 0$ Feller-violating boundary severely ill-condition the pricing operator. Subtracting an exact expected-variance Black--Scholes or Merton jump-diffusion carrier directly inside the PDE or PIDE cancels spatial diffusion, mean-reversion drift, and nonlocal jump integrals analytically, yielding a smooth forcing that vanishes identically on $v = 0$. Paired with self-similar $z = x/\sqrt{w_{\mathrm{exp}}}$ boundary-layer coordinates, a parameter-free $\operatorname{sech}(0.35z)$ Lee-moment wing envelope, and multi-round Strong-Wolfe RAR-L-BFGS, CV-RBA-PINN lowers Feller-violated Heston Gamma error from $78.3\%$ to $1.66\% \pm 0.10\%$ with zero liquid-core convexity violations across all seeds and broad stability across $\alpha \in [0.20, 0.50]$. The unified cancellation framework achieves $3.55\% \pm 1.32\%$ Gamma on spectral time-dependent Heston, $2.01\% \pm 0.41\%$ on non-affine 2D Heston-SLV, and $5.19\% \pm 0.69\%$ overall ($1.62\% \pm 0.38\%$ active-variance short-maturity) Gamma on nonlocal 2D Bates SVJ PIDEs, establishing a verified foundation for label-free amortized calibration and dynamic hedging.
+
+\subsection*{Data and Code Availability}
+All double-precision PyTorch (\texttt{torch.float64}) solvers, 2D ADI and Fourier reference oracles, trained checkpoints, and automated verification tests are publicly available at \url{https://github.com/dolong2110/CV-RBA-PINN} (core scripts: \texttt{cvpinn\_m3.py}, \texttt{cvpinn\_td.py}, \texttt{cvpinn\_slv.py}, \texttt{cvpinn\_bates.py}, \texttt{heston\_\allowbreak adi\_\allowbreak 2d.py}, and \texttt{run\_\allowbreak priority4\_\allowbreak studies.py}).
+
+\bibliographystyle{plainnat}
+\bibliography{../references}
+
+\end{document}

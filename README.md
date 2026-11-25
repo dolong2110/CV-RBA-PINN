@@ -52,8 +52,13 @@ where $b(x, w_{\mathrm{exp}})$ is the analytic Black–Scholes call evaluated at
   - `hedging_backtest.py`, `empirical_spx_hedging.py` — Exact Broadie–Kaya CIR simulation & market-marked WRDS OptionMetrics `optionid` $\Delta$–$\Gamma$–Vega hedging backtest (including Day-$t$ Smile-Anchored `CV-RBA`).
   - `diff_calibrate.py`, `spx_w8.py` — Millisecond batched PyTorch autograd + Strong-Wolfe `L-BFGS` Heston calibrator (spread-tempered liquidity weights & $\text{bps}^2$-scaled $v_0(t)$ polishing) and Cboe / WRDS OptionMetrics chain processor.
   - `real_spx_study.py`, `wrds_optionmetrics_study.py`, `run_wrds_option2_training.py` — Live Cboe `2026-11-19` study and quarter-century (`2000–2025`, `9` eras, `78` days) Wharton WRDS OptionMetrics IvyDB US crisis/bull/bear study.
-- **Manuscript, Figures & Telemetry Logs**:
-  - `paper/main.tex`, `paper/main_elsarticle.tex`, `paper/main.pdf`, `paper/main_elsarticle.pdf`, `paper/references.bib`, `paper/sync_elsarticle.py`, `paper/verify_manuscripts.py`, `paper/fig0..fig21*.png` — Compiled Overleaf & Elsevier `elsarticle` LaTeX manuscripts organized into 10 focused sections (1. Introduction; 2. Related Literature & Taxonomy; 3. Operator Cancellation, Nomenclature & Algorithm 1; 4. Verification Gates & Oracles; 5. Affine, TD & Amortized Heston Benchmarks; 6. Non-Affine Heston-SLV & Nonlocal Bates PIDE; 7. Differentiable SPX Calibration; 8. Simulated & Market-Marked Hedging; 9. Discussion, Solver Guide & Limitations; 10. Conclusion & Future Work), `22` publication figures, `55` verified BibTeX references, and automated Elsevier sync & parity verification scripts.
+- **Manuscript, Standalone Companion Papers, Figures & Telemetry Logs**:
+  - **Main Comprehensive Monograph (`paper/`)** *(kept 100% intact)*: `paper/main.tex`, `paper/main_elsarticle.tex`, `paper/main.pdf` (`38p`), `paper/main_elsarticle.pdf` (`56p`), `paper/references.bib` (`55` verified entries), `paper/sync_elsarticle.py`, `paper/verify_manuscripts.py`, and `paper/fig0..fig21*.png` (`22` publication figures).
+  - **Three Standalone Companion Papers (`paper/papers/`)** *(one focused paper per core problem, each in standard LaTeX + Elsevier `elsarticle`)*:
+    - **Paper 1 — PDE/PIDE Second-Order Option Greeks** (*Journal of Computational Physics* format): `paper/papers/paper1_pde_greeks.pdf` (`22p`) & `paper/papers/paper1_pde_greeks_elsarticle.pdf` (`30p`) — Operator-level expected-variance Black–Scholes & Merton carrier cancellation across constant Heston, spectral TD Heston, non-affine 2D Heston-SLV, and nonlocal 2D Bates SVJ PIDEs, Lee-moment $\operatorname{sech}(\alpha z)$ $\alpha$-sweep, multi-round RAR-L-BFGS, and classical-vs.-neural Pareto frontier.
+    - **Paper 2 — Label-Free Amortized S&P 500 Calibration** (*Journal of Empirical Finance* format): `paper/papers/paper2_spx_calibration.pdf` (`18p`) & `paper/papers/paper2_spx_calibration_elsarticle.pdf` (`28p`) — 10D Heston ($4\times 128$ + $5\times 192$ Feller-violating ridge manifolds) & 13D Bates SVJ surrogates, spread-tempered $\mathrm{bps}^2$-scaled L-BFGS, boundary-triggered routing across `248` SPX trading days (`5.44M+` quotes, 2000–2026), and `6–16`-day amortization break-even economics.
+    - **Paper 3 — Smile-Anchored Dynamic Option Hedging** (*Journal of Banking & Finance* format): `paper/papers/paper3_dynamic_hedging.pdf` (`14p`) & `paper/papers/paper3_dynamic_hedging_elsarticle.pdf` (`23p`) — Operator-subtracted neural `autograd` sensitivities, Smile-Anchored CV-RBA theory, `15,000`-path exact Broadie–Kaya CIR verification, and `1,200` unfiltered market-marked WRDS OptionMetrics contract-days (August 2025 calm + March 2020 COVID-19 crash) with contract-day DM, Wilcoxon, and trading-day-clustered inference.
+    - Automated sync & verification: `paper/papers/sync_split_papers.py` and `paper/papers/verify_split_papers.py` (6/6 PDFs, 100% parity, 55/55 union BibTeX coverage).
   - `training_logger.py`, `paper/training_log.md`, `runs/training_history_log.jsonl` — Append-only master training telemetry registry (`48` logged checkpoints with loss trajectories, 6-Greek RMSEs, and market `bps` fit).
   - `paper/final_report_data.md`, `runs/final_report_log.json`, `runs/priority4_multiseed_and_alpha_report.json`, `runs/real_data_accuracy_upgrade_summary.json` — Master aggregated tables and JSON experiment logs (including 3-seed `M3_sech_80`, 3-seed `M3_bates`, and $\alpha \in \{0.0, 0.20, 0.35, 0.50\}$ wing-envelope sensitivity).
   - `tests/` — `24` automated unit tests covering analytic PDE/PIDE gates, 10D/13D manifold surrogate gates, Fourier/ADI parity, CIR martingale checks, and CLI calibration.
@@ -73,9 +78,14 @@ where $b(x, w_{\mathrm{exp}})$ is the analytic Black–Scholes call evaluated at
 # 3. Rebuild all master paper tables and summary logs:
 .venv/bin/python paper/build_final_report_pack.py
 
-# 4. Sync Elsevier manuscript, compile both PDFs, and verify 100% parity & references:
+# 4. Sync Elsevier manuscript, compile both main PDFs, and verify 100% parity & references:
 .venv/bin/python paper/sync_elsarticle.py
 tectonic -X compile paper/main.tex
 tectonic -X compile paper/main_elsarticle.tex
 .venv/bin/python paper/verify_manuscripts.py
+
+# 5. Sync, compile, and verify all 3 standalone companion papers (6 PDFs: standard + elsarticle):
+.venv/bin/python paper/papers/sync_split_papers.py
+for f in paper/papers/paper*.tex; do tectonic -X compile "$f"; done
+.venv/bin/python paper/papers/verify_split_papers.py
 ```
