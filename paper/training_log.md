@@ -1,6 +1,6 @@
 # Master Training Telemetry Log (`CV-RBA-PINN`)
 
-- **Total Logged Training Runs**: `42` (structured JSONL at `runs/training_history_log.jsonl`)
+- **Total Logged Training Runs**: `48` (structured JSONL at `runs/training_history_log.jsonl`)
 - Every single training execution automatically appends its exact hyperparameters, loss descent, wall-clock seconds, 6-Greek accuracy, and market pricing fit to this registry.
 
 | UTC Timestamp | Run ID | Arm | Regime / Dataset | $v_{\max}$ | Train (s) | Post-LBFGS Loss | Price Rel | Gamma Rel | Vega Rel | Vanna Rel | Market vs Fourier (bps) |
@@ -47,3 +47,9 @@
 | `2026-11-21T20:23:11Z` | `param/M3_param_wide_m192_seed0` | `M3_param_wide_m192` | `10D_SPX_Manifold_Wide` | `0.36` | `1735.7` | `5.60e-05` | `0.0034` | `0.1178` | `0.0938` | `0.2588` | — |
 | `2026-11-21T20:52:32Z` | `param/M3_param_crisis_m192_seed0` | `M3_param_crisis_m192` | `10D_SPX_Manifold_Crisis` | `1.00` | `1759.1` | `1.95e-04` | `0.0057` | `0.3633` | `0.1577` | `0.5590` | — |
 | `2026-11-21T21:19:04Z` | `bates/M3_param_bates_13d_seed0` | `M3_param_bates_13d` | `13D_Bates_SVJ_Manifold_Box` | `1.00` | `1591.2` | `2.31e-04` | `0.0040` | `0.2797` | `0.1442` | `0.4331` | — |
+| `2026-11-24T21:54:58Z` | `m3/M3_sech_80_P2_seed2` | `M3_sech_80` | `P2` | `0.50` | `2698.7` | `1.43e-06` | `0.0004` | `0.0156` | `0.0153` | `0.0382` | — |
+| `2026-11-24T21:55:10Z` | `m3/M3_sech_a020_P2_seed0` | `M3_sech_a020` | `P2` | `0.50` | `2710.6` | `2.41e-06` | `0.0003` | `0.0158` | `0.0143` | `0.0384` | — |
+| `2026-11-24T21:56:45Z` | `m3/M3_sech_80_P2_seed1` | `M3_sech_80` | `P2` | `0.50` | `2805.4` | `2.62e-06` | `0.0003` | `0.0177` | `0.0156` | `0.0478` | — |
+| `2026-11-24T21:56:47Z` | `m3/M3_sech_a050_P2_seed0` | `M3_sech_a050` | `P2` | `0.50` | `2807.4` | `2.54e-06` | `0.0003` | `0.0152` | `0.0165` | `0.0426` | — |
+| `2026-11-25T04:37:38Z` | `bates/M3_bates_BATES_seed2` | `M3_bates` | `Bates_SVJ_PIDE` | `0.50` | `2558.1` | `6.38e-06` | `0.0006` | `0.0466` | `0.0344` | `0.1222` | — |
+| `2026-11-25T04:38:01Z` | `bates/M3_bates_BATES_seed1` | `M3_bates` | `Bates_SVJ_PIDE` | `0.50` | `2574.3` | `6.25e-06` | `0.0006` | `0.0494` | `0.0319` | `0.1137` | — |

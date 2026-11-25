@@ -522,10 +522,21 @@ def main():
     print(f"[Bates SVJ PIDE Gates] G2_bates={g2:.3e}, G3_bates={g3:.3e}", flush=True)
 
     rec_b0 = train_bates_arm("B0_bates", bp, seed=0)
-    rec_m3 = train_bates_arm("M3_bates", bp, seed=0)
+    m3_recs = []
+    for s in (0, 1, 2):
+        jp = os.path.join(BATES_DIR, f"M3_bates_BATES_seed{s}.json")
+        if s == 0 or os.path.exists(jp):
+            m3_recs.append(train_bates_arm("M3_bates", bp, seed=s))
+    rec_m3 = m3_recs[0]
+    m3_ov_mean = {k: float(np.mean([r["metrics"]["overall"][k]["rel_rmse"] for r in m3_recs])) for k in ("c", "cx", "gam", "cv", "cxv", "cvv")}
+    m3_ov_sd = {k: float(np.std([r["metrics"]["overall"][k]["rel_rmse"] for r in m3_recs], ddof=1)) if len(m3_recs) > 1 else 0.0 for k in ("c", "cx", "gam", "cv", "cxv", "cvv")}
+    # Select median-Gamma seed for 1D slice plot
+    med_rec = sorted(m3_recs, key=lambda r: r["metrics"]["overall"]["gam"]["rel_rmse"])[len(m3_recs) // 2]
+    med_seed = int(med_rec["seed"])
     print(
-        f"  [Bates PIDE 875-pt Benchmark] B0_bates gam={rec_b0['overall']['gam']:.4f}, cv={rec_b0['overall']['cv']:.4f} -> "
-        f"M3_bates c={rec_m3['overall']['c']:.4f}, gam={rec_m3['overall']['gam']:.4f}, cxv={rec_m3['overall']['cxv']:.4f}, cv={rec_m3['overall']['cv']:.4f}",
+        f"  [Bates PIDE 875-pt Benchmark ({len(m3_recs)} seeds)] B0_bates gam={rec_b0['overall']['gam']:.4f}, cv={rec_b0['overall']['cv']:.4f} -> "
+        f"M3_bates c={m3_ov_mean['c']:.4f}, gam={m3_ov_mean['gam']:.4f}+/-{m3_ov_sd['gam']:.4f}, "
+        f"cxv={m3_ov_mean['cxv']:.4f}+/-{m3_ov_sd['cxv']:.4f}, cv={m3_ov_mean['cv']:.4f}+/-{m3_ov_sd['cv']:.4f} (median seed={med_seed})",
         flush=True,
     )
 
@@ -556,9 +567,9 @@ def main():
         flush=True,
     )
 
-    # Reload M3_bates & B0_bates for slice plot
+    # Reload median-seed M3_bates & B0_bates for slice plot
     p_h = bp.to_heston()
-    ck_m3 = torch.load(os.path.join(BATES_DIR, "M3_bates_BATES_seed0.pt"), map_location="cpu", weights_only=False)
+    ck_m3 = torch.load(os.path.join(BATES_DIR, f"M3_bates_BATES_seed{med_seed}.pt"), map_location="cpu", weights_only=False)
     net_m3 = m3.FlexMlp(6, width=80, depth=4, act="tanh")
     net_m3.load_state_dict(ck_m3["state_dict"])
     net_m3.eval()
@@ -582,13 +593,18 @@ def main():
         fontsize=12.6, y=0.98
     )
 
-    # Panel (a): 6-Output Relative RMSE (B0_bates vs M3_bates)
+    # Panel (a): 6-Output Relative RMSE (B0_bates vs 3-seed M3_bates mean +/- SD)
     ax0 = axes[0]
     keys = ("c", "cx", "gam", "cv", "cxv", "cvv")
     klbls = ["Price", "Delta", "Gamma", "Vega", "Vanna", "Volga"]
     xk = np.arange(len(keys))
     ax0.bar(xk - 0.18, [rec_b0["overall"][k] for k in keys], 0.36, color="#d62728", label="B0_bates (Standard PIDE PINN)")
-    ax0.bar(xk + 0.18, [rec_m3["overall"][k] for k in keys], 0.36, color="#2ca02c", label="M3_bates (Merton CV-RBA PIDE)")
+    ax0.bar(
+        xk + 0.18, [m3_ov_mean[k] for k in keys], 0.36,
+        yerr=[m3_ov_sd[k] for k in keys] if len(m3_recs) > 1 else None,
+        capsize=3, color="#2ca02c",
+        label=f"M3_bates (Merton CV-RBA, {len(m3_recs)} seeds)",
+    )
     ax0.set_yscale("log")
     ax0.set_ylim(1e-4, 3.0)
     ax0.set_xticks(xk)
@@ -637,6 +653,13 @@ def main():
         "gate3_bates": g3,
         "B0_bates": {"train_sec": rec_b0["train_sec"], "overall": rec_b0["overall"], "arbitrage": rec_b0["arbitrage"]},
         "M3_bates": {"train_sec": rec_m3["train_sec"], "overall": rec_m3["overall"], "arbitrage": rec_m3["arbitrage"]},
+        "M3_bates_3seed": {
+            "n_seeds": len(m3_recs),
+            "seeds": [int(r["seed"]) for r in m3_recs],
+            "median_seed": med_seed,
+            "overall_mean": {k: round(m3_ov_mean[k], 5) for k in keys},
+            "overall_sd": {k: round(m3_ov_sd[k], 5) for k in keys},
+        },
         "empirical_crash_calibrations": {
             "2020_03_16_COVID_BlackMonday": clean_cov,
             "2024_08_05_YenCarry_Crash": clean_yen,

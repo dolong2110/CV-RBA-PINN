@@ -146,11 +146,11 @@ def build_diagram():
 
     add_card(
         ax, 0.346, 0.078, 0.308, 0.358,
-        "4. Four Unified PDE / PIDE Families (42 Runs)",
+        "4. Four Unified PDE / PIDE Families (48 Runs)",
         [
-            ("1. Affine & Spectral TD Heston: 1.66% Γ, 1.39% Vega", True, "#0F172A", 8.2),
-            ("2. Non-Affine 2D Heston-SLV: 2.01% ± 0.41% Γ (3s)", True, "#0F172A", 8.2),
-            ("3. Nonlocal 2D & 13D Bates PIDE: 0.06% c, 5.98% Γ", True, "#0F172A", 8.2),
+            ("1. Affine & TD Heston: 1.66% ± 0.10% Γ, 1.49% Vega (3s)", True, "#0F172A", 7.9),
+            ("2. Non-Affine 2D Heston-SLV: 2.01% ± 0.41% Γ (3s)", True, "#0F172A", 7.9),
+            ("3. Nonlocal 2D/13D Bates: 0.06% c, 5.19% ± 0.69% Γ (3s)", True, "#0F172A", 7.9),
             ("4. 5×192 SPX Manifold 10D Surrogates:", True, "#4338CA", 8.3),
             (r"   65% Feller-violating ridge ($\kappa \leq 10.5, \xi \leq 3.0$)", False, "#334155", 8.1),
         ],

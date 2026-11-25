@@ -36,6 +36,10 @@ def _worker_m3(arm: str, pname: str, seed: int) -> dict:
 
 
 def _worker_bates(seed: int) -> dict:
+    json_path = os.path.join("runs", "bates", f"M3_bates_BATES_seed{seed}.json")
+    if os.path.exists(json_path):
+        with open(json_path) as f:
+            return {"kind": "bates", "arm": "M3_bates", "seed": seed, "skipped": True, "rec": json.load(f), "log_kwargs": {}}
     import torch
     torch.set_default_dtype(torch.float64)
     import cvpinn_bates as cb
@@ -54,7 +58,7 @@ def _worker_bates(seed: int) -> dict:
         rec = cb.train_bates_arm("M3_bates", bp, seed=seed)
     finally:
         tlog.log_training_event = orig_log
-    return {"kind": "bates", "arm": "M3_bates", "seed": seed, "rec": rec, "log_kwargs": captured_log}
+    return {"kind": "bates", "arm": "M3_bates", "seed": seed, "skipped": False, "rec": rec, "log_kwargs": captured_log}
 
 
 def _agg_stats(records: list[dict], is_bates: bool = False) -> dict:
@@ -81,7 +85,7 @@ def _agg_stats(records: list[dict], is_bates: bool = False) -> dict:
             }
     if not is_bates and all("percentiles" in r for r in records):
         out["gam_percentiles"] = {}
-        for pk in ("mae", "p95", "p99"):
+        for pk in ("mae", "p95_abs", "p99_abs", "max_abs"):
             vals = [float(r["percentiles"]["gam"][pk]) for r in records]
             out["gam_percentiles"][pk] = {
                 "mean": round(float(np.mean(vals)), 6),
@@ -118,21 +122,22 @@ def main() -> None:
                 f"slv_gam={sl['gam']['rel_rmse']:.4f} | core_neg={arb['neg_gam_core_count']} flr={arb['floor_viol_count']}",
                 flush=True,
             )
-            ov_map = {k: round(ov[k]["rel_rmse"], 5) for k in ("c", "cx", "gam", "cv", "cxv", "cvv")}
-            tlog.log_training_event(
-                run_id=f"m3/{res['arm']}_{res['pname']}_seed{res['seed']}",
-                arm=res["arm"],
-                dataset_or_regime=res["pname"],
-                seed=res["seed"],
-                train_sec=rec["train_sec"],
-                checkpoint_path=f"runs/m3/checkpoints/{res['arm']}_{res['pname']}_seed{res['seed']}.pt",
-                adam_loss=rec["train_info"].get("adam_last_loss"),
-                lbfgs_post_loss=rec["train_info"].get("lbfgs_post_loss"),
-                n_params=rec["n_params"],
-                v_max=0.5,
-                greeks_overall=ov_map,
-                notes=f"Priority 4 multi-seed / wing-envelope sensitivity run ({res['arm']})",
-            )
+            if not res["skipped"]:
+                ov_map = {k: round(ov[k]["rel_rmse"], 5) for k in ("c", "cx", "gam", "cv", "cxv", "cvv")}
+                tlog.log_training_event(
+                    run_id=f"m3/{res['arm']}_{res['pname']}_seed{res['seed']}",
+                    arm=res["arm"],
+                    dataset_or_regime=res["pname"],
+                    seed=res["seed"],
+                    train_sec=rec["train_sec"],
+                    checkpoint_path=f"runs/m3/checkpoints/{res['arm']}_{res['pname']}_seed{res['seed']}.pt",
+                    adam_loss=rec["train_info"].get("adam_last_loss"),
+                    lbfgs_post_loss=rec["train_info"].get("lbfgs_post_loss"),
+                    n_params=rec["n_params"],
+                    v_max=0.5,
+                    greeks_overall=ov_map,
+                    notes=f"Priority 4 multi-seed / wing-envelope sensitivity run ({res['arm']})",
+                )
 
     print("\n=== Wave 2: 2 Parallel 2D Bates SVJ PIDE Jobs (M3_bates seeds 1,2) ===", flush=True)
     with ProcessPoolExecutor(max_workers=2) as ex:
@@ -183,8 +188,8 @@ def main() -> None:
             "min_gam": float(arb["min_gam"]),
             "floor_viol": int(arb["floor_viol_count"]),
             "gam_mae": round(float(r["percentiles"]["gam"]["mae"]), 5),
-            "gam_p95": round(float(r["percentiles"]["gam"]["p95"]), 5),
-            "gam_p99": round(float(r["percentiles"]["gam"]["p99"]), 5),
+            "gam_p95": round(float(r["percentiles"]["gam"]["p95_abs"]), 5),
+            "gam_p99": round(float(r["percentiles"]["gam"]["p99_abs"]), 5),
             "train_sec": float(r["train_sec"]),
         })
 
