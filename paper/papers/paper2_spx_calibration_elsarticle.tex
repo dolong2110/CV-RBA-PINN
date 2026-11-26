@@ -1,17 +1,21 @@
 \documentclass[preprint,12pt]{elsarticle}
 
+\newif\ifanonymous
+\anonymousfalse % Set \anonymoustrue for double-blind journal submission
+
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,multirow,tabularx}
 \usepackage{graphicx}
-\graphicspath{{../}}
+\graphicspath{{figs_p2/}}
 \usepackage{xcolor}
 \usepackage{microtype}
 \emergencystretch=2em
 \usepackage[section]{placeins}
 \usepackage[hypertexnames=false,colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{hyperref}
 
+\newtheorem{theorem}{Theorem}
 \newtheorem{proposition}{Proposition}
 \newtheorem{remark}{Remark}
 \newcounter{algorithm}
@@ -21,27 +25,31 @@
 \begin{document}
 \begin{frontmatter}
 
-\title{Label-Free Amortized Control-Variate Neural Surrogates for Sub-Second Differentiable S\&P~500 Option Calibration Across Twenty-Five Years of Market Regimes}
+\title{Label-Free Amortized Control-Variate Neural Surrogates and Two-Stage Hybrid Calibration Across Twenty-Five Years of S\&P~500 Option Regimes}
 
+\ifanonymous
+\author{Anonymous Author(s)}
+\else
 \author[inst1]{Long Chau Do\corref{cor1}}
 \ead{dolong211098@gmail.com}
 \cortext[cor1]{Corresponding author.}
 \address[inst1]{Independent Researcher, United States}
+\fi
 
 \begin{abstract}
-Calibrating stochastic-volatility (Heston) and jump-diffusion (Bates SVJ) option surfaces to full S\&P~500 index option chains via global Differential Evolution and Fourier inversion requires $110\text{--}343\,\mathrm{s}$ per trading day. Supervised neural surrogates accelerate inference to milliseconds but demand massive pre-computed price tables ($10^7\text{--}10^{10}$ nodes across $7\text{--}10$ dimensions), while naive unsupervised physics-informed neural networks (PINNs) break down at zero variance whenever empirical parameters violate the Feller condition ($2\kappa\theta < \xi^2$). We introduce a label-free amortized Control-Variate PINN surrogate suite covering 10D Heston ($4\times 128$ interior networks plus $5\times 192$ Feller-violating equity-index ridge manifolds) and 13D Bates SVJ ($5\times 160$ with analytical Merton jump cancellation). Subtracting exact expected-variance Black--Scholes or Merton carriers directly inside the PDE or PIDE cancels the terminal payoff kink and zero-variance drift singularity without supervised labels. Online, an automated boundary-triggered router combines OLS put--call parity extraction ($R^2 \ge 0.999$), spread-tempered liquidity weights, Brenner--Subrahmanyam warm-starts, and squared-basis-point ($\times 10^8$) Strong-Wolfe L-BFGS for fast structural fitting and $8\,\mathrm{ms}$ daily spot-variance re-anchoring. Across $248$ empirical S\&P~500 trading days ($5.44\text{M}+$ WRDS OptionMetrics and live Cboe quotes, 2000--2026; $100\%$ Feller-violating), calibration runs in $0.50\text{--}2.81\,\mathrm{s}$/day ($9.3\times\text{--}130.1\times$ faster), breaks even on offline training in $6\text{--}16$ days, and achieves lower week-ahead out-of-sample RMSE than Differential Evolution in $7/9$ historical eras ($p < 0.001$ in six eras; 13D Bates COVID-19 RMSE $43.72$ vs.\ $53.46\,\mathrm{bps}$; Yen-carry unwind $17.31$ vs.\ $34.17\,\mathrm{bps}$).
+Calibrating stochastic-volatility (Heston) and stochastic-volatility jump-diffusion (Bates SVJ) models across dense S\&P~500 option chains faces an operational trade-off: classical global optimization with Fourier inversion is slow on multi-decade panels, supervised neural surrogates demand expensive pre-computed price tables that suffer from sparse coverage in high dimensions, and naive unsupervised physics-informed neural networks (PINNs) break down at zero variance whenever empirical equity-index parameters violate the Feller condition ($2\kappa\theta < \xi^2$). We introduce a label-free amortized Control-Variate PINN surrogate suite covering 10D Heston ($4\times 128$ interior networks plus $5\times 192$ Feller-violating equity-index ridge networks) and 13D Bates SVJ ($5\times 160$ with exact analytical Merton jump cancellation). Subtracting expected-variance Black--Scholes or Merton carriers directly inside the PDE or PIDE eliminates the near-expiry payoff kink and zero-variance drift singularity without pre-computed price labels. Online, a purely observable boundary-triggered router combines put--call parity recovery ($R^2 \ge 0.999$), spread-tempered liquidity weighting, Brenner--Subrahmanyam warm-starts, squared-basis-point ($\times 10^8$) Strong-Wolfe L-BFGS, and an optional two-stage hybrid polish ($5\text{--}6$ exact precomputed-phase Fourier L-BFGS-B steps). Across $248$ empirical S\&P~500 trading days ($5{,}426{,}705$ raw WRDS OptionMetrics and Cboe quotes, 2000--2026; $100\%$ Feller-violating), a clean $2\times 2$ factorial across nine historical regimes ($113{,}063$ held-out week-ahead quotes) with day-clustered Newey--West HAC Diebold--Mariano, Wild Cluster Bootstrap, and Giacomini--White conditional predictive ability tests disentangles weighting from surrogate effects: spread-tempered weighting drives the primary out-of-sample gain over legacy inverse-spread calibration ($t_{\mathrm{HAC}} = -2.34$, $p_{\mathrm{WCB}} = 0.001$, $p_{\mathrm{GW}} = 0.00015$), while label-free neural autograd and two-stage hybrid calibration achieve statistical parity with fast exact Fourier optimization ($p_{\mathrm{HAC}} = 0.51\text{--}0.62$) at $2.6\times\text{--}11.3\times$ higher speed on modern chains ($1.47\text{--}2.68\,\mathrm{s}$/day) and $4\times$ fewer box-wall hits across a continuous $168$-day panel. Against $50{,}000$-label supervised MLPs of matched capacity, label-free PDE training reduces zero-shot price error $4.5\times\text{--}10.2\times$ and Vega error $5.0\times\text{--}16.9\times$ with zero offline labels, while hybrid 13D Bates calibration cuts median daily March 2020 COVID-19 implied-volatility RMSE by $29.4\%$ ($5.68 \to 4.01$ vol pts).
 \end{abstract}
 
 \begin{highlights}
-\item Label-free 10D Heston and 13D Bates PDE/PIDE surrogates need zero offline labels.
-\item All 248 S\&P 500 trading days (5.44M+ quotes, 2000--2026) violate Feller condition.
-\item Boundary-routed neural autograd calibrates SPX chains 9.3x--130.1x faster than DE.
-\item Amortized training breaks even in 6--16 trading days (27--58 days for full suite).
-\item Beats DE out-of-sample in 7/9 WRDS eras; 13D Bates cuts COVID RMSE to 43.72 bps.
+\item Label-free 10D Heston and 13D Bates surrogates beat 50k-label MLPs 4.5x--17x.
+\item All 248 S\&P 500 days (5.43M quotes, 2000--2026) violate the Feller condition.
+\item Clean 2x2 factorial separates spread-tempered weighting from surrogate speed.
+\item Hybrid 2-stage matches fast Fourier accuracy with 4x fewer box-wall hits.
+\item Hybrid 13D Bates cuts daily March 2020 COVID-19 IV RMSE by 29.4\% (4.01 vp).
 \end{highlights}
 
 \begin{keyword}
-Differentiable option calibration \sep Amortized physics-informed neural networks \sep S\&P~500 option chains \sep Heston stochastic volatility \sep Bates jump-diffusion PIDE \sep Feller violation \sep Multi-resolution surrogate routing \sep Empirical finance
+Differentiable option calibration \sep Amortized physics-informed neural networks \sep S\&P~500 option chains \sep Heston stochastic volatility \sep Bates jump-diffusion PIDE \sep Feller violation \sep Two-stage hybrid calibration \sep Empirical finance
 \JEL G12 \sep G13 \sep C45 \sep C58
 \end{keyword}
 
@@ -50,53 +58,56 @@ Differentiable option calibration \sep Amortized physics-informed neural network
 \section{Introduction}
 \label{sec:intro}
 
-Fast, stable calibration of structural option pricing models to market implied-volatility surfaces is a daily bottleneck across derivatives trading, risk reporting, and empirical asset pricing. Under affine stochastic-volatility (Heston \cite{heston1993closed}) and stochastic-volatility jump-diffusion (Bates SVJ \cite{bates1996jumps}) dynamics, semi-analytic Fourier inversion \cite{carr1999option,lewis2000option,albrecher2007little,fang2009novel} evaluates a single quote rapidly, yet global nonlinear calibration across $1{,}000\text{--}3{,}000$ out-of-the-money (OTM) S\&P~500 quotes with non-convex likelihood basins routinely consumes $110\text{--}343\,\mathrm{s}$ per trading day via Differential Evolution (DE) on CPU. At multi-decade empirical scale or intraday risk refresh frequencies, classical global search becomes computationally prohibitive.
+Fast, numerically stable calibration of structural option pricing models to market implied-volatility surfaces is a central bottleneck in empirical asset pricing, derivatives risk management, and dynamic hedging \cite{bakshi1997empirical,dumas1998implied,bates2000post,broadie2007model,andersen2015parametric}. Under affine stochastic volatility (Heston \cite{heston1993closed}) and stochastic volatility with jumps (Bates SVJ \cite{bates1996jumps}), semi-analytic characteristic functions allow exact contract pricing through Carr--Madan FFT \cite{carr1999option}, Lewis--Albrecher little-trap quadrature \cite{lewis2000option,albrecher2007little}, Fang--Oosterlee Fourier-cosine (\emph{COS}) expansions \cite{fang2009novel}, or analytic gradient schemes \cite{cui2017full}. Yet calibrating non-convex multi-parameter objectives across $1{,}000\text{--}8{,}500$ daily out-of-the-money (OTM) S\&P~500 quotes over multi-decade panels or intraday refresh cycles remains computationally demanding: global Differential Evolution (DE) with standard Fourier inversion consumes $65\text{--}343\,\mathrm{s}$ per dense modern trading day on CPU, and even precomputed-phase multi-start L-BFGS-B requires $12\text{--}30\,\mathrm{s}$ for Heston and $36\text{--}127\,\mathrm{s}$ for Bates SVJ.
 
-To amortize calibration cost, two neural surrogate paradigms have emerged, each facing a distinct operational barrier. Supervised surrogate approaches---including calibration neural networks (\emph{CaNN}) \cite{liu2019pricing}, deep implied-volatility maps \cite{horvath2021deep}, low-rank Chebyshev tensor grids \cite{glau2020low}, and Differential Machine Learning (DML) \cite{huge2020differential,sakuma2026dml}---deliver millisecond forward evaluation and analytic gradients, but require expensive offline datasets generated by classical Fourier or Monte Carlo solvers. Even $10$ nodes per axis spans $10^7$ points across 7D Heston and $10^{10}$ across 10D Bates, and generating supervised labels becomes still harder whenever non-affine dynamics lack closed-form transforms. Conversely, unsupervised physics-informed neural networks (PINNs) \cite{sirignano2018dgm,raissi2019physics,salvador2021financial,hainaut2024option} solve the governing pricing PDE or PIDE directly across the state--parameter domain without labels, but existing parametric financial PINNs either ignore second-order sensitivities \cite{hainaut2024option}, restrict parameters strictly to Feller-satisfied regimes ($2\kappa\theta > \xi^2$) \cite{chakhoyan2025deepsvm,tan2026icpinns}, or truncate instantaneous variance away from zero ($v \ge 0.1$) \cite{lararangel2026betinn}. As we document empirically across $248$ S\&P~500 trading days from 2000 to 2026, $100\%$ of real index volatility surfaces violate the Feller condition---often by factors of $4\times\text{--}10\times$ during market stress.
+Two neural surrogate paradigms have been proposed to amortize calibration cost, each carrying a distinct empirical limitation. Supervised neural surrogates---including calibration neural networks (\emph{CaNN}) \cite{liu2019pricing}, deep implied-volatility maps \cite{horvath2021deep}, low-rank Chebyshev tensor grids \cite{glau2020low}, and Differential Machine Learning (DML) \cite{huge2020differential,sakuma2026dml}---deliver millisecond forward inference and exact automatic-differentiation (\texttt{autograd}) parameter gradients once trained, but require large offline label sets generated by classical solvers. Even ten grid points per coordinate spans $10^7$ evaluations in 7D Heston and $10^{10}$ in 10D Bates, and generating training surfaces becomes prohibitive whenever non-affine dynamics lack closed-form transforms (e.g., $\approx 91\,\mathrm{CPU\text{-}hours}$ for $10{,}000$ 2D stochastic-local volatility ADI solves). Conversely, unsupervised physics-informed neural networks (PINNs) \cite{sirignano2018dgm,raissi2019physics,salvador2021financial,hainaut2024option} minimize governing PDE/PIDE residuals directly without price labels, yet existing parametric financial PINNs either evaluate only synthetic surfaces \cite{hainaut2024option}, restrict parameters to Feller-satisfied boxes ($2\kappa\theta > \xi^2$) \cite{chakhoyan2025deepsvm,tan2026icpinns}, or truncate variance away from zero ($v \ge 0.1$) \cite{lararangel2026betinn}. Across our $248$-day S\&P~500 dataset spanning 2000--2026, $100\%$ of empirical index volatility surfaces violate the Feller condition---typically by factors of $4\times\text{--}7\times$ even in routine markets.
 
-We bridge this gap with a label-free amortized Control-Variate Residual-/\allowbreak Boundary-Adaptive PINN (\textbf{CV-RBA-PINN}) calibration suite and multi-resolution empirical router. Rather than generating millions of offline prices or training a raw neural network to fit an unbounded near-expiry payoff kink and degenerate $v = 0$ boundary layer, we subtract an exact expected-variance Black--Scholes or Merton jump-diffusion carrier directly inside the PDE or PIDE operator \cite{hu2024solving}, lift the structural parameters into $10\mathrm{D}$ Heston and $13\mathrm{D}$ Bates manifolds, and deploy an automated gradient-based calibration pipeline on live and historical S\&P~500 chains. Our contributions are threefold:
+We resolve both barriers through a label-free amortized Control-Variate Residual-/\allowbreak Boundary-Adaptive PINN (\textbf{CV-RBA-PINN}) suite paired with an observable multi-resolution router and a two-stage hybrid Fourier polish. Rather than training a raw network on an unbounded near-expiry payoff kink and degenerate $v = 0$ boundary layer, we subtract an exact expected-variance Black--Scholes or Merton \cite{merton1976jumps} carrier inside the governing operator \cite{hu2024solving}, lift the structural parameters into 10D Heston and 13D Bates manifolds, and evaluate the full pipeline rigorously against both fast classical Fourier optimizers and matched-capacity supervised neural baselines. Our contributions are fourfold:
 
 \begin{enumerate}
-  \item \textbf{Label-Free 10D Heston and 13D Bates Control-Variate Manifold Surrogates}: Extending exact expected-variance Black--Scholes and Merton operator cancellation (Proposition~\ref{prop:amortized_cv}) into parametric state--parameter space removes the $\tau = 0$ payoff singularity and $v = 0$ drift blowup down to the Ekstr\"om--Tysk boundary without pre-computed price labels. Concentrating $65\%$ of collocation points along a stylized Feller-violating equity-index ridge in $5\times 192$ ($150{,}529$-parameter) networks and training a $5\times 160$ ($105{,}441$-parameter) 13D Bates PIDE surrogate compresses the full $7\text{--}10$-dimensional pricing manifold into compact double-precision weights trained once offline.
-  \item \textbf{Spread-Tempered Differentiable Calibration and Boundary-Triggered Routing}: We design a robust market-calibration pipeline (Algorithm~\ref{alg:cal}) combining model-free OLS put--call parity ($R^2 \ge 0.999$), unit-mean spread-tempered weights that curb $2{,}500\times$ five-cent wing leverage during stress, smooth logit box maps, Brenner--Subrahmanyam ATM warm-starts, and a squared-basis-point ($\times 10^8$) objective scaling that restores $8\,\mathrm{ms}$ superlinear Strong-Wolfe L-BFGS convergence on 1D $v_0(t_k)$ re-anchoring. An automated boundary-triggered router dispatches tight $4\times 128$ surrogates by default, promotes to $5\times 192$ ridge networks only when box bounds saturate, and warm-starts 13D Bates with adaptive $\lambda^2$ jump parsimony.
-  \item \textbf{Quarter-Century Empirical S\&P~500 Validation and Amortization Economics}: Across $248$ trading days and over $5.44$ million AM-settled SPX and PM-settled SPXW quotes spanning Wharton WRDS OptionMetrics (2000--2025) \cite{wrds2026}, a continuous $168$-day rolling archive (2024--2025), and live Cboe chains (November 2026), our pipeline completes daily structural calibration in $0.50\text{--}2.81\,\mathrm{s}$ ($9.3\times\text{--}130.1\times$ faster than DE with Fourier inversion) and breaks even on offline training within $6\text{--}16$ trading days ($27\text{--}58$ days for the full five-surrogate suite). Evaluated identically via exact Fourier inversion on $113{,}063$ held-out week-ahead WRDS quotes, it achieves lower out-of-sample (OOS) RMSE than global DE in $7$ of $9$ historical eras ($p < 0.001$ in six eras), lowering March 2020 COVID-19 RMSE from $53.46$ to $43.72\,\mathrm{bps}$ (13D Bates) and August 2024 Yen-carry unwind RMSE from $34.17$ to $17.31\,\mathrm{bps}$.
+  \item \textbf{Label-Free 10D Heston and 13D Bates Control-Variate Manifold Surrogates}: Subtracting parameter-explicit expected-variance Black--Scholes and Merton carriers inside the pricing PDE/PIDE (Proposition~\ref{prop:amortized_cv}) removes the $\tau = 0$ payoff singularity, spatial diffusion, mean-reversion drift, and nonlocal jump quadrature aliasing analytically down to the degenerate Ekstr\"om--Tysk $v = 0$ boundary \cite{ekstrom2010black,cont2005integro}. Concentrating $65\%$ of collocation samples along a stylized Feller-violating equity-index ridge in $5\times 192$ ($150{,}529$-parameter) networks plus a $5\times 160$ ($105{,}441$-parameter) 13D Bates PIDE surrogate outperforms $50{,}000$-label supervised MLPs of identical capacity by $4.5\times\text{--}10.2\times$ in zero-shot price accuracy and $5.0\times\text{--}16.9\times$ in Vega accuracy using zero offline labels.
+  \item \textbf{Spread-Tempered Objective Conditioning, Observable Routing, and Two-Stage Hybrid Polishing}: We prove analytically (Proposition~\ref{prop:cal_cond}) how unit-mean spread-tempered weights cap extreme penny-wing leverage ($2{,}500\times$) during market stress and how squared-basis-point ($\times 10^8$) objective scaling lifts logit-coordinate L-BFGS secant curvature above PyTorch's $10^{-10}$ guard for $8\,\mathrm{ms}$ daily $v_0(t)$ re-anchoring. An automated, purely observable boundary-triggered router (Algorithm~\ref{alg:cal}) promotes to wider ridge surrogates solely upon Day-1 box-wall saturation without regime-label hardcoding, while an optional two-stage hybrid polish ($5\text{--}6$ exact precomputed-phase Fourier L-BFGS-B steps, $0.08\text{--}2.2\,\mathrm{s}$) eliminates the $4\text{--}27\,\mathrm{bps}$ surrogate-to-Fourier discrepancy completely.
+  \item \textbf{Confound-Free $2\times 2$ Factorial and Day-Clustered Econometric Attribution}: Across nine Wharton WRDS OptionMetrics IvyDB US historical regimes (2000--2025, $113{,}063$ held-out week-ahead OOS quotes) plus an apples-to-apples August 2024 Yen-carry unwind panel on identical quote sets and identical parameter boxes, a $2\times 2$ factorial crossing optimizer (\texttt{Fast-Fourier-LBFGS} vs.\ \texttt{Neural-10D}) and weighting (untempered $s_j^{-2}$ vs.\ spread-tempered $w_j^{\mathrm{temp}}$) evaluated via day-clustered Newey--West HAC Diebold--Mariano \cite{newey1987simple,diebold1995comparing}, Wild Cluster Bootstrap, and Giacomini--White conditional predictive ability tests \cite{giacomini2006tests} cleanly separates weighting from surrogate effects. Spread-tempered weighting accounts for the dominant out-of-sample improvement over legacy $s_j^{-2}$ calibration ($t_{\mathrm{HAC}} = -2.34$, $p_{\mathrm{WCB}} = 0.001$, $p_{\mathrm{GW}} = 0.00015$), whereas label-free neural autograd ($p_{\mathrm{HAC}} = 0.62$) and two-stage hybrid calibration ($p_{\mathrm{HAC}} = 0.51$) achieve statistical accuracy parity with fast exact Fourier search at $2.6\times\text{--}11.3\times$ higher speed on dense modern chains.
+  \item \textbf{Quarter-Century Institutional Microstructure Audit and Honest Amortization Economics}: Across $248$ trading days ($5{,}426{,}705$ raw quotes from WRDS OptionMetrics \cite{wrds2026}, a continuous $168$-day rolling archive, Cboe DataShop, and live November 2026 Cboe chains), we document Black--Scholes implied-volatility RMSE, bid--ask spread capture, Bakshi--Cao--Chen \cite{bakshi1997empirical} $3\times 3$ moneyness--maturity error matrices, multi-horizon OOS decay ($h = 1, 5, 10, 20$ trading days), daily parameter stability ($1.79\%$ vs.\ $7.14\%$ box-wall hits against warm-started Fourier L-BFGS), and continuous March 2020 COVID-19 jump activation (where hybrid 13D Bates cuts median OOS IV RMSE by $29.4\%$, $5.68 \to 4.01$ vol pts). We also map exact break-even thresholds honestly against both legacy DE ($9\text{--}40$ days) and fast precomputed-phase Fourier baselines ($168\text{--}243$ cold-start days; $2.2\times\text{--}14.9\times$ online speedup on 13D Bates).
 \end{enumerate}
 
-The paper proceeds as follows. Section~\ref{sec:lit} positions our label-free surrogates relative to transform, supervised neural, and parametric PINN calibration methods. Section~\ref{sec:surrogates} presents the operator-level cancellation proposition, 10D/13D manifold architectures, and pre-training verification gates. Section~\ref{sec:pipeline} details the differentiable calibration objective, $\mathrm{bps}^2$ secant-curvature fix, and boundary-triggered router. Section~\ref{sec:zeroshot} evaluates zero-shot surrogate accuracy and noisy synthetic chains. Section~\ref{sec:empirical} reports empirical validation across live Cboe chains, the 168-day rolling archive, nine WRDS OptionMetrics eras (2000--2025), and offline break-even economics. Section~\ref{sec:conclusion} discusses structural limitations and concludes.
+The paper proceeds as follows. Section~\ref{sec:lit} reviews empirical option calibration, supervised surrogates, and label-free financial PINNs. Section~\ref{sec:surrogates} presents the unified expected-variance cancellation proposition and multi-resolution 10D/13D surrogate suite. Section~\ref{sec:pipeline} analyzes spread-tempered weighting, secant-curvature conditioning, observable routing, and two-stage hybrid polishing. Section~\ref{sec:data_sup} audits exact data attrition across all $248$ trading days and benchmarks matched-capacity supervised MLPs against label-free CV-RBA-PINN. Section~\ref{sec:empirical} reports the $2\times 2$ factorial, BCC error structure, live cross-maturity holdout, $168$-day multi-horizon stability, continuous crisis months, and amortization economics. Section~\ref{sec:conclusion} discusses structural boundaries and concludes.
 
 % ==============================================================================
 \section{Related Literature}
 \label{sec:lit}
 
-Accelerating option model calibration spans classical transform approximation, supervised neural surrogates, and unsupervised physics-informed PDE solvers. Table~\ref{tab:cal_taxonomy} contrasts representative methods across six empirical calibration dimensions.
+Empirical option surface calibration bridges four literatures: empirical asset-pricing tests of stochastic volatility and jumps, classical transform inversion, supervised neural surrogates, and unsupervised parametric PDE solvers (Table~\ref{tab:cal_taxonomy}).
 
-\subsection{Classical Transform Inversion and Tensor Interpolation}
-Under affine stochastic-volatility and jump-diffusion models \cite{heston1993closed,bates1996jumps}, semi-analytic characteristic functions enable rapid single-contract valuation via Carr--Madan FFT \cite{carr1999option}, Lewis--Albrecher little-trap quadrature \cite{lewis2000option,albrecher2007little}, and Fang--Oosterlee Fourier-cosine (\emph{COS}) series \cite{fang2009novel}. However, wrapping scalar or vectorized Fourier pricing inside derivative-free global optimizers (such as Differential Evolution) across thousands of daily SPX quotes remains slow because every candidate parameter vector requires fresh quadrature across all active maturities. Low-rank Chebyshev tensor interpolation \cite{glau2020low} accelerates online evaluation once built, but faces exponential offline sampling costs as parameter dimensionality grows from 7D Heston to 10D Bates.
+\subsection{Empirical Option Pricing, Skew Dynamics, and Transform Calibration}
+Foundational empirical evaluations of S\&P~500 index options established that single-factor diffusive stochastic volatility (Heston \cite{heston1993closed}) struggles to match steep short-dated downside implied-volatility smirks without extreme volatility-of-volatility ($\xi$) that violates the Feller threshold \cite{bakshi1997empirical,dumas1998implied,bates2000post}. Subsequent studies documented that adding discontinuous price and volatility jumps \cite{bates1996jumps,eraker2004do,broadie2007model} or multiple variance factors \cite{christoffersen2009shape,andersen2015parametric} markedly improves cross-sectional fit and tail pricing during equity market crashes. Econometric model comparison across option panels requires robust loss-differential testing under cross-sectional and serial dependence via Newey--West HAC variance estimators \cite{newey1987simple}, Diebold--Mariano tests \cite{diebold1995comparing}, and Giacomini--White conditional predictive ability tests \cite{giacomini2006tests}.
 
-\subsection{Supervised Neural Surrogates, Differential ML, and Neural SDEs}
-Supervised deep calibration replaces repeated Fourier evaluation with a pre-trained neural pricing or implied-volatility map whose analytical gradients power fast Levenberg--Marquardt or L-BFGS inversion. Liu et al.\ \cite{liu2019pricing} (\emph{CaNN}) trained neural surrogates on COS-generated Heston grids, while Horvath et al.\ \cite{horvath2021deep} generalized grid-based implied-volatility learning to rough Bergomi surfaces for millisecond calibration. Huge and Savine \cite{huge2020differential} introduced Differential Machine Learning (DML), supervising networks jointly on simulated payoffs and pathwise or adjoint sensitivities; Sakuma \cite{sakuma2026dml} recently applied DML with a Black--Scholes embedding to zero-days-to-expiration (0DTE) Bates calibration using supervised Fourier price and Greek targets, while Feng et al.\ \cite{feng2026fideeponet} trained 1D strike-line operator networks on finite-difference grids. In non-affine stochastic-local volatility, Cuchiero et al.\ \cite{cuchiero2020generative} and Gierjatowicz et al.\ \cite{gierjatowicz2022robust} calibrated neural SDE leverage functions via generative training. While highly accurate in-distribution, supervised surrogates depend on costly offline label generation and cannot easily regenerate labels when model operators lack fast transform oracles.
+Computationally, semi-analytic characteristic functions underpin Carr--Madan FFT \cite{carr1999option}, Lewis--Albrecher little-trap quadrature \cite{lewis2000option,albrecher2007little}, Fang--Oosterlee \emph{COS} expansions \cite{fang2009novel}, and exact characteristic-function Jacobian calibration \cite{cui2017full}. While fast vectorized Fourier solvers paired with warm-started local quasi-Newton updates are highly effective on smooth affine chains, global multi-start search across non-convex 5D Heston or 8D Bates objectives over thousands of daily quotes remains expensive, and low-rank Chebyshev tensor interpolation \cite{glau2020low} faces exponential sampling costs as parameter dimensionality reaches $7\text{--}10\mathrm{D}$.
 
-\subsection{Label-Free Parametric Financial PINNs}
-Unsupervised PDE solvers \cite{sirignano2018dgm,raissi2019physics,salvador2021financial} eliminate offline pricing labels by minimizing differential residuals directly over the state--parameter domain. Hainaut and Casas \cite{hainaut2024option} formulated a 9D parametric Heston PINN with soft payoff penalties, evaluating synthetic prices without empirical market calibration. Wang et al.\ \cite{wang2025deep} fit Dupire local volatility jointly with option prices via deep self-consistent learning, and Hoshisashi et al.\ \cite{hoshisashi2025probability} enforced Fokker--Planck density consistency for SLV calibration. Recent parametric Heston PINNs---including \emph{DeepSVM} \cite{chakhoyan2025deepsvm} (evaluating a single market day under Feller-satisfied sampling), \emph{ICPINNs} \cite{tan2026icpinns} ($2\kappa\theta > \xi^2$), and \emph{BeTINN} \cite{lararangel2026betinn} ($v \in [0.1, 1.0]$)---remain bounded away from Feller-violating zero-variance regimes, while quadrature jump PINNs \cite{bansal2026application} treat only 1D Merton operators without parameter amortization. Our framework removes both the offline label bottleneck and the Feller-satisfied domain restriction, scaling label-free PDE/PIDE surrogates to 10D Heston and 13D Bates across 25 years of live and historical S\&P~500 regimes.
+\subsection{Supervised Neural Surrogates and Label-Free Parametric PINNs}
+Supervised deep calibration replaces repeated transform evaluations with neural networks trained offline on classical solver outputs: \emph{CaNN} \cite{liu2019pricing} maps Heston parameters to \emph{COS} prices, Horvath et al.\ \cite{horvath2021deep} map rough Bergomi parameters onto fixed implied-volatility grids, Differential Machine Learning (DML) \cite{huge2020differential,sakuma2026dml} supervises prices jointly with pathwise or Fourier sensitivities, and operator networks \cite{feng2026fideeponet} learn 1D strike slices from finite-difference tables, while neural SDEs \cite{cuchiero2020generative,gierjatowicz2022robust} fit non-affine SLV leverage functions generatively. Supervised methods excel when dense offline labels are cheap, but degrade sharply when training samples are sparse in $7\text{--}10\mathrm{D}$ parameter space or when no fast transform oracle exists for label synthesis.
+
+Unsupervised PDE solvers \cite{sirignano2018dgm,raissi2019physics,salvador2021financial} avoid offline label tables by minimizing differential residuals directly. Hainaut and Casas \cite{hainaut2024option} built a 9D parametric Heston PINN with soft payoff penalties tested solely on synthetic surfaces; Wang et al.\ \cite{wang2025deep} and Hoshisashi et al.\ \cite{hoshisashi2025probability} studied self-consistent Dupire and Fokker--Planck SLV calibration. Recent parametric Heston PINNs---\emph{DeepSVM} \cite{chakhoyan2025deepsvm} (evaluating a single market day inside $2\kappa\theta > \xi^2$), \emph{ICPINNs} \cite{tan2026icpinns} (Feller-satisfied), and \emph{BeTINN} \cite{lararangel2026betinn} ($v \in [0.1, 1.0]$)---remain restricted away from the empirically pervasive Feller-violating zero-variance regime, while jump-PIDE PINNs \cite{bansal2026application} treat only 1D Merton equations without parameter amortization. Our label-free CV-RBA-PINN and two-stage hybrid framework eliminates both offline label generation and Feller-satisfied domain restrictions across 10D Heston and 13D Bates over a quarter century of S\&P~500 data.
 
 \begin{table}[htbp]
 \centering
-\caption{Comparative taxonomy of neural option calibration frameworks across six methodological and empirical dimensions (Yes: verified; Partial: restricted regime or synthetic only; ---: not addressed).}
+\caption{Comparative taxonomy of option calibration frameworks across six methodological and empirical dimensions (Yes: quantitatively verified; Partial: restricted regime or synthetic only; ---: not addressed).}
 \label{tab:cal_taxonomy}
 \small
-\setlength{\tabcolsep}{3.6pt}
+\setlength{\tabcolsep}{3.4pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
 \toprule
-Study / Framework & Label-Free PDE/PIDE & Parameter Dim. & Feller-Viol.\ $v=0$ & Jump-Diffusion & Online Calib.\ Speed & Multi-Regime SPX OOS \\
+Study / Framework & Label-Free PDE/PIDE & Parameter Dim. & Feller-Viol.\ $v=0$ & Jump-Diffusion & Online Speed / Day & Multi-Regime SPX OOS \\
 \midrule
+Cui et al.\ \cite{cui2017full} (Analytic Fourier) & Analytic CF & 5D Heston & Yes & --- & Seconds (local) & Partial (selected days) \\
 Glau et al.\ \cite{glau2020low} (Chebyshev) & --- (Tensor grid) & Up to 5--7D & Yes & --- & Milliseconds & Partial (selected days) \\
 Liu et al.\ \cite{liu2019pricing} / Horvath et al.\ \cite{horvath2021deep} & --- (Sup.\ COS/MC) & 5--7D & Yes & Partial (rBergomi) & Milliseconds & Yes (selected chains) \\
 Hainaut \& Casas \cite{hainaut2024option} (2024) & Yes & 9D Heston & Partial (soft) & --- & Seconds & --- (Synthetic only) \\
 Wang et al.\ \cite{wang2025deep} / Hoshisashi et al.\ \cite{hoshisashi2025probability} & Yes (Dupire / FP) & Static / SLV & Partial & --- & Seconds--mins & Partial (short sample) \\
-Malandain et al.\ \cite{chakhoyan2025deepsvm} (DeepSVM, 2025) & Yes & Parametric Heston & --- ($2\kappa\theta > \xi^2$) & --- & Seconds & Partial (1 day) \\
-Tan \& Zhang \cite{tan2026icpinns} / Lara Rangel \cite{lararangel2026betinn} (2026) & Yes & Parametric Heston & --- ($v \ge 0.1$ / Feller) & --- & Milliseconds & --- \\
+Malandain et al.\ \cite{chakhoyan2025deepsvm} (DeepSVM, 2025) & Yes & Param.\ Heston & --- ($2\kappa\theta > \xi^2$) & --- & Seconds & Partial (1 day) \\
+Tan \& Zhang \cite{tan2026icpinns} / Lara Rangel \cite{lararangel2026betinn} (2026) & Yes & Param.\ Heston & --- ($v \ge 0.1$ / Feller) & --- & Milliseconds & --- \\
 Sakuma \cite{sakuma2026dml} (DML, 2026) & --- (Sup.\ Fourier) & Bates (0DTE) & Yes & Yes (Bates) & Milliseconds & Yes (0DTE sample) \\
-\textbf{Amortized CV-RBA-PINN (Ours)} & \textbf{Yes} & \textbf{10D Heston / 13D Bates} & \textbf{Yes (Ekstr\"om--Tysk)} & \textbf{Yes (13D Bates)} & $\mathbf{0.50\text{--}2.81\,\mathrm{s}}$/day & \textbf{Yes ($248$ days, 2000--2026)} \\
+\textbf{Amortized CV-RBA-PINN + Hybrid (Ours)} & \textbf{Yes} & \textbf{10D Heston / 13D Bates} & \textbf{Yes (Ekstr\"om--Tysk)} & \textbf{Yes (13D Bates)} & $\mathbf{0.44\text{--}4.87\,\mathrm{s}}$ & \textbf{Yes ($248$ days, 2000--2026)} \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -105,11 +116,11 @@ Sakuma \cite{sakuma2026dml} (DML, 2026) & --- (Sup.\ Fourier) & Bates (0DTE) & Y
 \section{Label-Free Amortized Control-Variate PDE/PIDE Surrogates}
 \label{sec:surrogates}
 
-We derive the normalized parametric Heston PDE and Bates PIDE, prove unified expected-variance carrier cancellation across parameter boxes, and specify our multi-resolution 10D/13D surrogate suite.
+We formulate the normalized parametric Heston PDE and Bates SVJ PIDE, prove expected-variance analytical carrier cancellation across compact parameter boxes, and specify our five-network multi-resolution suite.
 
-\subsection{Normalized Pricing Operators and Operator-Level Cancellation}
+\subsection{Normalized Pricing Operators and Analytical Carrier Cancellation}
 
-Under risk-neutral Bates SVJ dynamics \cite{heston1993closed,bates1996jumps} with instantaneous variance $v_t$, mean-reversion speed $\kappa > 0$, long-run variance $\theta > 0$, volatility-of-volatility $\xi \ge 0$, spot--variance correlation $\rho \in (-1, 1)$, Poisson jump intensity $\lambda \ge 0$, Gaussian log-jump $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$, and martingale compensator $\bar{k} = e^{\mu_J + \frac{1}{2}\sigma_J^2} - 1$, define time to maturity $\tau = T - t$, forward price $F(\tau)$, and forward log-moneyness $x = \ln(F(\tau)/K)$. Normalizing the European call price by discounted strike, $c(x, v, \tau; \Theta) = C(S, v, t)/(K D(\tau))$, eliminates strike $K$, interest rate $r$, and dividend yield $q$ identically, collapsing the pricing equation for each parameter vector $\Theta$ onto the dimensionless PIDE
+Under risk-neutral Bates SVJ dynamics \cite{heston1993closed,bates1996jumps} with instantaneous variance $v_t$, mean-reversion speed $\kappa > 0$, long-run variance $\theta > 0$, volatility-of-volatility $\xi \ge 0$, spot--variance correlation $\rho \in (-1, 1)$, Poisson jump intensity $\lambda \ge 0$, Gaussian log-jump size $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$, and martingale compensator $\bar{k} = e^{\mu_J + \frac{1}{2}\sigma_J^2} - 1$, define maturity $\tau = T - t$, forward price $F(\tau)$, discount factor $D(\tau)$, and forward log-moneyness $x = \ln(F(\tau)/K)$. Scaling European call prices by discounted strike, $c(x, v, \tau; \Theta) = C(S, v, t)/(K D(\tau))$, eliminates $(K, r, q)$ identically and yields the dimensionless PIDE
 \begin{equation}
 \begin{split}
   \mathcal{L}_{\mathrm{Bates}}[c] &:= \underbrace{\frac{\partial c}{\partial \tau} - \frac{v}{2}\!\left(\frac{\partial^2 c}{\partial x^2} - \frac{\partial c}{\partial x}\right) - \rho\xi v\frac{\partial^2 c}{\partial x \partial v} - \frac{\xi^2 v}{2}\frac{\partial^2 c}{\partial v^2} - \kappa(\theta - v)\frac{\partial c}{\partial v}}_{\displaystyle \mathcal{L}_{\mathrm{Heston}}[c]} \\
@@ -118,41 +129,38 @@ Under risk-neutral Bates SVJ dynamics \cite{heston1993closed,bates1996jumps} wit
 \end{split}
   \label{eq:bates_pide}
 \end{equation}
-with terminal payoff $c(x, v, 0; \Theta) = (e^x - 1)^+$. Setting $\lambda = 0$ recovers the pure Heston PDE $\mathcal{L}_{\mathrm{Heston}}[c] = 0$. Whenever empirical index parameters violate the Feller condition ($2\kappa\theta < \xi^2$), variance reaches $v = 0$ with positive probability, all second-order coefficients vanish at $v = 0$, and the unique viscosity solution satisfies the intrinsic Ekstr\"om--Tysk \cite{ekstrom2010black,cont2005integro} inward transport boundary condition $c_\tau - \kappa\theta c_v + \mathbf{1}_{\lambda>0}(\lambda\bar{k}c_x - \lambda\mathcal{I}_J[c]) = 0$.
+with terminal payoff $c(x, v, 0; \Theta) = (e^x - 1)^+$; setting $\lambda = 0$ recovers the pure Heston PDE $\mathcal{L}_{\mathrm{Heston}}[c] = 0$. Whenever empirical index parameters violate the Feller condition ($2\kappa\theta < \xi^2$), variance reaches $v = 0$ with positive probability, all second-order coefficients vanish along $v = 0$, and the unique viscosity solution satisfies the intrinsic Ekstr\"om--Tysk inward transport condition $c_\tau - \kappa\theta c_v + \mathbb{I}_{\lambda>0}(\lambda\bar{k}c_x - \lambda\mathcal{I}_J[c]) = 0$ \cite{ekstrom2010black,cont2005integro}.
 
-Let $b(x, w) = e^x \Phi(d_1) - \Phi(d_2)$ ($d_1 = x/\sqrt{w} + \frac{1}{2}\sqrt{w}$, $d_2 = d_1 - \sqrt{w}$) denote the normalized Black--Scholes call at total variance $w > 0$, extended by $b(x,0) := (e^x - 1)^+$. Under CIR variance dynamics, the mean-reversion kernel and conditional expected integrated variance are
+Let $b(x, w) = e^x \Phi(d_1) - \Phi(d_2)$ ($d_1 = x/\sqrt{w} + \frac{1}{2}\sqrt{w}$, $d_2 = d_1 - \sqrt{w}$) denote the normalized Black--Scholes call at total variance $w > 0$, with $b(x,0) := (e^x - 1)^+$. Under CIR variance dynamics, the mean-reversion kernel and conditional expected integrated variance are
 \begin{equation}
   \beta(\tau; \kappa) = \frac{1 - e^{-\kappa\tau}}{\kappa}, \qquad w_{\mathrm{exp}}(v, \tau; \kappa, \theta) = \theta\big(\tau - \beta(\tau; \kappa)\big) + v\beta(\tau; \kappa),
   \label{eq:w_exp}
 \end{equation}
-evaluated via $\beta(\tau) = -\operatorname{expm1}(-\kappa\tau)/\kappa$ and a four-term Taylor series for $\tau - \beta(\tau)$ whenever $\kappa\tau < 10^{-3}$ (relative precision $2.49\times 10^{-16}$).
+implemented via $\beta(\tau) = -\operatorname{expm1}(-\kappa\tau)/\kappa$ and a four-term Taylor expansion for $\tau - \beta(\tau)$ whenever $\kappa\tau < 10^{-3}$ (relative precision $2.49\times 10^{-16}$).
 
 \begin{proposition}[Parametric Expected-Variance Black--Scholes and Merton Carrier Cancellation]
 \label{prop:amortized_cv}
-For any structural parameter vector $\Theta = (\kappa, \theta, \xi, \rho, \lambda, \mu_J, \sigma_J)$ in a compact manifold box $\mathcal{B}$ with $\kappa, \theta > 0$ and $\lambda \ge 0$, define the expected-variance Merton carrier
+For any structural parameter vector $\Theta = (\kappa, \theta, \xi, \rho, \lambda, \mu_J, \sigma_J)$ in a compact box $\mathcal{B}$ with $\kappa, \theta > 0$ and $\lambda \ge 0$, define the expected-variance Merton \cite{merton1976jumps} carrier
 \begin{equation}
   b_{\mathrm{MJD}}(x, v, \tau; \Theta) := \sum_{n=0}^{\infty} p_n(\lambda\tau)\,b(x_n, w_n), \qquad p_n(\mu) = \frac{e^{-\mu}\mu^n}{n!},
   \label{eq:mjd_carrier}
 \end{equation}
 with $x_n = x - \lambda\bar{k}\tau + n(\mu_J + \frac{1}{2}\sigma_J^2)$ and $w_n = w_{\mathrm{exp}}(v, \tau; \kappa, \theta) + n\sigma_J^2$ (reducing at $\lambda = 0$ to the single Black--Scholes term $b(x, w_{\mathrm{exp}})$). Decomposing $c(x, v, \tau; \Theta) = b_{\mathrm{MJD}}(x, v, \tau; \Theta) + u(x, v, \tau; \Theta)$ satisfies $u(x, v, 0; \Theta) = 0$ identically and reduces~\eqref{eq:bates_pide} to the smooth residual equation $\mathcal{L}_{\mathrm{Bates}}[u] = F_{\mathrm{Bates}}(x, v, \tau; \Theta)$ with closed-form source
 \begin{equation}
-\begin{split}
-  F_{\mathrm{Bates}}(x, v, \tau; \Theta) = \sum_{n=0}^{\infty} p_n(\lambda\tau)\!\Big[&\rho\xi v\beta(\tau)\,b_{xw}(x_n, w_n) \\
-  &+ \tfrac{1}{2}\xi^2 v\beta(\tau)^2\,b_{ww}(x_n, w_n)\Big],
-\end{split}
+  F_{\mathrm{Bates}}(x, v, \tau; \Theta) = \sum_{n=0}^{\infty} p_n(\lambda\tau)\!\Big[\rho\xi v\beta(\tau)\,b_{xw}(x_n, w_n) + \tfrac{1}{2}\xi^2 v\beta(\tau)^2\,b_{ww}(x_n, w_n)\Big],
   \label{eq:f_bates}
 \end{equation}
 where $b_{xw}(x,w) = -d_2\varphi(d_2)/(2w)$ and $b_{ww}(x,w) = \varphi(d_2)(d_1 d_2 - 1)/(4w^{3/2})$. Moreover: (i) at $\xi = 0$, $F_{\mathrm{Bates}} \equiv 0$ and $u \equiv 0$ exactly; (ii) for every $\tau > 0$, $w_{\mathrm{exp}}(0, \tau) = \theta(\tau - \beta(\tau)) > 0$, keeping $b_{\mathrm{MJD}}$ smooth up to $v = 0$ while $F_{\mathrm{Bates}}(x, 0, \tau; \Theta) = 0$ identically; and (iii) truncating~\eqref{eq:mjd_carrier}--\eqref{eq:f_bates} to $N$ modes leaves exact telescoping remainder $-\lambda p_{N-1}(\lambda\tau)\,b(x_N, w_N)$ (below $10^{-13}$ at $N = 32$ for $\lambda\tau \le 4.8$).
 \end{proposition}
 \begin{proof}
-Differentiating~\eqref{eq:w_exp} yields $\partial_\tau w_{\mathrm{exp}} = v + \kappa(\theta - v)\beta(\tau)$, $\partial_v w_{\mathrm{exp}} = \beta(\tau)$, and $\partial_{vv} w_{\mathrm{exp}} = 0$. Pairing the chain rule with the Black--Scholes identity $b_w = \frac{1}{2}(b_{xx} - b_x)$ cancels spatial diffusion and $\kappa(\theta - v)$ variance drift inside every mode $b(x_n, w_n)$. Using the Gaussian expectation $b(x_n, w_n) = \mathbb{E}_Z[(e^{x_n - w_n/2 + \sqrt{w_n}\,Z} - 1)^+]$ with $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$ independent of $Z \sim \mathcal{N}(0,1)$ gives $\mathbb{E}_J[b(x_n + J, w_n)] = b(x_{n+1}, w_{n+1})$. Applying $\partial_\tau p_n(\lambda\tau) = \lambda(p_{n-1} - p_n)$ ($p_{-1} \equiv 0$) and $\partial_\tau x_n = -\lambda\bar{k}$ cancels $\lambda\bar{k}\partial_x b_{\mathrm{MJD}}^{(N)} - \lambda\mathcal{I}_J[b_{\mathrm{MJD}}^{(N)}]$ by telescoping up to $-\lambda p_{N-1}(\lambda\tau)b(x_N, w_N)$, leaving~\eqref{eq:f_bates}. Properties (i) and (ii) follow from the explicit factors of $\xi$ and $v$ in~\eqref{eq:f_bates} and strict convexity $\beta(\tau) < \tau$ for $\tau > 0$.
+Differentiating~\eqref{eq:w_exp} yields $\partial_\tau w_{\mathrm{exp}} = v + \kappa(\theta - v)\beta(\tau)$, $\partial_v w_{\mathrm{exp}} = \beta(\tau)$, and $\partial_{vv} w_{\mathrm{exp}} = 0$. Pairing the chain rule with the Black--Scholes identity $b_w = \frac{1}{2}(b_{xx} - b_x)$ cancels spatial diffusion and $\kappa(\theta - v)$ variance drift inside every mode $b(x_n, w_n)$. Writing $b(x_n, w_n) = \mathbb{E}_Z[(e^{x_n - w_n/2 + \sqrt{w_n}\,Z} - 1)^+]$ with $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$ independent of $Z \sim \mathcal{N}(0,1)$ yields $\mathbb{E}_J[b(x_n + J, w_n)] = b(x_{n+1}, w_{n+1})$. Applying $\partial_\tau p_n(\lambda\tau) = \lambda(p_{n-1} - p_n)$ ($p_{-1} \equiv 0$) and $\partial_\tau x_n = -\lambda\bar{k}$ cancels $\lambda\bar{k}\partial_x b_{\mathrm{MJD}}^{(N)} - \lambda\mathcal{I}_J[b_{\mathrm{MJD}}^{(N)}]$ by telescoping up to $-\lambda p_{N-1}(\lambda\tau)b(x_N, w_N)$, leaving~\eqref{eq:f_bates}. Properties~(i) and~(ii) follow from the explicit factors of $\xi$ and $v$ in~\eqref{eq:f_bates} and strict convexity $\beta(\tau) < \tau$ for $\tau > 0$.
 \end{proof}
 
-Crucially for high-dimensional parametric amortization, subtracting $b_{\mathrm{MJD}}$ cancels both the $O(\tau^{-1/2})$ near-expiry payoff kink and the $1.36\times 10^{-3}$ near-expiry 16-node Gauss--Hermite (16-GH) jump-quadrature aliasing floor analytically, leaving only a smooth, bounded $O(\xi\tau)$ residual $u(x,v,\tau;\Theta)$ for the neural network to learn across parameter space.
+Subtracting $b_{\mathrm{MJD}}$ analytically removes both the $O(\tau^{-1/2})$ near-expiry payoff kink \cite{hu2024solving} and the discrete $16$-node Gauss--Hermite (16-GH) jump-quadrature aliasing error on the raw payoff, leaving only a smooth, bounded $O(\xi\tau)$ residual $u(x,v,\tau;\Theta)$ for the neural network to learn across parameter space.
 
 \subsection{Multi-Resolution 10D Heston and 13D Bates Surrogate Suite}
 
-Working in double precision (\texttt{torch.float64}) over $\Omega \times \mathcal{B}$ with $x \in [-2.5, 2.5]$ and $\tau \in [10^{-4}, 2.0]$, we parameterize the amortized residual network as
+Working in double precision (\texttt{torch.float64}) over $x \in [-2.5, 2.5]$ and $\tau \in [10^{-4}, 2.0]$, we parameterize the amortized residual network as
 \begin{equation}
 \begin{split}
   u_\phi(x, v, \tau; \Theta) = \tau\,\operatorname{sech}(\alpha z)\,N_\phi\!\Big(&\frac{x}{x_{\max}},\, \frac{2v}{v_{\max}} - 1,\, \frac{2\tau}{\tau_{\max}} - 1,\\
@@ -160,9 +168,9 @@ Working in double precision (\texttt{torch.float64}) over $\Omega \times \mathca
 \end{split}
   \label{eq:param_ansatz}
 \end{equation}
-where $\widetilde{\Theta} \in [-1, 1]^p$ affinely normalizes the $p = 4$ Heston parameters $(\kappa, \theta, \xi, \rho)$ (giving $6 + 4 = 10$ inputs) or $p = 7$ Bates parameters $(\kappa, \theta, \xi, \rho, \lambda, \mu_J, \sigma_J)$ (giving $6 + 7 = 13$ inputs), $z = x/\sqrt{w_{\mathrm{exp}}}$ for Heston ($z_{\mathrm{tot}} = x/\sqrt{w_{\mathrm{exp}} + \lambda\tau(\mu_J^2 + \sigma_J^2)}$ for 13D Bates), and $\operatorname{sech}(0.35z)$ enforces Lee-moment \cite{lee2004moment} far-wing curvature decay without penalty stiffness.
+where $\widetilde{\Theta} \in [-1, 1]^p$ affinely normalizes the $p = 4$ Heston parameters ($6 + 4 = 10$ inputs) or $p = 7$ Bates parameters ($6 + 7 = 13$ inputs), $z = x/\sqrt{w_{\mathrm{exp}}}$ for Heston ($z_{\mathrm{tot}} = x/\sqrt{w_{\mathrm{exp}} + \lambda\tau(\mu_J^2 + \sigma_J^2)}$ for 13D Bates), and $\operatorname{sech}(0.35z)$ enforces Lee-moment \cite{lee2004moment} far-wing decay without soft penalty stiffness.
 
-Training minimizes the label-free boundary-layer-weighted residual objective
+Offline training minimizes the label-free boundary-layer-weighted residual objective
 \begin{equation}
 \begin{split}
   \mathcal{J}_{\mathrm{PINN}}(\phi) &= \frac{1}{N_{\mathrm{tot}}}\!\left[\sum_{i=1}^{N_{\mathrm{int}}} \tilde{w}(v_i)\Big(\mathcal{L}_\star[u_\phi](X_i) - F_\star(X_i)\Big)^2\right. \\
@@ -171,69 +179,90 @@ Training minimizes the label-free boundary-layer-weighted residual objective
 \end{split}
   \label{eq:pinn_loss}
 \end{equation}
-where $X = (x, v, \tau, \Theta)$, $\tilde{w}(v) = (v + v_{\mathrm{floor}})^{-1} / \overline{(v + v_{\mathrm{floor}})^{-1}}$ ($v_{\mathrm{floor}} = 0.02$ on baseline 10D, $0.03$ on 13D Bates, and $0.04$ on $v_{\max} = 1.0$ crisis domains), and $\mathcal{B}_{v=0}[u_\phi] := \partial_\tau u_\phi - \kappa\theta\partial_v u_\phi + \mathbf{1}_{\mathrm{Bates}}(\lambda\bar{k}\partial_x u_\phi - \lambda\mathcal{I}_J[u_\phi])$ uses 16-GH quadrature strictly on the smooth residual $u_\phi$ with homogeneous exterior truncation $u_\phi(y,\cdot) = 0$ for $|y| > x_{\max}$. Because second-order differential operators suffer severe spectral ill-conditioning under first-order Adam \cite{wang2021understanding,rathore2024challenges}, every surrogate combines Cosine-Adam warm-up with multi-round Residual-Adaptive Refinement and Strong-Wolfe L-BFGS (RAR-L-BFGS \cite{lu2021deepxde}).
+with $\tilde{w}(v) = (v + v_{\mathrm{floor}})^{-1} / \overline{(v + v_{\mathrm{floor}})^{-1}}$ ($v_{\mathrm{floor}} = 0.02$ on wide 10D, $0.03$ on 13D Bates, $0.04$ on $v_{\max} = 1.0$ crisis domains) and 16-GH quadrature applied solely to the smooth residual $u_\phi$ inside $\mathcal{I}_J[u_\phi]$ with homogeneous exterior truncation $u_\phi(y,\cdot) = 0$ for $|y| > x_{\max}$. Because second-order differential operators exhibit severe spectral ill-conditioning under Adam alone \cite{wang2021understanding,rathore2024challenges}, every surrogate combines Cosine-Adam warm-up with multi-round Residual-Adaptive Refinement and Strong-Wolfe L-BFGS (RAR-L-BFGS \cite{lu2021deepxde}).
 
-To cover both calm markets ($\sqrt{v_0} \approx 10\%\text{--}20\%$) and extreme market crashes ($\sqrt{v_0} \approx 90\%, \xi \approx 2.8, \kappa \approx 10$) without diluting interior accuracy, we organize our label-free surrogates into a compact five-network multi-resolution suite (plus narrow-box benchmarks \texttt{B0\_param}, \texttt{M3\_param}, and \texttt{M3\_param\_plus}; Table~\ref{tab:suite}):
-
+To span calm equity markets ($\sqrt{v_0} \approx 10\%\text{--}15\%$) through systemic crashes ($\sqrt{v_0} \approx 90\%, \xi \approx 2.8, \kappa \approx 10$) without diluting interior resolution, we organize five production surrogates (plus narrow-box ablation \texttt{M3\_\allowbreak param\_\allowbreak plus}; Table~\ref{tab:suite}):
 \begin{itemize}
-  \item \textbf{Tight Interior $4\times 128$ Surrogates (\texttt{M3\_\allowbreak param\_\allowbreak wide} and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2}, $51{,}073$ params)}: \texttt{M3\_\allowbreak param\_\allowbreak wide} covers $v \in [0, 0.50]$, $\kappa \in [0.3, 6.0]$, $\theta \in [0.01, 0.14]$, $\xi \in [0.10, 1.60]$, and $\rho \in [-0.92, -0.15]$, whereas \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} covers $v \in [0, 1.0]$, $\kappa \in [0.3, 8.5]$, $\theta \in [0.015, 0.45]$, $\xi \in [0.15, 2.9]$, and $\rho \in [-0.98, -0.15]$.
-  \item \textbf{Empirical-Manifold $5\times 192$ Ridge Surrogates (\texttt{M3\_\allowbreak param\_\allowbreak wide\_\allowbreak m192} and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak m192}, $150{,}529$ params)}: \texttt{wide\_\allowbreak m192} spans $v \in [0, 0.36]$, $\kappa \in [0.25, 10.5]$, $\theta \in [0.008, 0.22]$, $\xi \in [0.08, 2.15]$, and $\rho \in [-0.98, -0.10]$; \texttt{crisis\_\allowbreak m192} spans $v \in [0, 1.0]$, $\kappa \in [0.25, 10.5]$, $\theta \in [0.015, 0.45]$, $\xi \in [0.15, 3.0]$, and $\rho \in [-0.985, -0.15]$. Rather than wasting collocation points on unrealistic low-$\xi$ corners, both networks sample $65\%$ of PDE points along a stylized Feller-violating equity-index ridge ($\xi_m = \sqrt{2\kappa_m\theta_m}(1.05 + 1.65\zeta)$ on \texttt{wide\_m192} and $\sqrt{2\kappa_m\theta_m}(1.10 + 1.55\zeta)$ on \texttt{crisis\_m192} for $\zeta \sim \mathcal{U}(0,1)$, set strictly from stylized leverage priors without OOS tuning) and $35\%$ uniformly.
-  \item \textbf{Amortized 13D Bates SVJ PIDE Surrogate (\texttt{M3\_\allowbreak param\_\allowbreak bates\_\allowbreak 13d}, $5\times 160$, $105{,}441$ params)}: Spans $v \in [0, 1.0]$, $\kappa \in [0.3, 10.5]$, $\theta \in [0.01, 0.42]$, $\xi \in [0.1, 2.9]$, $\rho \in [-0.985, -0.15]$, $\lambda \in [0, 2.4]$, $\mu_J \in [-0.28, -0.01]$, and $\sigma_J \in [0.04, 0.26]$ (trained at $N = 14$ Merton modes before tightening default $N = 32$).
+  \item \textbf{Tight Interior $4\times 128$ Surrogates (\texttt{M3\_\allowbreak param\_\allowbreak wide} and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2}, $51{,}073$ params each)}: \texttt{M3\_\allowbreak param\_\allowbreak wide} covers $v \in [0, 0.50]$, $\kappa \in [0.3, 6.0]$, $\theta \in [0.01, 0.14]$, $\xi \in [0.10, 1.60]$, and $\rho \in [-0.92, -0.15]$; \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} covers $v \in [0, 1.0]$, $\kappa \in [0.3, 8.5]$, $\theta \in [0.015, 0.45]$, $\xi \in [0.15, 2.90]$, and $\rho \in [-0.98, -0.15]$.
+  \item \textbf{Empirical-Manifold $5\times 192$ Ridge Surrogates (\texttt{M3\_\allowbreak param\_\allowbreak wide\_\allowbreak m192} and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak m192}, $150{,}529$ params each)}: Extending $\kappa \le 10.5$, $\xi \le 2.15$ (\texttt{wide\_m192}, $v \le 0.36$) and $\xi \le 3.00$, $\rho \ge -0.985$ (\texttt{crisis\_m192}, $v \le 1.0$), both sample $65\%$ of collocation points along a stylized Feller-violating equity-index ridge ($\xi_m = \sqrt{2\kappa_m\theta_m}(1.05 + 1.65\zeta)$ on \texttt{wide\_m192}; $\sqrt{2\kappa_m\theta_m}(1.10 + 1.55\zeta)$ on \texttt{crisis\_m192}, $\zeta \sim \mathcal{U}(0,1)$, set solely from stylized leverage priors without OOS tuning) and $35\%$ uniformly.
+  \item \textbf{Amortized 13D Bates SVJ PIDE Surrogate (\texttt{M3\_\allowbreak param\_\allowbreak bates\_\allowbreak 13d}, $5\times 160$, $105{,}441$ params)}: Spans $v \in [0, 1.0]$, $\kappa \in [0.3, 10.5]$, $\theta \in [0.01, 0.42]$, $\xi \in [0.1, 2.9]$, $\rho \in [-0.985, -0.15]$, $\lambda \in [0, 2.4]$, $\mu_J \in [-0.28, -0.01]$, and $\sigma_J \in [0.04, 0.26]$ (trained with $N = 14$ Merton modes and evaluated at $N = 32$).
 \end{itemize}
 
-Whereas tensor-grid Chebyshev interpolation \cite{glau2020low} with $10$ nodes per coordinate requires $10^7$ pre-computed prices in 7D Heston and $10^{10}$ in 10D Bates, our label-free suite compresses the entire state--parameter manifold into $51\text{k}\text{--}151\text{k}$ neural weights in $1{,}169\text{--}1{,}759\,\mathrm{s}$ per surrogate on CPU. Before training any checkpoint, automated double-precision verification gates confirm analytical operator cancellation ($\max|\mathcal{L}_\star[b] + F_\star| \le 1.19\times 10^{-12}$ across all 10D Heston boxes and $1.86\times 10^{-14}$ on 13D Bates at $N = 32$; Table~\ref{tab:suite}), exact deterministic limits ($\xi = 0 \Rightarrow u \equiv 0$ to $0.00$), and vectorized 16-node Gauss--Legendre (16-GL) Fourier oracle agreement within $2.44\times 10^{-12}$.
+Pre-training verification gates confirm analytical operator cancellation to $3.67\times 10^{-13}\text{--}1.19\times 10^{-12}$ across all 10D Heston boxes and $1.86\times 10^{-14}$ analytically ($2.14\times 10^{-3}$ under 16-GH discrete quadrature diagnostic at $\tau \ge 0.025$) on 13D Bates, with exact deterministic limits ($\xi = 0 \Rightarrow u \equiv 0$ to $0.00$).
 
 \begin{table}[htbp]
 \centering
-\caption{Specification of all label-free parametric surrogates (\texttt{torch.float64}, Apple Silicon \texttt{arm64} CPU): architecture, input dimension, parameter box, collocation strategy, offline wall-clock training time, and pre-training operator gate $\max|\mathcal{L}_\star[b]+F_\star|$ (Gate~\texttt{G2}).}
+\caption{Specification of all label-free parametric surrogates (\texttt{torch.float64}, Apple Silicon \texttt{arm64} CPU, exact checkpoint parameter counts): architecture, input dimension, parameter box, collocation schedule, offline training wall-clock time, and Gate~\texttt{G2} ($\max|\mathcal{L}_\star[b]+F_\star|$).}
 \label{tab:suite}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{llclccc}
 \toprule
-Surrogate Identifier & Arch.\ (Params) & Dim & Parameter Domain ($\kappa;\,\theta;\,\xi;\,\rho$ [; Jumps]) & Training Schedule / Sampling & Offline Train & Gate \texttt{G2} \\
+Surrogate Identifier & Arch.\ (Exact Params) & Dim & Parameter Domain ($\kappa;\,\theta;\,\xi;\,\rho$ [; Jumps]) & Training Schedule / Sampling & Offline Train & Analytic Gate \texttt{G2} \\
 \midrule
-\texttt{B0\_param} (baseline) & $4\times 128$ ($50{,}689$) & 7D & $[0.5,4];\,[0.015,0.12];\,[0.1,0.8];\,[-0.9,-0.1]$ & $12\text{k}$ Adam $+ 500$ L-BFGS (soft) & $1{,}693\,\mathrm{s}$ & --- \\
-\texttt{M3\_param} / \texttt{plus} & $4\times 128$ ($50{,}817$ / $51{,}073$) & 8D / 10D & $[0.5,4];\,[0.015,0.12];\,[0.1,0.8];\,[-0.9,-0.1]$ & $12\text{k}+500$ init $+ 2\times 1\text{k}$ RAR & $3{,}342\,\mathrm{s}$ / $3{,}420\,\mathrm{s}$ & $3.37\times 10^{-15}$ \\
+\texttt{M3\_param\_plus} (narrow) & $4\times 128$ ($51{,}073$) & 10D & $[0.5,4];\,[0.015,0.12];\,[0.1,0.8];\,[-0.9,-0.1]$ & $12\text{k}+500 + 2\times 1\text{k}$ RAR ($v\le 0.50$) & $3{,}420\,\mathrm{s}$ & $3.37\times 10^{-15}$ \\
 \midrule
 \textbf{\texttt{M3\_param\_wide}} & $4\times 128$ ($51{,}073$) & 10D & $[0.3,6];\,[0.01,0.14];\,[0.1,1.6];\,[-0.92,-0.15]$ & $4\text{k}+3\times 1\text{k}$ RAR ($v\le 0.50$) & $1{,}746\,\mathrm{s}$ & $3.67\times 10^{-13}$ \\
 \textbf{\texttt{M3\_param\_crisis\_v2}} & $4\times 128$ ($51{,}073$) & 10D & $[0.3,8.5];\,[0.015,0.45];\,[0.15,2.9];\,[-0.98,-0.15]$ & $3.5\text{k}+3\times 750$ RAR ($v\le 1.0$) & $1{,}169\,\mathrm{s}$ & $1.19\times 10^{-12}$ \\
 \textbf{\texttt{M3\_param\_wide\_m192}} & $5\times 192$ ($150{,}529$) & 10D & $[0.25,10.5];\,[0.008,0.22];\,[0.08,2.15];\,[-0.98,-0.10]$ & $3.5\text{k}+3\times 650$ RAR ($65\%$ ridge) & $1{,}736\,\mathrm{s}$ & $3.68\times 10^{-13}$ \\
 \textbf{\texttt{M3\_param\_crisis\_m192}} & $5\times 192$ ($150{,}529$) & 10D & $[0.25,10.5];\,[0.015,0.45];\,[0.15,3.0];\,[-0.985,-0.15]$ & $3.5\text{k}+3\times 650$ RAR ($65\%$ ridge) & $1{,}759\,\mathrm{s}$ & $6.30\times 10^{-13}$ \\
-\textbf{\texttt{M3\_param\_bates\_13d}} & $5\times 160$ ($105{,}441$) & 13D & Heston $+\,\lambda\!\in\![0,2.4], \mu_J\!\in\![-0.28,-0.01], \sigma_J\!\in\![0.04,0.26]$ & $3.2\text{k}+2\times 550$ RAR ($v\le 1.0$) & $1{,}591\,\mathrm{s}$ & $1.86\times 10^{-14}$ ($N=32$) \\
+\textbf{\texttt{M3\_param\_bates\_13d}} & $5\times 160$ ($105{,}441$) & 13D & Heston $+\,\lambda\!\in\![0,2.4], \mu_J\!\in\![-0.28,-0.01], \sigma_J\!\in\![0.04,0.26]$ & $3.2\text{k}+2\times 550$ RAR ($65\%$ ridge) & $1{,}591\,\mathrm{s}$ & $1.86\times 10^{-14}$ ($N=32$) \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 % ==============================================================================
-\section{Differentiable Calibration Pipeline and Multi-Resolution Routing}
+\section{Differentiable Calibration, Observable Routing, and Two-Stage Hybrid Polishing}
 \label{sec:pipeline}
 
-Given a daily S\&P~500 option chain, turning a neural forward surrogate into an institutional-grade empirical calibrator requires four numerical and econometric safeguards: model-free forward/discount recovery, spread-tempered liquidity weighting, $\mathrm{bps}^2$ quasi-Newton curvature conditioning, and boundary-triggered multi-resolution routing.
+Turning a pre-trained neural pricing manifold into a reliable empirical S\&P~500 calibrator requires four safeguards: model-free forward/discount recovery, spread-tempered liquidity weighting, $\mathrm{bps}^2$ secant-curvature conditioning, and an observable router with optional exact Fourier polishing.
 
-\subsection{Put--Call Parity Recovery and Spread-Tempered Objective}
-For each maturity $\tau$ with at least eight paired call--put strikes, we infer the model-free forward price $F(\tau)$ and discount factor $D(\tau)$ by ordinary least-squares (OLS) put--call parity regression, $C_{\mathrm{mid}}(K) - P_{\mathrm{mid}}(K) = D(\tau)(F(\tau) - K)$, accepting only expiries with $R^2 \ge 0.999$. Retaining liquid OTM quotes after applying Cboe's VIX two-consecutive-zero-bid wing cutoff, we convert OTM calls ($x_j \le 0$) to normalized prices $c_j^{\mathrm{mkt}} = C_{\mathrm{mid},j}/(K_j D(\tau_j))$ and OTM puts ($x_j > 0$) via exact parity $c_j^{\mathrm{mkt}} = P_{\mathrm{mid},j}/(K_j D(\tau_j)) + (e^{x_j} - 1)$, with normalized bid--ask spread $s_j = (\mathrm{Ask}_j - \mathrm{Bid}_j)/(K_j D(\tau_j))$.
+\subsection{Put--Call Parity, Spread-Tempered Weighting, and Objective Conditioning}
 
-Standard inverse-variance calibration weights $w_j \propto s_j^{-2}$ fail severely during equity market stress: far-OTM five-cent puts have tiny nominal spreads relative to $10\text{--}25$-dollar ATM straddles, assigning up to $2{,}500\times$ relative weight to noisy deep wings. We instead minimize the squared-basis-point objective $\mathcal{J}_{\mathrm{cal}}(\Theta, v_0) = (10^8/M)\sum_{j=1}^M w_j^{\mathrm{temp}}\big(c_\phi(x_j, v_0, \tau_j; \Theta) - c_j^{\mathrm{mkt}}\big)^2$ under unit-mean spread-tempered weights:
+For every maturity slice $\tau$ with at least eight liquid paired strikes (relative spread $(\mathrm{Ask} - \mathrm{Bid})/\mathrm{Mid} \le 0.25$), ordinary least-squares put--call parity regression, $C_{\mathrm{mid}}(K) - P_{\mathrm{mid}}(K) = D(\tau)(F(\tau) - K)$, extracts $D(\tau)$ and $F(\tau)$ curve-free, retaining slices with $R^2 \ge 0.999$ and monotone discount factors $D(\tau)$. Applying Cboe's VIX two-consecutive-zero-bid wing cutoff yields normalized call-equivalent OTM quotes $c_j^{\mathrm{mkt}} = C_{\mathrm{mid},j}/(K_j D(\tau_j))$ ($x_j \le 0$) and $c_j^{\mathrm{mkt}} = P_{\mathrm{mid},j}/(K_j D(\tau_j)) + (e^{x_j} - 1)$ ($x_j > 0$), with normalized bid--ask spread $s_j = (\mathrm{Ask}_j - \mathrm{Bid}_j)/(K_j D(\tau_j))$.
+
+Under smooth logit box maps $\Theta(\eta), v_0(\eta)$ and scaling factor $\gamma_{\mathrm{sc}} = 10^8$ (squared basis points), we minimize
+\begin{equation}
+  \mathcal{J}_{\mathrm{cal}}(\Theta, v_0) = \frac{\gamma_{\mathrm{sc}}}{M}\sum_{j=1}^M w_j^{\mathrm{temp}}\Big(c_\phi(x_j, v_0, \tau_j; \Theta) - c_j^{\mathrm{mkt}}\Big)^2,
+  \label{eq:j_cal}
+\end{equation}
+using unit-mean spread-tempered liquidity weights
 \begin{equation}
 \begin{split}
-  w_j^{\mathrm{temp}} &= \tfrac{1}{2}\tilde{w}_j + \tfrac{1}{2}, \qquad \tilde{w}_j = \frac{\max(s_j, s_{\mathrm{floor}})^{-2}}{\frac{1}{M}\sum_{m=1}^M \max(s_m, s_{\mathrm{floor}})^{-2}},\\
+  w_j^{\mathrm{temp}} &= \tfrac{1}{2}\tilde{w}_j + \tfrac{1}{2}, \qquad \tilde{w}_j = \frac{\max(s_j, s_{\mathrm{floor}})^{-2}}{\frac{1}{M}\sum_{m=1}^M \max(s_m, s_{\mathrm{floor}})^{-2}}, \\
   s_{\mathrm{floor}} &= \max\!\big(0.35\,\mathrm{med}(s),\, 5\times 10^{-4}\big).
 \end{split}
   \label{eq:w_temp}
 \end{equation}
-Because $\frac{1}{M}\sum_j w_j^{\mathrm{temp}} = 1$, equation~\eqref{eq:w_temp} preserves liquidity down-weighting on wide-spread quotes while capping wing leverage cleanly.
 
-\subsection{Logit Constraints, Secant-Curvature Scaling, and Boundary-Triggered Routing}
-To enforce parameter-box feasibility smoothly without projection kinks, unconstrained logits $\eta$ map onto the active surrogate's domain $\mathcal{B} \times [v_{\min}, v_{\max}]$ through logistic transforms $\operatorname{sig}(\eta)$. Day-1 calibration launches $N_{\mathrm{init}} = 8$ multi-starts ($N_{\mathrm{init}} = 10$ in WRDS routing): two model-free Brenner--Subrahmanyam ATM variance warm-starts ($\hat{v} = 2\pi(c_{\mathrm{ATM}}^{\mathrm{mkt}})^2/\tau_{\mathrm{ATM}}$ evaluated on the shortest and longest expiries) plus $N_{\mathrm{init}} - 2$ interior-buffered uniform logit starts. We execute $60\text{--}65$ batched Adam iterations across all starts simultaneously via PyTorch \texttt{autograd}, followed by $30$ Strong-Wolfe L-BFGS steps on the winning trajectory.
-
-For held-out out-of-sample (OOS) evaluation on subsequent trading days $t_k > t_1$, structural parameters $\Theta^*$ remain frozen at their Day-1 values while spot variance $v_0(t_k)$ is re-anchored via a 64-point logit scan plus $25$ 1D Strong-Wolfe L-BFGS steps. Scaling $\mathcal{J}_{\mathrm{cal}}$ into squared basis points ($\times 10^8$, gradient tolerance $10^{-12}$) resolves a subtle numerical failure mode in PyTorch L-BFGS: because raw normalized MSE is $O(10^{-7}\text{--}10^{-6})$ and sigmoid Jacobians $(v_{\max} - v_{\min})\operatorname{sig}(\eta)(1 - \operatorname{sig}(\eta))$ attenuate gradients to $10^{-8}\text{--}10^{-9}$, unscaled secant inner products $y_k^\top s_k$ drop below the $10^{-10}$ curvature guard of \texttt{torch.optim.LBFGS} and stall 1D updates. Multiplying the objective by $10^8$ lifts $y_k^\top s_k$ to $O(10^{-2})$ and restores $8\,\mathrm{ms}$ superlinear convergence.
-
-Finally, an automated boundary-triggered router (Algorithm~\ref{alg:cal}) balances tight interior precision against extreme-regime coverage:
+\begin{proposition}[Wing-Leverage Cap and Logit Secant-Curvature Conditioning]
+\label{prop:cal_cond}
+Let $\{s_j\}_{j=1}^M$ be positive normalized bid--ask spreads with median $m_s$ and maximum $s_{\max}$.
 \begin{enumerate}
-  \item Compute short-maturity ATM variance $\hat{v}_{\mathrm{ATM}} = 2\pi(c_{\mathrm{ATM}}^{\mathrm{mkt}})^2 / \tau_{\mathrm{ATM}}$, dispatching \texttt{M3\_\allowbreak param\_\allowbreak wide} when $\hat{v}_{\mathrm{ATM}} \le 0.14$ and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} otherwise.
-  \item If any calibrated Day-1 structural parameter saturates $\ge 96\%\text{--}97\%$ of its upper box bound, promote automatically to the corresponding $5\times 192$ ridge surrogate (\texttt{wide\_\allowbreak m192} or \texttt{crisis\_\allowbreak m192}) and re-solve, charging the full cumulative runtime $t_{\mathrm{base}} + t_{\mathrm{ext}}$ to our speed benchmarks.
-  \item Optionally warm-start 13D \texttt{M3\_\allowbreak param\_\allowbreak bates\_\allowbreak 13d} from the calibrated Heston state ($+1.9\,\mathrm{s}$) with adaptive jump-parsimony regularization ($2\times 10^{-5}\lambda^2$ when $v_0^* < 0.095$ and $2\times 10^{-7}\lambda^2$ otherwise, plus a $1.5\,\mathrm{bps}$ calm-regime nested-Heston guard), activating jump intensity only when crash skew genuinely demands it.
+  \item[(i)] \textbf{Bounded wing-to-core leverage}: Under standard untempered inverse-spread weighting $w_j^{\mathrm{untemp}} \propto \max(s_j, 10^{-4})^{-2}$, the ratio of maximum to median weight scales quadratically as $(m_s / s_{\min})^2$ (exceeding $2{,}500\times$ when penny-spread far-OTM puts have $s_{\min} \approx 10^{-4}$ alongside stressed ATM spreads $m_s \approx 5\times 10^{-3}$). Under~\eqref{eq:w_temp}, $\frac{1}{M}\sum_{j=1}^M w_j^{\mathrm{temp}} = 1$, every quote retains floor weight $w_j^{\mathrm{temp}} \ge \frac{1}{2}$, and whenever $s_{\mathrm{floor}} = 0.35\,m_s$ (which holds on every stressed surface with $m_s \ge 1.43\times 10^{-3}$),
+  \begin{equation}
+  \begin{split}
+    \max_j w_j^{\mathrm{temp}} &\le \frac{1}{2} + \left(\frac{m_s}{s_{\mathrm{floor}}}\right)^2 \le \frac{1}{2} + \frac{1}{0.35^2} \approx 8.66, \\
+    \frac{\max_j w_j^{\mathrm{temp}}}{\operatorname{med}_j w_j^{\mathrm{temp}}} &\le 1 + \frac{2}{0.35^2} \approx 17.33.
+  \end{split}
+    \label{eq:leverage_cap}
+  \end{equation}
+  \item[(ii)] \textbf{Quasi-Newton curvature restoration}: Under a logistic box map $v_0(\eta) = v_{\min} + \Delta v\,\operatorname{sig}(\eta)$ ($\Delta v = v_{\max} - v_{\min}$), the gradient wrt $\eta$ scales as $g(\eta) = \gamma_{\mathrm{sc}}\,\Delta v\,\operatorname{sig}(\eta)(1 - \operatorname{sig}(\eta))\,\partial_{v_0}\overline{\mathcal{E}}$, and the secant inner product scales linearly with $\gamma_{\mathrm{sc}}$: $y_k^\top s_k = \gamma_{\mathrm{sc}}\,(\nabla_\eta \overline{\mathcal{E}}_{k+1} - \nabla_\eta \overline{\mathcal{E}}_k)^\top (\eta_{k+1} - \eta_k)$. When raw MSE $\overline{\mathcal{E}}$ lies in $O(10^{-7})$ to $O(10^{-6})$ and $\operatorname{sig}(\eta)(1 - \operatorname{sig}(\eta)) \le \frac{1}{4}$, unscaled ($\gamma_{\mathrm{sc}} = 1$) secant products drop below the $10^{-10}$ curvature-rejection threshold of \texttt{torch.optim.LBFGS} and stall 1D updates. Setting $\gamma_{\mathrm{sc}} = 10^8$ (squared basis points) lifts $y_k^\top s_k$ to $O(10^{-2})$ without altering any stationary point or minimizer, restoring superlinear convergence ($8\,\mathrm{ms}$ per Day-$t_k$ 1D $v_0$ update).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Because $m_s = \operatorname{med}_j(s_j)$, at least half of all quotes satisfy $s_j \le m_s$, so with $s_{\mathrm{floor}} = 0.35\,m_s$ at least $M/2$ terms in the denominator equal or exceed $m_s^{-2}$. Averaging gives $M^{-1}\sum_{m=1}^M \max(s_m, s_{\mathrm{floor}})^{-2} \ge \frac{1}{2}m_s^{-2}$, hence $\max_j \tilde{w}_j \le 2(m_s/s_{\mathrm{floor}})^2 \le 2/0.35^2$. Substituting into $w_j^{\mathrm{temp}} = \frac{1}{2}\tilde{w}_j + \frac{1}{2}$ and noting $\operatorname{med}_j w_j^{\mathrm{temp}} \ge \frac{1}{2}$ proves~\eqref{eq:leverage_cap}. Claim~(ii) follows from chain-rule linearity of $\nabla_\eta(\gamma_{\mathrm{sc}}\overline{\mathcal{E}})$ and invariance of $\arg\min_\eta \gamma_{\mathrm{sc}}\overline{\mathcal{E}}(\eta)$ for any $\gamma_{\mathrm{sc}} > 0$.
+\end{proof}
+
+\subsection{Purely Observable Multi-Resolution Router and Two-Stage Hybrid Polish}
+
+Day-1 calibration launches $N_{\mathrm{init}} \in \{8, 10\}$ batched logit trajectories simultaneously via PyTorch \texttt{autograd}: two model-free Brenner--Subrahmanyam \cite{brenner1988simple} ATM variance warm-starts ($\hat{v} = 2\pi(c_{\mathrm{ATM}}^{\mathrm{mkt}})^2/\tau_{\mathrm{ATM}}$ on the shortest and longest expiries) plus $N_{\mathrm{init}} - 2$ stratified interior starts, optimized with $50\text{--}65$ batched Adam iterations and $25\text{--}30$ Strong-Wolfe L-BFGS steps on the leading trajectory.
+
+Crucially, our multi-resolution router (Algorithm~\ref{alg:cal}) uses \textbf{zero regime labels or calendar hardcoding}:
+\begin{enumerate}
+  \item Compute Day-1 observable ATM variance $\hat{v}_{\mathrm{ATM}}$; dispatch tight $4\times 128$ \texttt{M3\_\allowbreak param\_\allowbreak wide} if $\hat{v}_{\mathrm{ATM}} \le 0.14$ and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} otherwise.
+  \item If any Day-1 parameter hits $\ge 97\%$ of $\kappa_{\max}$ or $\xi_{\max}$ (or $\ge 96\%$ of $\theta_{\max}$), promote automatically to the matching $5\times 192$ ridge surrogate (\texttt{wide\_\allowbreak m192} or \texttt{crisis\_\allowbreak m192}) and re-solve; if \texttt{wide\_\allowbreak m192} itself saturates $\xi \ge 0.97\xi_{\max}$ or $v_0 \ge 0.92 v_{\max}$ (capturing low-spot-vol skew shocks such as February 2018 Volmageddon and August 2024 Yen-carry unwind solely from Day-1 observables), promote to \texttt{crisis\_\allowbreak m192}. Full cumulative wall-clock time is charged honestly to all benchmarks.
+  \item \textbf{Two-Stage Hybrid Polish (\texttt{Hybrid 2-Stage})}: Because any finite-capacity neural manifold retains a $4\text{--}27\,\mathrm{bps}$ surrogate-to-Fourier discrepancy, we also benchmark passing the neural global optimum directly into $5\text{--}6$ exact precomputed-phase Lewis--Albrecher Fourier L-BFGS-B iterations ($0.08\text{--}2.2\,\mathrm{s}$ extra). For 13D Bates SVJ, we report both \textbf{honest pure-surrogate calibration} (removing any untimed exact-Fourier fallback) and \textbf{Hybrid 13D Bates} ($8$ exact Bates-Fourier L-BFGS-B polish steps) with adaptive jump parsimony $\lambda_{\mathrm{reg}}\lambda^2$ ($\lambda_{\mathrm{reg}} = 2\times 10^{-5}$ when $v_0 < 0.095$, $2\times 10^{-7}$ otherwise).
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -241,233 +270,282 @@ Finally, an automated boundary-triggered router (Algorithm~\ref{alg:cal}) balanc
 \centering
 \begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}X@{}}
 \toprule
-\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Algorithm~\thealgorithm:} Label-Free Amortized Training and Multi-Resolution Differentiable SPX Calibration} \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Algorithm~\thealgorithm:} Label-Free Amortized Training, Observable Multi-Resolution Routing, and Two-Stage Hybrid Calibration} \\
 \midrule
-\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Part A: Offline Label-Free Manifold Training} (\texttt{torch.float64}, once per surrogate box $\mathcal{B}$)} \\
-1: & Verify analytical operator Gate~\texttt{G2} ($\max|\mathcal{L}_\star[b]+F_\star| \le 10^{-12}$) and Gate~\texttt{G3} ($\xi=0 \Rightarrow u\equiv 0$). \\
-2: & Run Cosine-Adam warm-up ($3.2\text{k}\text{--}4\text{k}$ steps) on stratified $z$-band, low-$(v,\tau)$, $v=0$ boundary, and parameter samples ($65\%$ along Feller-violating ridge for $5\times 192$ networks). \\
-3: & Execute $R \in \{2, 3\}$ rounds of RAR-L-BFGS: append top weighted-residual points from a $3\times$ candidate pool and run Strong-Wolfe L-BFGS on~\eqref{eq:pinn_loss} with rollback protection. \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Part A: Offline Label-Free Manifold Training} (\texttt{torch.float64}, zero price labels)} \\
+1: & Verify Gate~\texttt{G2} ($\max|\mathcal{L}_\star[b]+F_\star| \le 10^{-12}$) and deterministic Gate~\texttt{G3} ($\xi=0 \Rightarrow u\equiv 0$). \\
+2: & Run Cosine-Adam ($3.2\text{k}\text{--}4\text{k}$ steps) on stratified $z$-band, low-$(v,\tau)$, $v=0$ strip, and parameter samples ($65\%$ Feller-violating ridge for $5\times 192$ / 13D networks); execute $2\text{--}3$ rounds of RAR-L-BFGS on~\eqref{eq:pinn_loss}. \\
 \midrule
-\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Part B: Online Differentiable Market Calibration} (Day-$t_1$ OTM quotes $\{(x_j,\tau_j,c_j^{\mathrm{mkt}},s_j)\}_{j=1}^M$)} \\
-4: & Recover $F(\tau), D(\tau)$ via OLS put--call parity ($R^2 \ge 0.999$); compute spread-tempered weights $w_j^{\mathrm{temp}}$ in~\eqref{eq:w_temp}. \\
-5: & Compute $\hat{v}_{\mathrm{ATM}} = 2\pi(c_{\mathrm{ATM}}^{\mathrm{mkt}})^2/\tau_{\mathrm{ATM}}$; dispatch \texttt{M3\_param\_wide} if $\hat{v}_{\mathrm{ATM}} \le 0.14$, else \texttt{M3\_param\_crisis\_v2}. \\
-6: & Initialize $N_{\mathrm{init}}$ logit trajectories ($2$ Brenner--Subrahmanyam warm-starts $+$ $N_{\mathrm{init}}-2$ interior starts); run $60\text{--}65$ batched Adam steps then $30$ Strong-Wolfe L-BFGS steps on $\mathcal{J}_{\mathrm{cal}} = (10^8/M)\sum_j w_j^{\mathrm{temp}}(c_\phi - c_j^{\mathrm{mkt}})^2$. \\
-7: & If any parameter hits $\ge 96\%\text{--}97\%$ of its upper box bound, promote to the matching $5\times 192$ ridge surrogate and re-solve; optionally warm-start 13D \texttt{M3\_param\_bates\_13d} with adaptive $\lambda^2$ penalty. \\
-8: & For held-out Day $t_k > t_1$: freeze $\Theta^*$ and re-anchor $v_0(t_k)$ via 64-point logit scan $+$ $25$ 1D $\mathrm{bps}^2$-scaled L-BFGS steps ($8\,\mathrm{ms}$); score OOS error identically via exact Lewis--Albrecher Fourier inversion. \\
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Part B: Online Observable Routing and Optional Two-Stage Hybrid Polish} (Day-$t_1$ OTM quotes)} \\
+3: & Extract $F(\tau), D(\tau)$ via OLS put--call parity ($R^2 \ge 0.999$); compute spread-tempered weights $w_j^{\mathrm{temp}}$ in~\eqref{eq:w_temp}. \\
+4: & Dispatch \texttt{M3\_param\_wide} if $\hat{v}_{\mathrm{ATM}} \le 0.14$, else \texttt{M3\_param\_crisis\_v2}; run $N_{\mathrm{init}}$ batched Adam + $\mathrm{bps}^2$-scaled L-BFGS trajectories from Brenner--Subrahmanyam warm-starts. \\
+5: & Promote on observable box-wall saturation ($\ge 96\%\text{--}97\%$) to $5\times 192$ ridge (\texttt{wide\_m192} $\to$ \texttt{crisis\_m192} if $\xi$ or $v_0$ saturates); charge full cumulative time. \\
+6: & \emph{Optional Hybrid Polish}: Run $5\text{--}6$ exact precomputed-phase Fourier L-BFGS-B steps from the neural optimum (or warm-start 13D Bates $\to 8$ Bates-Fourier polish steps). \\
+7: & For held-out Day $t_{1+h}$: freeze $\Theta^*$ and re-anchor scalar $v_0(t_{1+h})$ via 64-point logit scan $+$ 25 1D $\mathrm{bps}^2$-scaled L-BFGS steps ($8\,\mathrm{ms}$); score both standalone surrogate and exact Fourier prices in bps, BS IV vol pts, and bid--ask capture. \\
 \bottomrule
 \end{tabularx}
 \end{figure}
 
 % ==============================================================================
-\section{Zero-Shot Parametric Accuracy and Controlled Synthetic Chains}
-\label{sec:zeroshot}
+\section{Data, Filter Attrition, and Supervised Neural Surrogate Benchmark}
+\label{sec:data_sup}
 
-Before testing on empirical market quotes, we verify zero-shot parametric accuracy across four unseen Heston regimes and benchmark differentiable parameter recovery against global Differential Evolution (DE) on synthetic noisy SPX-style chains.
-
-\subsection{Zero-Shot 8D and 10D State--Parameter Surrogate Fidelity}
-Table~\ref{tab:param} and Figure~\ref{fig:param8d} evaluate carrier-free 7D \texttt{B0\_param}, 8D \texttt{M3\_param}, and 10D \texttt{M3\_param\_plus} zero-shot across an $875$-point standardized grid ($\tau \in \{0.02, 0.05, 0.1, 0.25, 0.5, 1, 2\}$, $v \in \{0.005, 0.01, 0.04, 0.09, 0.16\}$, $25$ nodes in $z \in [-3, 3]$) over four parameter regimes without retraining: Feller-satisfied \texttt{P1} ($\kappa=2.0, \theta=0.04, \xi=0.3, \rho=-0.5$), Feller-violated \texttt{P2} ($\kappa=1.5, \theta=0.04, \xi=0.5, \rho=-0.7$), steep-skew \texttt{P3\_steep} ($\kappa=3.0, \theta=0.025, \xi=0.65, \rho=-0.80$), and calm \texttt{P4\_calm} ($\kappa=1.0, \theta=0.080, \xi=0.25, \rho=-0.35$).
-
-Adding the two low-$(v,\tau)$ hyperbolic-tangent boundary-layer inputs in~\eqref{eq:param_ansatz} lowers \texttt{P2} Gamma relative RMSE from $5.94\%$ (8D) to $4.01\%$ (10D; $1.48\times$ gain) and Vanna from $17.63\%$ to $10.85\%$, with even stronger improvements on steep-skew \texttt{P3\_steep} (Gamma $12.71\% \to 7.25\%$, Vanna $33.79\% \to 17.18\%$, Vega $11.49\% \to 4.89\%$). Across all four regimes, 10D \texttt{M3\_param\_plus} prices to $0.09\%\text{--}0.12\%$ relative RMSE in $\approx 10\,\mathrm{ms}$ on CPU, whereas carrier-free 7D \texttt{B0\_param} suffers $4.5\%\text{--}13.7\%$ price error and $74\%\text{--}81\%$ Gamma failure.
-
-\begin{table}[htbp]
-\centering
-\caption{Zero-shot evaluation of label-free parametric surrogates (875-point relative $\ell_2$ RMSE) across four unseen Heston regimes without retraining (matching Figure~\ref{fig:param8d} one-to-one).}
-\label{tab:param}
-\footnotesize
-\resizebox{\textwidth}{!}{\begin{tabular}{llccccccc}
-\toprule
-Test Regime & Surrogate & Price $c$ & \textbf{Gamma} $\Gamma$ & \textbf{Vanna} $c_{xv}$ & \textbf{Vega} $c_v$ & \textbf{Volga} $c_{vv}$ & $\Gamma_{\text{short,low}}$ & Infer (ms) \\
-\midrule
-\multirow{3}{*}{\texttt{P1} (Feller-satisfied)}
- & \texttt{B0\_param} (7D) & $0.0762$ & $0.7423$ & $0.9906$ & $0.7760$ & $1.0023$ & $0.7892$ & $13.03$ \\
- & \texttt{M3\_param} (8D) & $\mathbf{0.0008}$ & $0.0175$ & $0.0453$ & $\mathbf{0.0199}$ & $0.1422$ & $0.0183$ & $9.72$ \\
- & \textbf{\texttt{M3\_param\_plus}} (10D) & $0.0010$ & $\mathbf{0.0155}$ & $\mathbf{0.0412}$ & $0.0291$ & $\mathbf{0.1332}$ & $\mathbf{0.0160}$ & $10.06$ \\
-\midrule
-\multirow{3}{*}{\texttt{P2} (Feller-violated)}
- & \texttt{B0\_param} (7D) & $0.0846$ & $0.7808$ & $0.9929$ & $0.7947$ & $1.0023$ & $0.8226$ & $11.66$ \\
- & \texttt{M3\_param} (8D) & $0.0015$ & $0.0594$ & $0.1763$ & $0.0563$ & $0.4511$ & $0.0624$ & $10.61$ \\
- & \textbf{\texttt{M3\_param\_plus}} (10D) & $\mathbf{0.0009}$ & $\mathbf{0.0401}$ & $\mathbf{0.1085}$ & $\mathbf{0.0372}$ & $\mathbf{0.2626}$ & $\mathbf{0.0434}$ & $9.78$ \\
-\midrule
-\multirow{3}{*}{\texttt{P3\_steep}}
- & \texttt{B0\_param} (7D) & $0.1369$ & $0.8112$ & $0.9949$ & $0.8186$ & $1.0026$ & $0.8514$ & $11.07$ \\
- & \texttt{M3\_param} (8D) & $0.0021$ & $0.1271$ & $0.3379$ & $0.1149$ & $0.7410$ & $0.1327$ & $11.34$ \\
- & \textbf{\texttt{M3\_param\_plus}} (10D) & $\mathbf{0.0012}$ & $\mathbf{0.0725}$ & $\mathbf{0.1718}$ & $\mathbf{0.0489}$ & $\mathbf{0.4056}$ & $\mathbf{0.0762}$ & $10.07$ \\
-\midrule
-\multirow{3}{*}{\texttt{P4\_calm}}
- & \texttt{B0\_param} (7D) & $0.0451$ & $0.7432$ & $0.9921$ & $0.7715$ & $1.0021$ & $0.7892$ & $10.39$ \\
- & \texttt{M3\_param} (8D) & $\mathbf{0.0009}$ & $\mathbf{0.0126}$ & $0.0269$ & $\mathbf{0.0197}$ & $\mathbf{0.0842}$ & $\mathbf{0.0129}$ & $11.21$ \\
- & \textbf{\texttt{M3\_param\_plus}} (10D) & $0.0011$ & $0.0136$ & $\mathbf{0.0247}$ & $0.0236$ & $0.1167$ & $0.0139$ & $9.79$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{fig8_param8d_zeroshot.png}
-  \caption{Zero-shot 875-point relative RMSE across Gamma, Vanna, and Vega comparing \texttt{B0\_param} (7D), \texttt{M3\_param} (8D), and \texttt{M3\_param\_plus} (10D) across \texttt{P1}, \texttt{P2}, \texttt{P3\_steep}, and \texttt{P4\_calm} without retraining.}
-  \label{fig:param8d}
-\end{figure}
-
-\subsection{Controlled Noisy SPX-Style Chain Calibration}
-Table~\ref{tab:diffcal} and Figure~\ref{fig:diffcal} benchmark 10D \texttt{M3\_param\_plus} against global SciPy DE with exact Lewis--Albrecher Fourier inversion on three noisy five-expiry SPX-style chains ($2$ weeks to $1$ year, $76\text{--}82$ OTM quotes, $1.5\,\mathrm{bps}$ microstructure noise, realistic bid--ask spreads, and zero-bid truncation; $1\,\mathrm{bp} := 10^{-4}$ in normalized price $c$). Batched \texttt{autograd} solves the 5-parameter Day-1 inverse problem in $221\text{--}256\,\mathrm{ms}$---$27.7\times\text{--}69.2\times$ faster than DE with Fourier inversion---matching held-out Day-2 exact Fourier RMSE within $1.2\text{--}2.3\,\mathrm{bps}$ ($3.07\text{--}4.96\,\mathrm{bps}$ total) and agreeing with exact Fourier inversion within $2.9\text{--}3.6\,\mathrm{bps}$. Underlying parameters are recovered cleanly: $v_0(t_1)$ within $0.66\text{--}3.17\times 10^{-4}$ ($0.0349$ vs.\ $0.0350$ on \texttt{P1}, $0.0421$ vs.\ $0.0420$ on \texttt{P2}, $0.0303$ vs.\ $0.0300$ on \texttt{P3\_steep}), $\theta$ within $5\times 10^{-4}\text{--}2.1\times 10^{-3}$, and $\rho$ within $0.013\text{--}0.024$. Mean-reversion speed $\kappa$ displays the expected likelihood flatness near $v_0 \approx \theta$ on \texttt{P1} ($3.66$ for \texttt{autograd} and $2.55$ for DE vs.\ $2.00$ true) and sharpens to $2.94$ vs.\ $3.00$ once $|v_0 - \theta|$ widens on \texttt{P3\_steep}.
+\subsection{Empirical S\&P~500 Dataset and Exact Filter Attrition}
+Our empirical evaluation spans $248$ S\&P~500 (AM-settled SPX and PM-settled SPXW) trading days and $5{,}426{,}705$ raw option rows across four institutional sources (Table~\ref{tab:attrition}):
+(i) nine historical panels from Wharton WRDS OptionMetrics IvyDB US (\texttt{SECID} $= 108105$, 2000--2025, $78$ trading days, $1{,}281{,}892$ raw rows $\to 330{,}153$ clean OTM quotes, including full continuous months of March 2020 and August 2025);
+(ii) a continuous $168$-trading-day rolling archive (June 3, 2024--March 13, 2025, $4{,}119{,}715$ raw rows $\to 1{,}360{,}288$ clean OTM quotes across all slices, and $226{,}346$ quotes in the 8-expiry $|x| \le 0.60$ rolling benchmark);
+(iii) Cboe DataShop EOD (August 25, 2023, $19{,}366$ rows $\to 6{,}926$ clean OTM quotes); and
+(iv) a live delayed Cboe multi-expiry snapshot (November 19, 2026, $-1.45\%$ selloff session, spot $\approx 7{,}205.56$, $8$ expiries, $2{,}533$ clean OTM quotes inside $|x| \le 0.80$). Put--call parity holds to institutional precision across every panel (minimum accepted slice $R^2 = 0.999104$; median $R^2 \ge 0.9999994$).
 
 \begin{table}[htbp]
 \centering
-\caption{Differentiable neural calibration via 10D \texttt{M3\_param\_plus} vs.\ SciPy Differential Evolution + Fourier inversion across noisy 5-expiry SPX-style chains (faster runtime and lower Day-2 exact Fourier OOS RMSE bolded).}
-\label{tab:diffcal}
+\caption{Empirical S\&P~500 option dataset and filter attrition audit across all $248$ trading days ($2000\text{--}2026$). Filters: $\tau \in [0.02, 2.0]$, $|x| \le 1.2$, $\mathrm{Bid} > 0$, relative spread $\le 25\%$, Cboe VIX two-zero-bid cutoff, and $\ge 8$ paired strikes with OLS parity $R^2 \ge 0.999$.}
+\label{tab:attrition}
 \footnotesize
+\setlength{\tabcolsep}{3.6pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
 \toprule
-Chain Regime & Quotes ($t_1/t_2$) & DE+Fourier $t_1$ & \texttt{autograd} $t_1$ & \textbf{Speedup} & DE $t_2$ Fit & \texttt{autograd} $t_2$ Fit & Surr.\ vs.\ Fourier $t_2$ \\
+Dataset / WRDS Historical Panel & Date Span (Anchor) & Days & Raw Rows & $\tau \in [0.02, 2]$ Rows & Mean Slices/Day & Min Parity $R^2$ & Clean OTM Quotes \\
 \midrule
-\texttt{P1\_FellerOK} & $77 / 80$ & $7{,}088\,\mathrm{ms}$ & $\mathbf{256\,\mathrm{ms}}$ & $\mathbf{27.7\times}$ & $\mathbf{3.73\,\mathrm{bps}}$ & $4.96\,\mathrm{bps}$ & $3.60\,\mathrm{bps}$ \\
-\texttt{P2\_FellerBad} & $79 / 82$ & $9{,}795\,\mathrm{ms}$ & $\mathbf{230\,\mathrm{ms}}$ & $\mathbf{42.5\times}$ & $\mathbf{1.88\,\mathrm{bps}}$ & $3.07\,\mathrm{bps}$ & $2.93\,\mathrm{bps}$ \\
-\texttt{P3\_SteepSkew} & $79 / 76$ & $15{,}310\,\mathrm{ms}$ & $\mathbf{221\,\mathrm{ms}}$ & $\mathbf{69.2\times}$ & $\mathbf{2.08\,\mathrm{bps}}$ & $4.37\,\mathrm{bps}$ & $3.00\,\mathrm{bps}$ \\
+WRDS 2000 Dot-Com Bust & 2000-04-10 (5d) & $5$ & $2{,}651$ & $2{,}651$ & $8.0$ & $0.999815$ & $991$ \\
+WRDS 2008 Global Financial Crisis & 2008-10-14 (5d) & $5$ & $8{,}209$ & $6{,}643$ & $7.2$ & $0.999104$ & $802$ \\
+WRDS 2011 US AAA Downgrade & 2011-08-08 (5d) & $5$ & $10{,}430$ & $9{,}132$ & $9.0$ & $0.999968$ & $1{,}595$ \\
+WRDS 2015 August Flash Crash & 2015-08-24 (5d) & $5$ & $43{,}458$ & $38{,}334$ & $11.2$ & $0.999990$ & $4{,}186$ \\
+WRDS 2018 February Volmageddon & 2018-02-05 (5d) & $5$ & $65{,}072$ & $57{,}174$ & $24.6$ & $0.999873$ & $11{,}744$ \\
+WRDS 2020 March COVID-19 (Full Mo.) & 2020-03-02--31 (03-16) & $22$ & $432{,}450$ & $372{,}415$ & $20.7$ & $0.999835$ & $70{,}376$ \\
+WRDS 2021 July Calm Bull & 2021-07-12 (5d) & $5$ & $101{,}014$ & $86{,}172$ & $33.2$ & $0.999988$ & $30{,}096$ \\
+WRDS 2022 October CPI Bear & 2022-10-10 (5d) & $5$ & $102{,}114$ & $88{,}134$ & $39.8$ & $0.999975$ & $33{,}927$ \\
+WRDS 2025 August Latest (Full Mo.) & 2025-08-01--29 (08-25) & $21$ & $516{,}494$ & $442{,}674$ & $43.5$ & $0.999995$ & $176{,}436$ \\
+\midrule
+\textbf{Subtotal: WRDS IvyDB US (9 Eras)} & \textbf{2000--2025} & $\mathbf{78}$ & $\mathbf{1{,}281{,}892}$ & $\mathbf{1{,}103{,}329}$ & $\mathbf{27.6}$ & $\mathbf{0.999104}$ & $\mathbf{330{,}153}$ \\
+Continuous 168d Archive (All / 8-Exp) & 2024-06-03--2025-03-13 & $168$ & $4{,}119{,}715$ & $3{,}550{,}362$ & $42.9$ & $0.999294$ & $1{,}360{,}288$ / $226{,}346$ \\
+Cboe DataShop EOD & 2023-08-25 & $1$ & $19{,}366$ & $16{,}380$ & $44.0$ & $0.999998$ & $6{,}926$ \\
+Live Delayed Cboe (All / $|x|\le 0.80$) & 2026-11-19 & $1$ & $5{,}732$ & $5{,}734$ & $8.0$ & $0.9999995$ & $2{,}580$ / $2{,}533$ \\
+\midrule
+\textbf{Combined Empirical Study} & \textbf{2000--2026} & $\mathbf{248}$ & $\mathbf{5{,}426{,}705}$ & $\mathbf{4{,}675{,}805}$ & --- & $\mathbf{0.999104}$ & $\mathbf{1{,}699{,}947}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{fig15_diff_calibration.png}
-  \caption{Day-1 5-parameter calibration wall-clock time (left, log scale) and held-out Day-2 exact Fourier pricing RMSE in basis points (right) across noisy synthetic SPX-style chains.}
-  \label{fig:diffcal}
-\end{figure}
+\subsection{Head-to-Head Against Matched-Capacity Supervised MLPs}
+A natural empirical question is why practitioners should train a label-free PDE surrogate instead of a supervised CaNN/Horvath-style MLP \cite{liu2019pricing,horvath2021deep} on pre-computed Fourier prices. To test this directly on the exact 10D \texttt{M3\_param\_wide} box, we synthesize $N_{\mathrm{sup}} = 50{,}000$ exact Lewis--Albrecher Fourier price labels ($2{,}500$ random parameter vectors $\times$ $4$ maturities $\times$ $5$ strikes, requiring $5.98\,\mathrm{s}$ via vectorized quadrature) and train two matched-architecture $4\times 128$ ($51{,}073$-parameter) supervised networks (Adam $+$ Strong-Wolfe L-BFGS, $13.9\text{--}14.8\,\mathrm{s}$): \texttt{Sup-Raw-MLP} (direct price regression) and \texttt{Sup-CV-MLP} (identical expected-variance Black--Scholes carrier subtraction and $\operatorname{sech}(0.35z)$ envelope, isolating PDE supervision from price-only supervision).
 
-% ==============================================================================
-\section{Empirical S\&P~500 Validation and Amortization Economics}
-\label{sec:empirical}
-
-We test our amortized calibration suite across $248$ empirical S\&P~500 (AM-settled SPX and PM-settled SPXW) trading days totaling more than $5.44$ million option quotes from 2000 to 2026: live Cboe chains, a continuous $168$-trading-day rolling archive, and nine historical regimes from Wharton WRDS OptionMetrics IvyDB US. All reported OOS errors for both DE and \texttt{autograd} are scored identically via exact Lewis--Albrecher Fourier inversion on unweighted OTM market quotes.
-
-\subsection{Live Cboe SPX/SPXW Chains (November 2026)}
-We capture live delayed Cboe SPX and SPXW chains during active US trading on a $-1.45\%$ equity selloff session (November 19, 2026; spot index $\approx 7{,}205.56$). Applying Cboe's two-consecutive-zero-bid cutoff across $5{,}734$ raw quotes spanning eight maturities (December 2026 to January 2028) retains $2{,}533$ liquid OTM quotes within $|x| \le 0.80$. OLS put--call parity achieves $R^2 \in [0.9999995, 1.0000000]$ across all eight expiries, extracting a smooth discount curve $D(\tau) \in [0.94173, 0.99623]$ (implied SOFR $4.79\%\text{--}5.13\%$) and forward curve $F(\tau) \in [7{,}225.12, 7{,}575.02]$ across mixed AM/PM settlements (Figure~\ref{fig:livespx}, left).
-
-Fitting five maturities ($1{,}339$ quotes) and holding out three unseen expiries ($1{,}194$ quotes), global DE with Fourier inversion attains $7.60\,\mathrm{bps}$ OOS RMSE ($0.64$ IV points) in $126.7\,\mathrm{s}$ ($7.62\,\mathrm{bps}$ in $279.8\,\mathrm{s}$ on the full chain). Full-surface parameters ($\kappa^* = 4.073, \theta^* = 0.0558, \xi^* = 1.497, \rho^* = -0.746, v_0^* = 0.0655$) violate the Feller threshold nearly fivefold ($2\kappa^*\theta^* = 0.455 \ll (\xi^*)^2 = 2.241$). While the narrow-box \texttt{M3\_param\_plus} ($\xi \le 0.80$) runs $28.8\times\text{--}31.8\times$ faster ($4.41\,\mathrm{s}$ split; $8.80\,\mathrm{s}$ full chain), it saturates its $\xi = 0.80$ ceiling at $15.20\,\mathrm{bps}$ OOS ($15.64\,\mathrm{bps}$ full chain; Table~\ref{tab:livespx}). Expanding the surrogate box to \texttt{M3\_param\_wide} ($\xi \le 1.60$) achieves $4.26\%$ zero-shot Vega and $10.5\%$ zero-shot Gamma on this stressed live surface without retraining, while single-surface \texttt{M3\_sech\_80} matches exact Fourier inversion to $1.58\,\mathrm{bps}$ across all $2{,}533$ quotes ($68.8\times$ tighter than $108.38\,\mathrm{bps}$ for \texttt{B0}) and achieves $2.01\%$ $\Gamma_{\text{short,mod}}$ vs.\ $57.4\%$ for \texttt{B0}.
-
-\begin{table}[htbp]
-\centering
-\caption{Empirical quote RMSE ($1\,\mathrm{bp} = 10^{-4}$ in $c$) and 875-point relative $\ell_2$ Greek RMSE on $2{,}533$ live Cboe SPX/SPXW OTM quotes ($\kappa^* = 4.073, \theta^* = 0.0558, \xi^* = 1.497, \rho^* = -0.746, v_0^* = 0.0655$).}
-\label{tab:livespx}
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
-\toprule
-Model & PINN vs.\ Fourier & PINN vs.\ Cboe Mid & $\Gamma_{\text{short,mod}}$ & $\text{Vega}_{\text{short,mod}}$ & $\text{Vanna}_{\text{short,mod}}$ & Overall $\Gamma$ & Overall Vega \\
-\midrule
-\texttt{B0} (standard PINN) & $108.38\,\mathrm{bps}$ & $108.82\,\mathrm{bps}$ & $0.5743$ & $0.5797$ & $0.9292$ & $0.8199$ & $0.5706$ \\
-\texttt{M3\_param\_plus} (0-shot, $\xi\le 0.8$) & $5.87\,\mathrm{bps}$ & $15.64\,\mathrm{bps}$ & --- & --- & --- & $0.1453$ & $0.0663$ \\
-\textbf{\texttt{M3\_sech\_80}} (live $\xi^* = 1.50$) & $\mathbf{1.58\,\mathrm{bps}}$ & $\mathbf{7.62\,\mathrm{bps}}$ & $\mathbf{0.0201}$ & $\mathbf{0.0113}$ & $\mathbf{0.0397}$ & $\mathbf{0.0617}$ & $\mathbf{0.0207}$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.96\textwidth]{fig16_real_spx_market.png}
-  \caption{Empirical validation on live Cboe SPX/SPXW option chains (November 19, 2026, spot $= 7{,}205.56$): put--call parity forward curve across 5 in-sample and 3 held-out expiries (left), live implied-volatility smiles vs.\ \texttt{M3\_sech\_80} against $\ln(K/F) = -x$ (center), and 875-point Greek accuracy under live $\xi^* = 1.50$ (right).}
-  \label{fig:livespx}
-\end{figure}
-
-\subsection{Multi-Year Benchmarks and Continuous 168-Day Rolling Archive}
-Table~\ref{tab:histspx} evaluates \texttt{M3\_param\_wide} across five 2023--2025 SPX/SPXW regime pairs (five liquid expiries per day). Day-1 structural calibration completes in $1.49\text{--}2.19\,\mathrm{s}$---$57.4\times\text{--}118.9\times$ faster than DE with Fourier inversion ($110.6\text{--}207.7\,\mathrm{s}$)---matching next-day OOS Fourier error within $0.05\text{--}0.88\,\mathrm{bps}$ across calm, election, and selloff markets while improving on DE during the August 5, 2024 Yen-carry unwind ($33.16$ vs.\ $34.17\,\mathrm{bps}$).
-
-Scaling to the full continuous $168$-trading-day SPX/SPXW archive ($4{,}119{,}715$ quotes from June 3, 2024 through March 13, 2025; Figure~\ref{fig:rolling168}), \texttt{M3\_param\_wide} averages $1.49\,\mathrm{s}$ per daily 5-parameter fit. The entire pipeline---$168$ daily calibrations, $167$ next-day $v_0$ re-anchorings, and exact Fourier audits---finishes in $486.5\,\mathrm{s}$ total versus roughly $6.8\,\mathrm{hours}$ for DE with Fourier inversion. Median in-sample RMSE is $9.86\,\mathrm{bps}$, median next-day OOS RMSE is $10.10\,\mathrm{bps}$, median surrogate-to-Fourier discrepancy is $3.98\,\mathrm{bps}$, and $168/168$ trading days violate the Feller condition.
-
-\begin{table}[htbp]
-\centering
-\caption{Multi-year empirical SPX/SPXW Day-1 $\to$ Day-2 ($t_1 \to t_2$) OOS calibration on 5-expiry daily chains comparing global DE + Fourier against wide-box 10D \texttt{M3\_param\_wide} \texttt{autograd} (2023--2025; parenthetical ``diff'' denotes Day-2 surrogate-to-Fourier RMSE; faster runtime and lower OOS error bolded).}
-\label{tab:histspx}
-\footnotesize
-\setlength{\tabcolsep}{3.8pt}
-\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
-\toprule
-Historical Regime ($t_1 \to t_2$) & Quotes ($t_1/t_2$) & $v_0^*(t_1) \to v_0^*(t_2)$ & DE $t_1$ & \texttt{M3\_param\_wide} $t_1$ & \textbf{Speedup} & DE $t_2$ OOS & \texttt{M3\_param\_wide} $t_2$ OOS \\
-\midrule
-Cboe DataShop (2023-08-25) & $1{,}020 / \text{---}$ & $0.0178$ & $157.5\,\mathrm{s}$ & $\mathbf{1.49\,\mathrm{s}}$ & $\mathbf{105.5\times}$ & $\mathbf{10.10\,\mathrm{bps}}$ ($t_1$) & $10.98\,\mathrm{bps}$ ($t_1$) \\
-Calm Bull (2024-06-12$\to$13) & $1{,}177 / 1{,}243$ & $0.0106 \to 0.0093$ & $207.7\,\mathrm{s}$ & $\mathbf{1.75\,\mathrm{s}}$ & $\mathbf{118.9\times}$ & $\mathbf{6.48\,\mathrm{bps}}$ & $6.67\,\mathrm{bps}$ ($3.05\,\mathrm{bps}$ diff) \\
-Yen-Carry Spike (2024-08-05$\to$06) & $1{,}316 / 1{,}526$ & $0.0784 \to 0.0634$ & $110.6\,\mathrm{s}$ & $\mathbf{1.93\,\mathrm{s}}$ & $\mathbf{57.4\times}$ & $34.17\,\mathrm{bps}$ & $\mathbf{33.16\,\mathrm{bps}}$ ($7.78\,\mathrm{bps}$ diff) \\
-US Election (2024-11-05$\to$06) & $1{,}600 / 1{,}185$ & $0.0256 \to 0.0196$ & $145.7\,\mathrm{s}$ & $\mathbf{2.19\,\mathrm{s}}$ & $\mathbf{66.7\times}$ & $\mathbf{7.14\,\mathrm{bps}}$ & $7.19\,\mathrm{bps}$ ($4.72\,\mathrm{bps}$ diff) \\
-Q1 Selloff (2025-03-10$\to$11) & $1{,}438 / 1{,}639$ & $0.0791 \to 0.0736$ & $124.0\,\mathrm{s}$ & $\mathbf{1.97\,\mathrm{s}}$ & $\mathbf{62.9\times}$ & $\mathbf{10.76\,\mathrm{bps}}$ & $11.56\,\mathrm{bps}$ ($4.27\,\mathrm{bps}$ diff) \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.96\textwidth]{fig17_spx_168day_rolling_calibration.png}
-  \caption{Continuous $168$-trading-day differentiable calibration ($4.12\text{M}$ quotes, June 2024--March 2025) via \texttt{M3\_param\_wide}: spot volatility $\smash{\sqrt{v_0^*(t)}}$ (left), volatility-of-volatility $\xi^*(t)$ and universal Feller violation $2\kappa^*\theta^* - (\xi^*)^2 < 0$ on $168/168$ days (center), and rolling in-sample ($9.86\,\mathrm{bps}$ median) vs.\ next-day OOS ($10.10\,\mathrm{bps}$ median) pricing RMSE (right).}
-  \label{fig:rolling168}
-\end{figure}
-
-\subsection{Quarter-Century Wharton WRDS OptionMetrics Study (2000--2025)}
-\label{sec:wrds}
-
-To evaluate multi-resolution routing across extreme crises and structural market evolution, we extract nine S\&P~500 (\texttt{SECID} $= 108105$) option panels from Wharton WRDS OptionMetrics IvyDB US \cite{wrds2026} covering 2000--2025 ($78$ trading days, $1{,}281{,}892$ raw option rows). Filtering on $\tau \in [0.02, 2.0]$, $|x| \le 1.2$, $\mathrm{Bid} > 0$, relative spread $\le 25\%$, Cboe's two-zero-bid cutoff, and $\ge 8$ paired strikes with parity $R^2 \ge 0.999$ yields $330{,}153$ clean OTM quotes across five crises (April 2000 Dot-Com bust in a $6\%$ rate regime, October 2008 GFC, August 2011 US sovereign downgrade, August 2015 flash crash, February 2018 ``Volmageddon''), the complete $22$-day month of March 2020 ($432{,}450$ rows spanning $\mathrm{VIX} = 82.69$ and Federal Reserve intervention), July 2021 calm bull market, October 2022 CPI bear market, and the complete $21$-day month of August 2025 ($516{,}494$ rows).
-
-Table~\ref{tab:wrds} and Figures~\ref{fig:wrds}--\ref{fig:wrdsmonths} evaluate anchor-day calibrations across $113{,}063$ held-out week-ahead OOS quotes (Day-1 structural parameters evaluated on Days~2--5 after $8\,\mathrm{ms}$ 1D $v_0$ re-anchoring), using paired Diebold--Mariano \cite{diebold1995comparing} $t$-statistics ($t_{\mathrm{DM}} < 0$ favors 10D Heston \texttt{autograd} over DE with Fourier inversion). Three empirical findings stand out:
-
+Table~\ref{tab:supervised} and Figure~\ref{fig:crisis_sup}(c) reveal why PDE supervision dominates sparse price tables in $7\text{--}10\mathrm{D}$ space:
 \begin{enumerate}
-  \item \textbf{Speed and Out-of-Sample Regularization Advantage}: Multi-resolution 10D Heston \texttt{autograd} completes Day-1 calibration in $0.50\text{--}2.81\,\mathrm{s}$ ($9.3\times\text{--}130.1\times$ faster than DE at up to $343.4\,\mathrm{s}$). Out-of-sample, it beats global DE in $7$ of $9$ historical eras, with six reductions statistically significant at $p < 0.001$ ($t_{\mathrm{DM}} \in [-53.77, -3.51]$ across 2008 GFC, 2011 Downgrade, 2015 Flash Crash, 2018 Volmageddon, 2020 COVID-19, and August 2025) and statistical parity in 2022 ($t_{\mathrm{DM}} = -1.55$). Smooth neural manifold geometry paired with spread-tempered weights~\eqref{eq:w_temp} prevents untempered $s_j^{-2}$ global search from overfitting noisy far-wing options during market turmoil. Conversely, the two calm exceptions (sparse pre-SPXW April 2000 at $18.53$ vs.\ $17.15\,\mathrm{bps}$, and low-volatility July 2021 at $12.31$ vs.\ $10.31\,\mathrm{bps}$ with $\sqrt{v_0^*} = 12.3\%$) arise when wing noise sits below the $4\text{--}7\,\mathrm{bps}$ wide-box surrogate approximation floor.
-  \item \textbf{Boundary-Triggered Promotion and 13D Bates Crash Relief}: Promoting the August 2024 Yen-carry spike from $\xi \le 1.60$ \texttt{M3\_param\_wide} ($33.16\,\mathrm{bps}$ in Table~\ref{tab:histspx}) to $5\times 192$ \texttt{M3\_param\_wide\_m192} ($\xi^* = 2.15$) cuts OOS error in half relative to DE ($17.33$ vs.\ $34.17\,\mathrm{bps}$; $17.31\,\mathrm{bps}$ with 13D Bates). On March 16, 2020 COVID-19 Black Monday, warm-started 13D Bates (\texttt{M3\_param\_bates\_13d}, $+1.9\,\mathrm{s}$) further reduces week-ahead OOS RMSE from $49.57$ to $43.72\,\mathrm{bps}$ ($9.74\,\mathrm{bps}$ below DE at $53.46\,\mathrm{bps}$), while its adaptive $\lambda^2$ penalty reverts cleanly to $\lambda^* = 0$ across all eight diffusive eras.
-  \item \textbf{Universal Feller Violation and Crisis PINN Regularity}: Across the full continuous months of March 2020 ($70{,}376$ OTM quotes, Figure~\ref{fig:wrdsmonths} top) and August 2025 ($176{,}436$ OTM quotes, Figure~\ref{fig:wrdsmonths} bottom), daily rolling calibration ($1.80\text{--}1.87\,\mathrm{s}$/day) yields $22.98 / 28.32\,\mathrm{bps}$ and $8.66 / 8.66\,\mathrm{bps}$ median IS/OOS RMSE. Every single WRDS trading day ($78/78$) violates the Feller condition---as do all $248/248$ empirical SPX trading days across our combined 2000--2026 sample ($168$ rolling archive, $78$ WRDS, $1$ August 2023 DataShop, and $1$ November 2026 live Cboe). Diagnostic single-surface fits on four crashes (Figure~\ref{fig:wrds}, center and right) confirm that carrier-free \texttt{B0} collapses under extreme ellipticity ($74.6\%\text{--}88.3\%$ Gamma error), whereas \texttt{M3\_sech\_80} cuts quote discrepancy $3.0\times\text{--}25.4\times$ and reduces Gamma RMSE to $5.68\%\text{--}13.71\%$ across 2000, 2011, and 2018 ($38.5\%$ vs.\ $79.9\%$ at the extreme $\sqrt{v_0^*} = 92.6\%, \rho^* \approx -0.98, \xi^* \approx 2.8$ March 16, 2020 peak).
+  \item \textbf{Zero-Shot Surface and Sensitivity Fidelity}: Across $875$-point unseen test grids (\texttt{P1} Feller-satisfied, \texttt{P2} Feller-violated, and live stressed \texttt{SPX\_HighVol} at $\xi = 1.50$), \texttt{Sup-Raw-MLP} suffers $8.59\%\text{--}11.60\%$ price error and $132\%\text{--}295\%$ Gamma/Vega failure. Adding our Black--Scholes carrier (\texttt{Sup-CV-MLP}) improves price error to $0.89\%\text{--}1.93\%$, yet still leaves $15.1\%\text{--}26.7\%$ Gamma and $28.2\%\text{--}72.1\%$ Vega errors because $2{,}500$ scattered draws correspond to only $\approx 3$ samples per parameter axis and carry zero derivative supervision. Label-free \texttt{CV-RBA-PINN} (zero price labels) cuts price error a further $4.5\times\text{--}10.2\times$ ($0.19\%\text{--}0.22\%$), Gamma error $2.3\times\text{--}4.8\times$ ($3.69\%\text{--}10.51\%$), and Vega error $5.0\times\text{--}16.9\times$ ($3.94\%\text{--}5.61\%$).
+  \item \textbf{Empirical WRDS Calibration Transfer}: Plugged into the identical differentiable calibration loop across the 2021, 2022, and 2025 WRDS eras, \texttt{Sup-Raw-MLP} collapses ($84.8\text{--}135.5\,\mathrm{bps}$ OOS), while \texttt{Sup-CV-MLP} exhibits $2.1\times\text{--}4.5\times$ larger surrogate-to-Fourier mismatch ($12.46\text{--}24.15\,\mathrm{bps}$ vs.\ $4.13\text{--}6.81\,\mathrm{bps}$ for label-free \texttt{CV-RBA-PINN}) and spikes to $28.40\,\mathrm{bps}$ OOS on the 2022 bear surface (vs.\ $14.18\,\mathrm{bps}$ for \texttt{CV-RBA-PINN}).
+  \item \textbf{Label-Generation Scaling}: While generating $10^6$ affine Heston labels takes $\approx 120\,\mathrm{s}$ (and $10^6$ Bates labels $\approx 168\,\mathrm{s}$), extending supervised surrogates to non-affine 2D Heston-SLV without characteristic functions requires $\approx 91.4\,\mathrm{CPU\text{-}hours}$ for just $10{,}000$ ADI surfaces ($32.9\,\mathrm{s}$/surface), whereas label-free PDE residual training needs zero offline solves.
 \end{enumerate}
 
 \begin{table}[htbp]
 \centering
-\caption{Quarter-century Wharton WRDS OptionMetrics IvyDB US (\texttt{SECID} $= 108105$) anchor calibration and held-out multi-day OOS (Day~1 $\to$ Days~2--5) evaluation across $9$ historical eras and $113{,}063$ held-out SPX/SPXW quotes (2000--2025; $\smash{\sqrt{v_0^*(t_1)}}$ from DE; Surr.--Four.: 10D Heston OOS surrogate-to-Fourier RMSE; $t_{\mathrm{DM}} < 0$ favors 10D Heston \texttt{autograd} over DE + Fourier; $^{***}p < 0.001$, $^{*}p < 0.05$).}
-\label{tab:wrds}
+\caption{Matched-capacity ($4\times 128$, $51{,}073$ params) supervised MLPs trained on $50{,}000$ exact Fourier labels vs.\ label-free \texttt{CV-RBA-PINN} (\texttt{M3\_param\_wide}, $0$ labels): zero-shot $875$-point relative $\ell_2$ price/Greek RMSE and empirical WRDS held-out week-ahead OOS calibration (exact Fourier RMSE / surrogate-to-Fourier discrepancy in bps).}
+\label{tab:supervised}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccccc}
+\toprule
+& & \multicolumn{3}{c}{Zero-Shot \texttt{P2} (Feller-Viol.)} & \multicolumn{3}{c}{Zero-Shot \texttt{SPX\_HighVol} ($\xi=1.5$)} & \multicolumn{3}{c}{WRDS Week OOS (Four.\ / Diff bps)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Surrogate ($51{,}073$ params) & Labels (Gen + Train) & Price $c$ & Gamma $\Gamma$ & Vega $c_v$ & Price $c$ & Gamma $\Gamma$ & Vega $c_v$ & 2021 Bull & 2022 Bear & 2025 Aug \\
+\midrule
+\texttt{Sup-Raw-MLP} (CaNN-style) & $50\text{k}$ ($6.0 + 13.9\,\mathrm{s}$) & $0.0859$ & $1.6816$ & $2.2138$ & $0.1160$ & $1.3220$ & $2.9508$ & $135.5 / 212.1$ & $84.8 / 155.2$ & $103.0 / 212.9$ \\
+\texttt{Sup-CV-MLP} (BS carrier) & $50\text{k}$ ($6.0 + 14.8\,\mathrm{s}$) & $0.0156$ & $0.1514$ & $0.2816$ & $0.0089$ & $0.2665$ & $0.7214$ & $\mathbf{11.39} / 13.99$ & $28.40 / 24.15$ & $10.87 / 12.46$ \\
+\textbf{\texttt{CV-RBA-PINN}} (label-free) & $\mathbf{0}$ ($0 + 1{,}746\,\mathrm{s}$) & $\mathbf{0.0022}$ & $\mathbf{0.0657}$ & $\mathbf{0.0561}$ & $\mathbf{0.0020}$ & $\mathbf{0.1051}$ & $\mathbf{0.0426}$ & $12.31 / \mathbf{6.81}$ & $\mathbf{14.18} / \mathbf{5.34}$ & $\mathbf{8.29} / \mathbf{4.13}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Empirical Validation Across Twenty-Five Years of S\&P~500 Regimes}
+\label{sec:empirical}
+
+All out-of-sample evaluations freeze Day-1 structural parameters $\Theta^*$ and re-anchor only scalar spot variance $v_0(t_{1+h})$ on held-out days. To avoid strawman comparisons, every classical benchmark uses a fast precomputed-phase Lewis--Albrecher Fourier pricer verified to $1.62\times 10^{-11}$ maximum absolute error against standard adaptive quadrature.
+
+\subsection{Clean Two-by-Two Factorial Decomposition Across Nine WRDS Eras and Yen-Carry Unwind}
+\label{sec:factorial}
+
+Evaluating all nine WRDS OptionMetrics historical regimes ($113{,}063$ held-out week-ahead OOS quotes across $36$ OOS trading days) plus the August 5--6, 2024 Yen-carry spike ($8{,}981$ OOS quotes) on \textbf{identical quote sets and identical parameter boxes} cleanly separates loss weighting from surrogate optimization (Table~\ref{tab:factorial} and Figure~\ref{fig:factorial}(a)). Four robust findings emerge:
+
+\begin{enumerate}
+  \item \textbf{Purely Observable Routing Eliminates Hardcoding}: Without any era-name overrides, Algorithm~\ref{alg:cal} dispatches \texttt{M3\_\allowbreak param\_\allowbreak wide} on 2000, 2021, 2022, and 2025, \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} on 2008 GFC ($\hat{v}_{\mathrm{ATM}} = 0.221$), 2011 Downgrade ($0.162$), and 2020 COVID ($0.836$), and automatically promotes 2015 Flash Crash, 2018 Volmageddon, and 2024 Yen-Carry to \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak m192} upon Day-1 box-wall saturation.
+  \item \textbf{Clean $2\times 2$ Econometric Attribution}: Across the pooled $36$-day WRDS OOS panel (Table~\ref{tab:pooled_tests}), replacing untempered $s_j^{-2}$ with spread-tempered $w_j^{\mathrm{temp}}$ generates statistically significant OOS gains inside \emph{both} classical Fourier optimization ($t_{\mathrm{HAC}} = -2.337$, $p_{\mathrm{WCB}} = 0.0010$, Giacomini--White Wald $= 17.63$, $p_{\mathrm{GW}} = 0.00015$, with $\beta_{\mathrm{state}} = -4.58\times 10^{-6} < 0$ confirming that gains concentrate during volatility stress) and neural autograd ($t_{\mathrm{HAC}} = -2.302$, $p_{\mathrm{WCB}} = 0.0375$). For instance, on March 16, 2020 COVID-19 Black Monday, spread tempering alone cuts Fast-Fourier-LBFGS OOS RMSE from $57.57$ to $41.52\,\mathrm{bps}$, and on the apples-to-apples Yen-carry unwind from $32.74$ to $19.03\,\mathrm{bps}$.
+  \item \textbf{Statistical Accuracy Parity at Multi-Fold Speedup}: Conditional on identical tempered weights and boxes, label-free \texttt{Neural-10D} achieves statistical parity with exact \texttt{Fast-\allowbreak Fourier-\allowbreak LBFGS} ($t_{\mathrm{HAC}} = +0.506$, $p_{\mathrm{HAC}} = 0.616$, $p_{\mathrm{WCB}} = 0.535$) while completing dense 2020--2025 calibrations in $2.52\text{--}2.68\,\mathrm{s}$ versus $12.20\text{--}30.33\,\mathrm{s}$ for \texttt{Fast-\allowbreak Fourier-\allowbreak LBFGS} ($4.7\times\text{--}11.3\times$ faster) and $65.1\text{--}343.4\,\mathrm{s}$ for legacy DE ($25\times\text{--}128\times$ faster). Adding six exact Fourier polish steps (\texttt{Hybrid 2-Stage}) achieves exact Fourier parity ($t_{\mathrm{HAC}} = -0.658$, $p_{\mathrm{HAC}} = 0.515$; e.g., $41.49$ vs.\ $41.52\,\mathrm{bps}$ in $2.67\,\mathrm{s}$ on COVID-19, $8.00$ vs.\ $7.55\,\mathrm{bps}$ in $4.87\,\mathrm{s}$ on August 2025) while eliminating surrogate-to-Fourier mismatch.
+  \item \textbf{Standalone Surrogate IV Regularization and Honest 13D Bates Diagnosis}: Evaluating standalone neural surrogate prices directly (zero Fourier calls at inference) yields lower implied-volatility RMSE than exact Fourier Heston across calm and stressed surfaces alike (e.g., $1.46$ vs.\ $1.80$ vol pts on August 2025; $4.68$ vs.\ $6.23$ vol pts on COVID-19; $1.66$ vs.\ $1.80$ vol pts on 2021). Conversely, removing the untimed exact-Fourier fallback from 13D Bates reveals an important trade-off: pure 13D surrogate optimization leaks approximation error into calm chains ($17.44\text{--}53.67\,\mathrm{bps}$ Fourier-evaluated OOS on 2021--2025), whereas \texttt{Bates-13D Hybrid} ($8$ Bates-Fourier polish steps, $1.39\text{--}11.58\,\mathrm{s}$ vs.\ $3.82\text{--}126.76\,\mathrm{s}$ for classical Bates L-BFGS) restores calm accuracy ($10.19\text{--}11.91\,\mathrm{bps}$) and beats classical Bates on 2008 GFC ($30.96$ vs.\ $31.74$), 2011 Downgrade ($25.10$ vs.\ $27.44$), and 2018 Volmageddon ($24.38$ vs.\ $27.47\,\mathrm{bps}$).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Clean $2\times 2$ factorial, two-stage hybrid, and 13D Bates SVJ benchmark across all $9$ WRDS OptionMetrics eras ($113{,}063$ OOS quotes) plus apples-to-apples Yen-Carry ($2024\text{-}08\text{-}05 \to 06$, $8{,}981$ OOS quotes) on identical quote sets and identical parameter boxes. Entries report exact Fourier-evaluated OOS RMSE in bps (with standalone surrogate bps / BS IV vol pts in \texttt{NN-Surr} column, and wall-clock seconds in parentheses; best Heston bps per row bolded).}
+\label{tab:factorial}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
 \resizebox{\textwidth}{!}{\begin{tabular}{llcccccccccc}
 \toprule
-WRDS Era (Anchor Date) & Surrogate Dispatched & OOS Quotes & $\sqrt{v_0^*(t_1)}$ & DE $t_1$ & \texttt{autograd} $t_1$ & \textbf{Speedup} & DE Week OOS & \textbf{10D Heston OOS} & \textbf{13D Bates OOS} & Surr.--Four.\ & DM $t$-stat \\
+Era (Anchor) & Routed Box & OOS Q & \texttt{FL-Untemp} & \texttt{FL-Temp} & \texttt{NN-Untemp} & \texttt{NN-Temp} & \texttt{NN-Surr} (bps/vp) & \textbf{\texttt{Hybrid 2-Stg}} & \texttt{Bates-Hyb} & \texttt{Bates-Cls} \\
 \midrule
-2000 Dot-Com (2000-04-10) & \texttt{M3\_param\_wide} & $790$ & $23.2\%$ & $13.5\,\mathrm{s}$ & $\mathbf{1.45\,\mathrm{s}}$ & $\mathbf{9.3\times}$ & $\mathbf{17.15\,\mathrm{bps}}$ & $18.53\,\mathrm{bps}$ & $18.53\,\mathrm{bps}$ & $12.85\,\mathrm{bps}$ & $+2.08^*$ \\
-2008 GFC (2008-10-14) & \texttt{M3\_param\_crisis\_v2} & $598$ & $56.2\%$ & $9.0\,\mathrm{s}$ & $\mathbf{0.50\,\mathrm{s}}$ & $\mathbf{18.2\times}$ & $38.63\,\mathrm{bps}$ & $\mathbf{31.57\,\mathrm{bps}}$ & $\mathbf{31.57\,\mathrm{bps}}$ & $6.30\,\mathrm{bps}$ & $\mathbf{-9.22^{***}}$ \\
-2011 Downgrade (2011-08-08) & \texttt{M3\_param\_crisis\_v2} & $1{,}165$ & $52.9\%$ & $26.8\,\mathrm{s}$ & $\mathbf{0.90\,\mathrm{s}}$ & $\mathbf{29.9\times}$ & $27.72\,\mathrm{bps}$ & $\mathbf{22.20\,\mathrm{bps}}$ & $\mathbf{22.20\,\mathrm{bps}}$ & $14.52\,\mathrm{bps}$ & $\mathbf{-6.06^{***}}$ \\
-2015 Flash Crash (2015-08-24) & \texttt{M3\_param\_wide\_m192} & $3{,}682$ & $41.6\%$ & $37.3\,\mathrm{s}$ & $\mathbf{2.81\,\mathrm{s}}$ & $\mathbf{13.2\times}$ & $28.06\,\mathrm{bps}$ & $\mathbf{20.24\,\mathrm{bps}}$ & $\mathbf{20.24\,\mathrm{bps}}$ & $8.81\,\mathrm{bps}$ & $\mathbf{-17.92^{***}}$ \\
-2018 Volmageddon (2018-02-05) & \texttt{M3\_param\_crisis\_m192} & $11{,}254$ & $40.3\%$ & $42.7\,\mathrm{s}$ & $\mathbf{2.75\,\mathrm{s}}$ & $\mathbf{15.5\times}$ & $26.17\,\mathrm{bps}$ & $\mathbf{19.71\,\mathrm{bps}}$ & $\mathbf{19.71\,\mathrm{bps}}$ & $18.09\,\mathrm{bps}$ & $\mathbf{-53.77^{***}}$ \\
-2020 COVID (2020-03-16) & \texttt{M3\_param\_crisis\_v2} & $9{,}854$ & $92.6\%$ & $65.1\,\mathrm{s}$ & $\mathbf{2.62\,\mathrm{s}}$ & $\mathbf{24.9\times}$ & $53.46\,\mathrm{bps}$ & $49.57\,\mathrm{bps}$ & $\mathbf{43.72\,\mathrm{bps}}$ & $27.41\,\mathrm{bps}$ & $\mathbf{-3.51^{***}}$ \\
-2021 Calm Bull (2021-07-12) & \texttt{M3\_param\_wide} & $24{,}509$ & $12.3\%$ & $305.0\,\mathrm{s}$ & $\mathbf{2.62\,\mathrm{s}}$ & $\mathbf{116.3\times}$ & $\mathbf{10.31\,\mathrm{bps}}$ & $12.31\,\mathrm{bps}$ & $12.31\,\mathrm{bps}$ & $6.81\,\mathrm{bps}$ & $+12.19^{***}$ \\
-2022 Bear CPI (2022-10-10) & \texttt{M3\_param\_wide} & $27{,}735$ & $30.3\%$ & $102.7\,\mathrm{s}$ & $\mathbf{2.55\,\mathrm{s}}$ & $\mathbf{40.3\times}$ & $14.31\,\mathrm{bps}$ & $\mathbf{14.18\,\mathrm{bps}}$ & $\mathbf{14.18\,\mathrm{bps}}$ & $5.34\,\mathrm{bps}$ & $-1.55$ \\
-2025 Aug Full (2025-08-25) & \texttt{M3\_param\_wide} & $33{,}476$ & $12.1\%$ & $343.4\,\mathrm{s}$ & $\mathbf{2.64\,\mathrm{s}}$ & $\mathbf{130.1\times}$ & $9.04\,\mathrm{bps}$ & $\mathbf{8.29\,\mathrm{bps}}$ & $\mathbf{8.29\,\mathrm{bps}}$ & $4.13\,\mathrm{bps}$ & $\mathbf{-10.85^{***}}$ \\
+2000 Dot-Com (04-10) & \texttt{wide} & $790$ & $17.76$ ($1.2\text{s}$) & $\mathbf{14.07}$ ($1.2\text{s}$) & $19.91$ ($0.5\text{s}$) & $18.53$ ($0.5\text{s}$) & $13.62 / 2.15$ & $14.13$ ($0.6\text{s}$) & $14.65$ ($1.4\text{s}$) & $13.98$ ($12.2\text{s}$) \\
+2008 GFC (10-14) & \texttt{crisis\_v2} & $598$ & $38.23$ ($1.1\text{s}$) & $31.78$ ($1.1\text{s}$) & $41.11$ ($0.4\text{s}$) & $\mathbf{31.57}$ ($0.4\text{s}$) & $32.99 / 2.07$ & $33.90$ ($0.5\text{s}$) & $30.96$ ($1.8\text{s}$) & $31.74$ ($3.8\text{s}$) \\
+2011 Downgrade (08-08) & \texttt{crisis\_v2} & $1{,}165$ & $26.18$ ($3.2\text{s}$) & $25.75$ ($3.2\text{s}$) & $29.51$ ($0.9\text{s}$) & $22.20$ ($0.9\text{s}$) & $23.24 / 3.05$ & $\mathbf{22.07}$ ($0.9\text{s}$) & $25.10$ ($8.1\text{s}$) & $27.44$ ($22.3\text{s}$) \\
+2015 Flash (08-24) & \texttt{crisis\_m192} & $3{,}682$ & $26.13$ ($3.6\text{s}$) & $21.94$ ($3.6\text{s}$) & $20.10$ ($1.8\text{s}$) & $\mathbf{16.30}$ ($4.6\text{s}$) & $26.51 / 2.87$ & $22.25$ ($8.3\text{s}$) & $22.11$ ($8.4\text{s}$) & $21.90$ ($15.5\text{s}$) \\
+2018 Volmag.\ (02-05) & \texttt{crisis\_m192} & $11{,}254$ & $26.11$ ($4.6\text{s}$) & $23.50$ ($4.4\text{s}$) & $21.44$ ($1.7\text{s}$) & $\mathbf{19.71}$ ($4.5\text{s}$) & $32.50 / 3.11$ & $22.86$ ($7.9\text{s}$) & $24.38$ ($8.1\text{s}$) & $27.47$ ($21.9\text{s}$) \\
+2020 COVID (03-16) & \texttt{crisis\_v2} & $9{,}854$ & $57.57$ ($15.7\text{s}$) & $41.52$ ($12.4\text{s}$) & $50.19$ ($2.5\text{s}$) & $49.57$ ($2.5\text{s}$) & $36.12 / 4.68$ & $\mathbf{41.49}$ ($2.7\text{s}$) & $47.93$ ($11.6\text{s}$) & $40.28$ ($36.5\text{s}$) \\
+2021 Calm Bull (07-12) & \texttt{wide} & $24{,}509$ & $10.30$ ($26.2\text{s}$) & $\mathbf{9.18}$ ($23.3\text{s}$) & $9.63$ ($2.6\text{s}$) & $12.31$ ($2.7\text{s}$) & $11.03 / 1.66$ & $10.25$ ($4.0\text{s}$) & $11.86$ ($7.5\text{s}$) & $9.23$ ($123.7\text{s}$) \\
+2022 Bear CPI (10-10) & \texttt{wide} & $27{,}735$ & $14.09$ ($12.8\text{s}$) & $\mathbf{11.60}$ ($12.2\text{s}$) & $15.11$ ($2.6\text{s}$) & $14.18$ ($2.6\text{s}$) & $11.84 / 1.76$ & $12.07$ ($3.0\text{s}$) & $11.91$ ($5.9\text{s}$) & $11.60$ ($82.1\text{s}$) \\
+2025 Aug Full (08-25) & \texttt{wide} & $33{,}476$ & $9.18$ ($39.4\text{s}$) & $\mathbf{7.55}$ ($30.3\text{s}$) & $9.14$ ($2.7\text{s}$) & $8.29$ ($2.7\text{s}$) & $8.29 / 1.46$ & $8.00$ ($4.9\text{s}$) & $10.19$ ($8.5\text{s}$) & $7.52$ ($126.8\text{s}$) \\
+\midrule
+2024 Yen-Carry (08-05) & \texttt{crisis\_m192} & $8{,}981$ & $32.74$ ($20.3\text{s}$) & $\mathbf{19.03}$ ($13.6\text{s}$) & $35.35$ ($5.9\text{s}$) & $21.42$ ($14.2\text{s}$) & $23.12 / 2.00$ & $19.54$ ($14.7\text{s}$) & $18.18$ ($25.1\text{s}$) & $14.84$ ($83.2\text{s}$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Pooled WRDS $36$-day panel econometric attribution tests (daily MSE loss differentials $d_t = \mathrm{MSE}_{A,t} - \mathrm{MSE}_{B,t}$; negative $t_{\mathrm{HAC}}$ favors Method~A): Newey--West HAC Diebold--Mariano ($L = 3$), Rademacher Wild Cluster Bootstrap ($B = 2{,}000$), and Giacomini--White CPA Wald test conditioning on Day-1 observable volatility $h_t = [1, \hat{v}_{\mathrm{ATM},t}]^\top$.}
+\label{tab:pooled_tests}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
+\toprule
+Comparison (Method A vs.\ Method B) & Econometric Mechanism Tested & NW HAC $t$ ($p$) & WCB $p$ & GW CPA Wald ($p$) & State Slope $\beta_{\mathrm{state}}$ \\
+\midrule
+\texttt{NN-Temp} vs.\ \texttt{DE-Untemp} & Full pipeline vs.\ legacy untempered DE & $\mathbf{-3.007}$ ($0.0049$) & $\mathbf{0.0005}$ & $\mathbf{10.93}$ ($0.0042$) & $-2.64\times 10^{-6}$ \\
+\texttt{FL-Temp} vs.\ \texttt{FL-Untemp} & Pure weighting effect (Fourier) & $\mathbf{-2.337}$ ($0.0255$) & $\mathbf{0.0010}$ & $\mathbf{17.63}$ ($0.00015$) & $-4.58\times 10^{-6}$ \\
+\texttt{NN-Temp} vs.\ \texttt{NN-Untemp} & Pure weighting effect (Neural) & $\mathbf{-2.302}$ ($0.0276$) & $\mathbf{0.0375}$ & $5.33$ ($0.0695$) & $-5.93\times 10^{-7}$ \\
+\texttt{NN-Temp} vs.\ \texttt{FL-Temp} & Pure surrogate effect (identical weights) & $+0.506$ ($0.6160$) & $0.5352$ & $2.28$ ($0.3191$) & $+1.69\times 10^{-6}$ \\
+\texttt{Hybrid 2-Stg} vs.\ \texttt{FL-Temp} & Hybrid polish vs.\ exact Fourier & $-0.658$ ($0.5149$) & $0.5452$ & $0.87$ ($0.6473$) & $-1.55\times 10^{-7}$ \\
+\texttt{Bates-Hyb} vs.\ \texttt{Bates-Cls} & Hybrid Bates vs.\ classical Bates & $+0.927$ ($0.3603$) & $0.1739$ & $2.38$ ($0.3039$) & $+2.40\times 10^{-6}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\textwidth]{fig18_wrds_multidecade_study.png}
-  \caption{Quarter-century Wharton WRDS OptionMetrics IvyDB US SPX validation (2000--2025, $9$ regimes, $1.28\text{M}$ rows, $78$ trading days): held-out multi-day OOS pricing RMSE across $113{,}063$ quotes comparing DE + Heston Fourier, Manifold 10D Heston \texttt{autograd}, and Amortized 13D Bates SVJ \texttt{autograd} (left), single-surface crisis PINN vs.\ exact Fourier quote RMSE on four crashes (center), and 875-point Gamma relative RMSE reduction (right).}
-  \label{fig:wrds}
+  \includegraphics[width=0.98\textwidth]{fig_p2_1_factorial_and_pareto.pdf}
+  \caption{Left: Clean $2\times 2$ factorial and two-stage hybrid OOS RMSE decomposition across all nine WRDS historical regimes ($113{,}063$ OOS quotes) on identical quote sets and parameter boxes. Right: Cumulative CPU hours across $N = 1\text{--}250$ dense modern SPX trading days mapping exact break-even thresholds against standard DE, fast precomputed-phase DE, and cold 4-start Fourier-LBFGS.}
+  \label{fig:factorial}
+\end{figure}
+
+\subsection{Bakshi--Cao--Chen Error Buckets and Live Cboe Cross-Maturity Holdout}
+
+Disaggregating all $113{,}063$ WRDS held-out OOS quotes into the nine Bakshi--Cao--Chen \cite{bakshi1997empirical} moneyness $\times$ maturity buckets (Table~\ref{tab:bcc_live}, Panel~A; Figure~\ref{fig:bcc_horizon}(a)) exposes classic single-factor stochastic-volatility geometry alongside a subtle neural wing-regularization effect. Across ATM medium- and long-dated contracts ($\tau > 1\text{m}$, $K/F \in [0.95, 1.05]$), \texttt{Hybrid 2-Stage} achieves $0.84\text{--}0.93$ vol pts IV RMSE ($10.1\%\text{--}16.0\%$ inside bid--ask; $20.3\%$ on long OTM puts). Errors concentrate in short-dated ($<1\text{m}$) OTM wings ($6.80$ vol pts put / $5.75$ vol pts call for \texttt{Hybrid}), where single-factor Heston smiles under-price steep short-dated crash skew \cite{christoffersen2009shape}. Remarkably, standalone \texttt{Neural-10D (Surr.)} lowers short- and medium-dated OTM IV RMSE across all four wing cells ($5.22$ vs.\ $6.37$ vol pts short OTM put; $2.83$ vs.\ $3.55$ vol pts med.\ OTM put; $2.04$ vs.\ $2.82$ vol pts med.\ OTM call) because the Lee-moment $\operatorname{sech}(0.35z)$ envelope damps extreme far-wing curvature distortion.
+
+On the live November 19, 2026 Cboe SPX/SPXW chain ($2{,}533$ liquid OTM quotes across eight expiries, holding out three unseen expiries totaling $1{,}194$ quotes; Table~\ref{tab:bcc_live}, Panel~B; Figure~\ref{fig:bcc_horizon}(c)), replacing the truncated narrow-box \texttt{M3\_param\_plus} ($\xi \le 0.80$, $13.10\,\mathrm{bps} / 1.58$ vol pts) with our observable router (\texttt{M3\_param\_wide}) cuts standalone surrogate OOS error to $7.84\,\mathrm{bps}$ ($0.630$ vol pts, $3.14\,\mathrm{s}$). Adding just $92\,\mathrm{ms}$ of exact Fourier polish (\texttt{Hybrid 2-Stage}, $3.23\,\mathrm{s}$ total) achieves $7.54\,\mathrm{bps}$ ($0.690$ vol pts, $10.2\%$ inside bid--ask), outperforming both \texttt{Fast-Fourier-LBFGS} ($7.57\,\mathrm{bps}$, $8.5\%$ inside bid--ask) and legacy DE ($7.60\,\mathrm{bps}$ in $126.7\,\mathrm{s}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Panel~A: Bakshi--Cao--Chen (1997) $3\times 3$ moneyness $\times$ maturity OOS error matrix across all $113{,}063$ WRDS held-out quotes (BS IV RMSE in vol pts / $\%$ inside $[\mathrm{Bid}, \mathrm{Ask}]$). Panel~B: Live Cboe SPX/SPXW cross-maturity holdout ($5 \to 3$ unseen expiries, $1{,}194$ quotes, Nov 19, 2026).}
+\label{tab:bcc_live}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccc}
+\toprule
+\multicolumn{8}{l}{\textbf{Panel A: Bakshi--Cao--Chen $3\times 3$ Error Matrix (WRDS $113{,}063$ Held-Out OOS Quotes; IV vol pts / $\%$ Inside Bid--Ask)}} \\
+\midrule
+Maturity & Moneyness ($N$) & \multicolumn{2}{c}{\texttt{Fourier-LBFGS (Temp)}} & \multicolumn{2}{c}{\texttt{Neural-10D (Surr.)}} & \texttt{Hybrid 2-Stage} & \texttt{Bates-13D Hybrid} \\
+\midrule
+\multirow{3}{*}{Short ($<1\text{m}$)}
+ & OTM Put ($10{,}764$) & \multicolumn{2}{c}{$6.37$ / $4.5\%$} & \multicolumn{2}{c}{$\mathbf{5.22}$ / $\mathbf{5.1\%}$} & $6.80$ / $4.0\%$ & $6.40$ / $3.9\%$ \\
+ & ATM ($12{,}885$) & \multicolumn{2}{c}{$2.08$ / $6.1\%$} & \multicolumn{2}{c}{$\mathbf{2.07}$ / $6.6\%$} & $2.07$ / $\mathbf{7.1\%}$ & $2.36$ / $5.3\%$ \\
+ & OTM Call ($3{,}780$) & \multicolumn{2}{c}{$6.10$ / $\mathbf{5.6\%}$} & \multicolumn{2}{c}{$\mathbf{4.91}$ / $5.4\%$} & $5.75$ / $4.8\%$ & $5.91$ / $4.5\%$ \\
+\midrule
+\multirow{3}{*}{Medium ($1\text{--}6\text{m}$)}
+ & OTM Put ($31{,}466$) & \multicolumn{2}{c}{$3.55$ / $9.6\%$} & \multicolumn{2}{c}{$\mathbf{2.83}$ / $10.3\%$} & $3.94$ / $\mathbf{11.2\%}$ & $3.51$ / $9.4\%$ \\
+ & ATM ($17{,}108$) & \multicolumn{2}{c}{$\mathbf{0.91}$ / $9.0\%$} & \multicolumn{2}{c}{$1.09$ / $7.9\%$} & $0.93$ / $\mathbf{10.1\%}$ & $0.98$ / $9.1\%$ \\
+ & OTM Call ($13{,}927$) & \multicolumn{2}{c}{$2.82$ / $\mathbf{9.1\%}$} & \multicolumn{2}{c}{$2.04$ / $7.7\%$} & $\mathbf{1.97}$ / $7.3\%$ & $2.19$ / $8.6\%$ \\
+\midrule
+\multirow{3}{*}{Long ($>6\text{m}$)}
+ & OTM Put ($13{,}961$) & \multicolumn{2}{c}{$1.51$ / $22.3\%$} & \multicolumn{2}{c}{$1.53$ / $\mathbf{23.8\%}$} & $1.70$ / $20.3\%$ & $\mathbf{1.47}$ / $16.7\%$ \\
+ & ATM ($3{,}560$) & \multicolumn{2}{c}{$0.81$ / $14.5\%$} & \multicolumn{2}{c}{$0.87$ / $\mathbf{16.5\%}$} & $0.85$ / $16.0\%$ & $\mathbf{0.79}$ / $13.6\%$ \\
+ & OTM Call ($5{,}612$) & \multicolumn{2}{c}{$1.18$ / $12.5\%$} & \multicolumn{2}{c}{$1.28$ / $15.2\%$} & $\mathbf{1.15}$ / $\mathbf{16.5\%}$ & $1.39$ / $13.7\%$ \\
+\midrule
+\multicolumn{8}{l}{\textbf{Panel B: Live Cboe SPX/SPXW Cross-Maturity Holdout (Nov 19, 2026; $5 \to 3$ Unseen Expiries, $1{,}194$ OOS Quotes)}} \\
+\midrule
+Model / Calibrator & Calib.\ Time & OOS RMSE (bps) & OOS MAE (bps) & IV RMSE (vp) & IV MAE (vp) & Inside $[\mathrm{Bid},\mathrm{Ask}]$ & Mean $|e| / \text{half-spr}$ \\
+\midrule
+\texttt{M3\_param\_plus} ($\xi\le 0.8$ capped) & $3.39\,\mathrm{s}$ & $13.10$ ($13.35$ surr) & $10.84$ & $1.580$ & $0.878$ & $4.19\%$ & $10.71$ \\
+\texttt{Neural-10D Routed} (Fourier / Surr.) & $3.14\,\mathrm{s}$ & $9.24$ / $7.84$ & $7.74$ / $6.72$ & $0.676$ / $\mathbf{0.630}$ & $0.480$ / $0.461$ & $9.05\%$ / $7.62\%$ & $7.18$ / $6.64$ \\
+\textbf{\texttt{Hybrid 2-Stage}} ($+92\,\mathrm{ms}$ polish) & $3.23\,\mathrm{s}$ & $\mathbf{7.54}$ & $\mathbf{6.24}$ & $0.690$ & $\mathbf{0.432}$ & $\mathbf{10.22\%}$ & $\mathbf{6.09}$ \\
+\texttt{Fast-Fourier-LBFGS} (4-start) & $2.49\,\mathrm{s}$ & $7.57$ & $6.47$ & $0.693$ & $0.496$ & $8.46\%$ & $6.70$ \\
+\texttt{Bates-13D Hybrid} (SVJ) & $6.02\,\mathrm{s}$ & $10.33$ & $8.53$ & $1.116$ & $0.740$ & $9.55\%$ & $9.83$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2_2_bcc_buckets_and_horizon.pdf}
+  \caption{(a) Bakshi--Cao--Chen $3\times 3$ moneyness $\times$ maturity error matrix for \texttt{Hybrid 2-Stage} across $113{,}063$ WRDS OOS quotes (IV vol pts and $\%$ inside bid--ask). (b) Multi-horizon OOS IV RMSE decay across $h \in \{1, 5, 10, 20\}$ trading days on the $168$-day SPX archive. (c) Live Nov 19, 2026 Cboe held-out expiry smile (March 19, 2027) comparing capped narrow-box $\xi\le 0.8$ against routed neural, hybrid Heston, hybrid Bates, and the market bid--ask band.}
+  \label{fig:bcc_horizon}
+\end{figure}
+
+\subsection{Continuous 168-Day Stability, Multi-Horizon Decay, and Crisis Months}
+
+Scaling across the continuous $168$-trading-day SPX/SPXW archive (June 3, 2024--March 13, 2025; Table~\ref{tab:rolling168} and Figure~\ref{fig:rolling168}) benchmarks daily rolling \texttt{Neural-10D} ($1.47\,\mathrm{s}$/day) and \texttt{Hybrid 2-Stage} ($2.00\,\mathrm{s}$/day) directly against \textbf{warm-started 1-start Fast-Fourier-LBFGS} ($3.15\,\mathrm{s}$/day, initialized from Day-$(t-1)$ parameters) and cold 4-start Fast-Fourier-LBFGS ($9.19\,\mathrm{s}$/day). Every single trading day ($168/168 = 100\%$) violates the Feller condition, with median Feller ratio $\xi^2/(2\kappa\theta) = 4.02\times\text{--}4.40\times$ (95th percentile $6.21\times$). Both \texttt{Neural-10D} and \texttt{Hybrid 2-Stage} hit box walls on only $1.79\%$ of days ($3/168$)---$4\times$ less often than warm-started Fourier L-BFGS ($7.14\%$), whose local basin drifts toward higher $\kappa$ and $\xi$ ($\bar{\xi} = 1.16$ vs.\ $0.91\text{--}0.93$)---while exhibiting strong daily persistence ($\mathrm{AR}(1) \in [0.79, 0.88]$).
+
+Across forecast horizons $h \in \{1, 5, 10, 20\}$ trading days (freezing $\Theta_t^*$ and re-anchoring only $v_0(t+h)$; Table~\ref{tab:rolling168} and Figure~\ref{fig:bcc_horizon}(b)), OOS pricing error degrades gracefully: \texttt{Hybrid 2-Stage} moves from $8.30$ ($h=1$) to $9.73\,\mathrm{bps}$ ($h=20$), closely tracking warm-started Fourier ($7.24 \to 9.28\,\mathrm{bps}$), while standalone \texttt{Neural-10D (Surr.)} achieves the lowest median IV RMSE across every single horizon ($1.81 \to 1.84 \to 1.91 \to 1.97$ vol pts vs.\ $2.35 \to 2.59$ vol pts for warm-started Fourier) and statistically outperforms Fourier-evaluated \texttt{Hybrid} in 1-day and 5-day price MSE ($t_{\mathrm{HAC}} = 3.52$, $p = 0.0006$ at $h=1\text{d}$; parity at $h=20\text{d}$, $p = 0.84$).
+
+Finally, across the two full continuous WRDS calendar months (Figure~\ref{fig:crisis_sup}(a)--(b)), $43/43$ days ($100\%$, bringing the combined empirical total to $248/248 = 100\%$) violate the Feller condition. During the \textbf{March 2020 COVID-19 crash ($22$ days, $70{,}376$ quotes)}, daily \texttt{Hybrid 2-Stage} achieves $27.95\,\mathrm{bps}$ median OOS price RMSE ($5.680$ vol pts IV RMSE, $19.6\%$ inside bid--ask) and standalone \texttt{Neural-10D (Surr.)} reaches $26.83\,\mathrm{bps}$. Crucially, daily \texttt{Bates-13D Hybrid} jump intensity activates organically throughout the crash (mean $\bar{\lambda}^* = 0.772$, peaking at $\lambda^*_{\max} = 1.843$ on March 18--19), slashing median daily OOS IV RMSE by \textbf{$29.4\%$} from $5.680$ to $4.012$ vol pts. Conversely, during the \textbf{calm August 2025 panel ($21$ days, $176{,}436$ quotes)}, diffusive \texttt{Hybrid 2-Stage} ($7.92\,\mathrm{bps}$, $2.204$ vol pts) and standalone \texttt{Neural-10D (Surr.)} ($8.21\,\mathrm{bps}$) outperform \texttt{Bates-13D Hybrid} ($13.61\,\mathrm{bps}$, $\bar{\lambda}^* = 0.104$), confirming that three extra jump parameters overfit quiet low-volatility surfaces unless gated by crisis stress.
+
+\begin{table}[htbp]
+\centering
+\caption{Continuous $168$-day rolling S\&P~500 archive ($2024\text{-}06\text{-}03$ to $2025\text{-}03\text{-}13$, $226{,}346$ 8-expiry OTM quotes): daily speed, parameter stability, wall-hit rates, universal Feller violation ($168/168$), and multi-horizon OOS decay ($h = 1, 5, 10, 20$ trading days: median bps / median IV vol pts / mean $\%$ inside bid--ask).}
+\label{tab:rolling168}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccccc}
+\toprule
+& Daily Time & \multicolumn{4}{c}{Parameter Stability ($\mathbb{E}[|\Delta\cdot|]$ / $\mathrm{AR}(1)$)} & Wall Hits & \multicolumn{4}{c}{Multi-Horizon OOS (Med.\ bps / Med.\ IV vp / BA\%)} \\
+\cmidrule(lr){3-6}\cmidrule(lr){8-11}
+Engine & (Total $168\text{d}$) & $\kappa$ & $\theta$ & $\xi$ & $\rho$ & (Feller) & $h=1\text{d}$ ($167$) & $h=5\text{d}$ ($163$) & $h=10\text{d}$ ($158$) & $h=20\text{d}$ ($148$) \\
+\midrule
+\texttt{Neural-10D (Surr.)} & $\mathbf{1.47\,\mathrm{s}}$ ($247\,\mathrm{s}$) & $0.257 / 0.78$ & $0.0011 / 0.80$ & $0.080 / 0.82$ & $0.023 / 0.87$ & $\mathbf{1.79\%}$ ($100\%$) & $7.66 / \mathbf{1.81} / 11.6\%$ & $8.36 / \mathbf{1.84} / 10.3\%$ & $9.12 / \mathbf{1.91} / \mathbf{9.6\%}$ & $10.04 / \mathbf{1.97} / 8.4\%$ \\
+\texttt{Neural-10D (Four.)} & $1.47\,\mathrm{s}$ ($247\,\mathrm{s}$) & \multicolumn{4}{c}{(same structural parameters as above)} & $1.79\%$ ($100\%$) & $9.52 / 2.77 / 8.8\%$ & $9.80 / 2.80 / 8.9\%$ & $10.12 / 2.76 / 9.0\%$ & $10.71 / 3.06 / 8.6\%$ \\
+\textbf{\texttt{Hybrid 2-Stage}} & $2.00\,\mathrm{s}$ ($336\,\mathrm{s}$) & $0.228 / 0.79$ & $0.0010 / 0.84$ & $0.084 / 0.80$ & $0.020 / 0.88$ & $\mathbf{1.79\%}$ ($100\%$) & $8.30 / 2.85 / 10.8\%$ & $8.82 / 2.89 / 9.6\%$ & $9.18 / 2.85 / 9.1\%$ & $9.73 / 3.16 / \mathbf{8.8\%}$ \\
+\texttt{Warm Fourier-LBFGS} & $3.15\,\mathrm{s}$ ($529\,\mathrm{s}$) & $0.213 / 0.85$ & $0.0009 / 0.81$ & $0.059 / 0.87$ & $0.016 / 0.90$ & $7.14\%$ ($100\%$) & $\mathbf{7.24} / 2.35 / \mathbf{12.2\%}$ & $\mathbf{7.86} / 2.40 / \mathbf{10.4\%}$ & $\mathbf{8.62} / 2.40 / 9.3\%$ & $\mathbf{9.28} / 2.59 / 8.4\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2_3_rolling_stability_and_feller.pdf}
+  \caption{Continuous $168$-day rolling calibration ($2024\text{--}2025$): (a) daily calibrated spot volatility $\smash{\sqrt{v_0^*(t)}}$ and Feller violation ratio $\xi^*(t)^2 / (2\kappa^*(t)\theta^*(t)) > 1$ on $168/168$ days; (b) daily volatility-of-volatility $\xi^*(t)$ trajectory showing $4\times$ fewer box-wall hits for Neural/Hybrid ($1.79\%$) vs.\ warm-started Fourier-LBFGS ($7.14\%$); (c) rolling next-day OOS BS IV RMSE.}
+  \label{fig:rolling168}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\textwidth]{fig19_wrds_march2020_aug2025_trajectories.png}
-  \caption{Continuous full-month WRDS OptionMetrics rolling calibration across March 2020 ($22$ trading days, $432{,}450$ rows, COVID-19 crash and Fed turnaround; top) and August 2025 ($21$ trading days, $516{,}494$ rows; bottom): daily spot volatility and universal Feller violation ($2\kappa^*\theta^* - (\xi^*)^2 < 0$ on all days, left) alongside in-sample and next-day OOS RMSE ($23.0 / 28.3\,\mathrm{bps}$ median in March 2020; $8.7 / 8.7\,\mathrm{bps}$ median in August 2025; right).}
-  \label{fig:wrdsmonths}
+  \includegraphics[width=0.98\textwidth]{fig_p2_4_crisis_regimes_and_supervised.pdf}
+  \caption{(a) Full-month March 2020 COVID-19 WRDS rolling panel ($22$ days, $70{,}376$ quotes): daily jump intensity $\lambda^*(t)$ activates organically (mean $0.77$, peak $1.84$), cutting median OOS IV RMSE by $29.4\%$ ($5.68 \to 4.01$ vol pts). (b) Full-month August 2025 WRDS calm panel ($21$ days, $176{,}436$ quotes), showing diffusive Heston Hybrid dominance ($7.92\,\mathrm{bps}$) over over-parameterized jumps. (c) Zero-shot $875$-point price and Greek error comparison between $50{,}000$-label supervised MLPs and label-free \texttt{CV-RBA-PINN} on Feller-violating \texttt{P2}.}
+  \label{fig:crisis_sup}
 \end{figure}
 
-\subsection{Amortization Break-Even Economics}
-Because label-free neural surrogates incur an upfront offline PDE/PIDE training cost, Table~\ref{tab:breakeven} quantifies exact break-even trading-day thresholds $N_{\mathrm{BE}} = T_{\mathrm{train}} / (t_{\mathrm{DE}} - t_{\mathrm{autograd}})$ in double precision on CPU. For isolated one-shot calibration on a single historical snapshot, classical DE with vectorized 16-GL Fourier inversion ($110.6\text{--}343.4\,\mathrm{s}$ on dense modern SPX/SPXW chains) avoids offline training altogether. Once deployed across rolling trading days, however, training \texttt{M3\_param\_wide} once ($1{,}746\,\mathrm{s} = 29.1\,\mathrm{min}$) breaks even after just $N_{\mathrm{BE}} = 6\text{--}16$ daily calibrations. Even the complete five-surrogate multi-resolution plus 13D Bates suite ($8{,}001\,\mathrm{s} = 2.22\,\mathrm{CPU\text{-}hours}$ cumulative training across \texttt{wide}, \texttt{crisis\_v2}, \texttt{wide\_m192}, \texttt{crisis\_m192}, and \texttt{bates\_13d}) breaks even within $27\text{--}58$ modern SPX trading days---less than one trading quarter---and saves more than $6\,\mathrm{CPU\text{-}hours}$ over our $248$-day empirical study while requiring zero supervised offline price labels.
+\subsection{Honest Offline-to-Online Amortization Economics}
+
+To provide transparent systems guidance rather than strawman speedups, Table~\ref{tab:breakeven} and Figure~\ref{fig:factorial}(b) compute exact double-precision CPU break-even thresholds $N_{\mathrm{BE}} = T_{\mathrm{train}} / (t_{\mathrm{base}} - t_{\mathrm{surr}})$ against \emph{both} legacy standard-quadrature global DE ($204.0\,\mathrm{s}$/day modern mean) and our optimized precomputed-phase classical Fourier baselines. Against legacy DE, a single wide surrogate ($1{,}746\,\mathrm{s}$) pays back in just $9$ trading days ($40$ days for the full five-surrogate $2.22\,\mathrm{h}$ suite). Against our much stronger precomputed-phase classical baselines, break-even horizons lengthen substantially: $168\text{--}177$ days against fast global DE ($11.9\,\mathrm{s}$/day) and $226\text{--}243$ days (about one trading year) against cold 4-start Fast-Fourier-LBFGS ($9.19\,\mathrm{s}$/day), whereas warm-started 1-start Fast-Fourier-LBFGS ($3.15\,\mathrm{s}$/day) requires $>1{,}000$ daily EOD updates to break even for pure affine Heston.
+
+This honest accounting clarifies exactly where label-free amortized surrogates create decisive operational value: (i) \textbf{intraday or multi-book high-frequency re-calibration} ($10\text{--}60$ snapshots/day reaches $243$ calibrations within $1\text{--}4$ trading weeks); (ii) \textbf{global cold-start robustness without Day-$(t-1)$ warm starts}, avoiding the $4\times$ higher wall-hit drift of single-start warm Fourier; (iii) \textbf{higher-dimensional jump-diffusion models} such as 13D Bates SVJ, where classical multi-start Fourier L-BFGS takes $36.5\text{--}126.8\,\mathrm{s}$/day on modern chains versus $5.9\text{--}11.6\,\mathrm{s}$ for \texttt{Bates-13D Hybrid} (paying back the $1{,}591\,\mathrm{s}$ Bates training cost in just $15\text{--}52$ days); and (iv) \textbf{non-affine SLV or multi-factor models} where closed-form Fourier transforms do not exist and supervised label generation costs tens to hundreds of CPU-hours.
 
 \begin{table}[htbp]
 \centering
-\caption{Offline training vs.\ online daily SPX calibration economics (\texttt{torch.float64}, CPU) and break-even trading-day thresholds against global DE + 16-GL Fourier inversion ($110.6\text{--}343.4\,\mathrm{s}$/day on modern dense SPX/SPXW chains).}
+\caption{Offline training vs.\ online daily SPX calibration economics (\texttt{torch.float64}, CPU) and exact break-even calibration counts $N_{\mathrm{BE}}$ against both legacy standard-Fourier DE and optimized precomputed-phase classical baselines.}
 \label{tab:breakeven}
 \footnotesize
-\resizebox{\textwidth}{!}{\begin{tabular}{llcccc}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccc}
 \toprule
-Calibration Engine & Parameters (Dim) & Offline Train & Online Calib./Day & Break-Even $N_{\mathrm{BE}}$ & Recommended Workload \\
+Calibration Engine & Params (Dim) & Offline Train & Online / Day (Dense) & $N_{\mathrm{BE}}$ vs.\ Legacy DE & $N_{\mathrm{BE}}$ vs.\ Fast Cold-FL & Recommended Production Regime \\
 \midrule
-Global DE + 16-GL Fourier & Analytic transform & $0\,\mathrm{s}$ & $110.6\text{--}343.4\,\mathrm{s}$ & --- & Isolated 1--5 day ad-hoc fits \\
-\textbf{\texttt{M3\_param\_wide}} (single) & $51{,}073$ (10D) & $1{,}746\,\mathrm{s}$ & $\mathbf{1.49\text{--}2.64\,\mathrm{s}}$ & $\mathbf{6\text{--}16}$ days & Routine rolling SPX calibration \\
-\texttt{M3\_param\_crisis\_v2} & $51{,}073$ (10D) & $1{,}169\,\mathrm{s}$ & $\mathbf{0.50\text{--}2.62\,\mathrm{s}}$ & $4\text{--}11$ days & Elevated-VIX crisis regimes \\
-\texttt{wide\_m192} / \texttt{crisis\_m192} & $150{,}529$ (10D) & $1{,}736\,\mathrm{s}$ / $1{,}759\,\mathrm{s}$ & $\mathbf{2.75\text{--}2.81\,\mathrm{s}}$ & $6\text{--}16$ days & Extreme $\kappa^* \in [6, 10.5]$ spikes \\
-\texttt{M3\_param\_bates\_13d} & $105{,}441$ (13D) & $1{,}591\,\mathrm{s}$ & $+1.9\,\mathrm{s}$ warm-start & $5\text{--}15$ days & Crash jump-skew ($-9.7\,\mathrm{bps}$ COVID) \\
-\textbf{Full 5-Surrogate Suite} & $508{,}645$ total & $8{,}001\,\mathrm{s}$ ($2.22\,\mathrm{h}$) & $\mathbf{0.50\text{--}2.81\,\mathrm{s}}$ & $\mathbf{27\text{--}58}$ days & Production multi-regime desk ($>6\,\mathrm{h}$ saved) \\
+Legacy DE + Std.\ Fourier & Analytic CF & $0\,\mathrm{s}$ & $65.1\text{--}343.4\,\mathrm{s}$ ($204\,\mathrm{s}$ avg) & --- & --- & Obsolete baseline \\
+Fast Precomp.\ DE / Cold-FL (Heston) & Analytic CF & $0\,\mathrm{s}$ & $11.9\,\mathrm{s}$ / $9.19\,\mathrm{s}$ & --- & --- & Ad-hoc cold fits ($<200$ chains) \\
+Warm 1-Start Fast-FL (Heston) & Analytic CF & $0\,\mathrm{s}$ & $3.15\,\mathrm{s}$ ($7.1\%$ wall hits) & --- & --- & Once-daily affine EOD updates \\
+Classical Multi-Start Fast-FL (Bates) & Analytic CF & $0\,\mathrm{s}$ & $36.5\text{--}126.8\,\mathrm{s}$ ($92\,\mathrm{s}$ avg) & --- & --- & Rare ad-hoc Bates fits \\
+\midrule
+\textbf{\texttt{Neural-10D} (\texttt{wide} single)} & $51{,}073$ (10D) & $1{,}746\,\mathrm{s}$ & $\mathbf{1.47\text{--}2.68\,\mathrm{s}}$ & $\mathbf{9}$ days & $226$ calibs & Intraday / standalone zero-Fourier \\
+\textbf{\texttt{Hybrid 2-Stage} (Heston)} & $51{,}073$ (10D) & $1{,}746\,\mathrm{s}$ & $\mathbf{2.00\text{--}4.87\,\mathrm{s}}$ & $\mathbf{9}$ days & $243$ calibs & Exact Fourier parity + $1.8\%$ wall hits \\
+\textbf{\texttt{Bates-13D Hybrid} (SVJ)} & $105{,}441$ (13D) & $1{,}591\,\mathrm{s}$ & $\mathbf{5.87\text{--}11.58\,\mathrm{s}}$ & $\mathbf{19}$ days (vs.\ Cls-Bates) & --- & Crash SVJ surfaces ($5\times\text{--}15\times$ faster) \\
+\textbf{Full 5-Surrogate Suite} & $508{,}645$ & $8{,}001\,\mathrm{s}$ ($2.22\,\mathrm{h}$) & $\mathbf{0.44\text{--}11.58\,\mathrm{s}}$ & $\mathbf{40}$ days & $1{,}113$ calibs & Multi-regime intraday desk / non-affine \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -476,19 +554,23 @@ Global DE + 16-GL Fourier & Analytic transform & $0\,\mathrm{s}$ & $110.6\text{-
 \section{Discussion, Limitations, and Conclusion}
 \label{sec:conclusion}
 
-Our quarter-century S\&P~500 study reveals three practical lessons alongside three structural scope boundaries. First, \emph{Feller violation is the norm, not an edge case}: every single trading day across our $248$-day 2000--2026 sample violates $2\kappa^*\theta^* \ge (\xi^*)^2$, making operator-level zero-variance regularity and Feller-violating ridge sampling essential for empirical neural surrogates. Second, \emph{surrogate regularization improves crisis generalization}: smooth neural manifold surfaces paired with spread-tempered weights~\eqref{eq:w_temp} systematically prevent noisy far-wing overfitting, delivering statistically significant OOS gains over global DE in six historical crises while incurring only a modest $1.4\text{--}2.0\,\mathrm{bps}$ approximation floor in ultra-calm markets (April 2000, July 2021). Third, \emph{amortization economics are rapidly favorable}: label-free training pays back within $6\text{--}16$ days for a single surrogate and within one trading quarter ($27\text{--}58$ days) for the full five-surrogate Heston + Bates suite.
+Our $248$-day S\&P~500 empirical audit yields four lessons for financial machine learning and empirical derivatives research. First, \emph{Feller violation is universal}: $248/248$ trading days ($100\%$) across 2000--2026 violate $2\kappa^*\theta^* \ge (\xi^*)^2$ by factors of $4\times\text{--}7\times$, making exact zero-variance operator cancellation and Feller-violating ridge sampling indispensable for neural PDE surrogates. Second, \emph{clean factorial attribution matters}: disentangling objective weighting from surrogate optimization proves that spread-tempered liquidity weights drive the primary OOS accuracy lift over legacy $s_j^{-2}$ calibration ($p_{\mathrm{WCB}} = 0.001$, $p_{\mathrm{GW}} = 0.00015$), while label-free neural autograd and two-stage hybrid polishing deliver statistical accuracy parity with fast exact Fourier optimization alongside faster cold-start execution and $4\times$ fewer box-wall hits. Third, \emph{PDE supervision dominates sparse price labels}: on matched $51{,}073$-parameter networks, label-free operator residuals outperform $50{,}000$-label supervised MLPs by $4.5\times\text{--}16.9\times$ across prices and Greeks without requiring a classical label generator. Fourth, \emph{hybrid polishing bridges surrogate accuracy and jump parsimony}: adding $5\text{--}8$ exact Fourier steps eliminates surrogate-to-Fourier mismatch completely, prevents pure 13D Bates surrogate leakage on calm chains, and achieves a $29.4\%$ daily IV RMSE reduction across the March 2020 COVID-19 crash month.
 
-Three structural limitations bound the current pipeline and frame future research:
+Three structural scope boundaries motivate future research:
 \begin{enumerate}
-  \item \textbf{Ultra-Short 0DTE Contracts ($\tau < 0.02$)}: Our empirical panel excludes options with fewer than five calendar days to maturity, which now exceed half of listed SPXW volume \cite{sakuma2026dml}. At intraday maturities, overnight/intraday clock discontinuities, scheduled macro jumps, and $\sqrt{w_{\mathrm{exp}}} \ll \Delta J_q$ quadrature aliasing require variance-adaptive split-interval jump quadrature.
-  \item \textbf{American Single-Stock and ETF Options}: European index options allow exact $(K,r,q)$-free forward normalization and linear put--call parity. Extending label-free amortized calibration to American equity options \cite{sirignano2018dgm,salvador2021financial} requires coupling operator control variates with early-exercise free-boundary formulations.
-  \item \textbf{Rough Volatility ($H \approx 0.1$) and Multi-Factor State Dimension}: Universal empirical Feller violation reflects single-factor Markovian CIR variance straining to match the power-law $\tau^{H-1/2}$ short-dated ATM skew of rough volatility \cite{gatheral2018volatility,horvath2021deep}. Extending label-free amortization to $d$-factor Markovian rough-Bergomi approximations will require stochastic Hessian estimators to manage quadratic second-derivative scaling.
+  \item \textbf{Ultra-Short 0DTE Contracts ($\tau < 0.02$)}: Our empirical panel filters out maturities below five calendar days, which now dominate listed SPXW volume \cite{sakuma2026dml}. At intraday horizons, scheduled macro announcements and $\sqrt{w_{\mathrm{exp}}} \ll \Delta J_q$ require variance-adaptive split-interval jump quadrature.
+  \item \textbf{American Single-Stock and ETF Options}: European index options admit exact $(K,r,q)$-free forward normalization and linear put--call parity. Extending label-free amortization to American equity options \cite{sirignano2018dgm,salvador2021financial} requires pairing expected-variance carriers with free-boundary complementarity constraints.
+  \item \textbf{Multi-Factor and Rough Volatility ($H \approx 0.1$)}: Universal single-factor Feller violation reflects CIR variance straining to match steep short-dated power-law skew \cite{christoffersen2009shape,gatheral2018volatility,horvath2021deep}. Scaling label-free operator cancellation to multi-factor Markovian rough-volatility approximations will require stochastic Hessian estimators to control quadratic second-derivative cost.
 \end{enumerate}
 
-In conclusion, subtracting expected-variance Black--Scholes and Merton carriers directly inside normalized pricing PDEs and PIDEs enables label-free 10D Heston and 13D Bates neural surrogates that operate cleanly down to $v = 0$ under severe Feller violation. Combined with spread-tempered weighting, $\mathrm{bps}^2$-scaled L-BFGS, and boundary-triggered multi-resolution routing, the resulting pipeline calibrates dense S\&P~500 option chains $9.3\times\text{--}130.1\times$ faster than Differential Evolution with Fourier inversion, breaks even in $6\text{--}16$ trading days, and achieves superior week-ahead out-of-sample pricing accuracy across $7$ of $9$ historical market regimes spanning twenty-five years.
+In conclusion, subtracting exact expected-variance Black--Scholes and Merton carriers directly inside normalized pricing PDEs and PIDEs yields label-free 10D Heston and 13D Bates neural surrogates that operate smoothly down to degenerate $v = 0$ under severe Feller violation. Combined with spread-tempered weighting, $\mathrm{bps}^2$-scaled L-BFGS, purely observable boundary-triggered routing, and two-stage hybrid Fourier polishing, the framework achieves statistical accuracy parity with fast precomputed-phase Fourier solvers across twenty-five years of S\&P~500 regimes, cuts calibration wall-clock times $2.6\times\text{--}14.9\times$ on dense Heston and Bates surfaces, reduces box-wall saturation fourfold, and outperforms matched supervised MLPs without a single pre-computed price label.
 
 \subsection*{Data and Code Availability}
-All double-precision PyTorch (\texttt{torch.float64}) manifold surrogates, differentiable calibration pipelines, trained checkpoints, and verification tests are publicly available at \url{https://github.com/dolong2110/CV-RBA-PINN}. Core modules include \texttt{cvpinn\_\allowbreak param.py}, \texttt{cvpinn\_\allowbreak param\_\allowbreak bates.py}, \texttt{train\_\allowbreak wide\_\allowbreak spx\_\allowbreak surrogate.py}, \texttt{diff\_\allowbreak calibrate.py}, \texttt{real\_\allowbreak spx\_\allowbreak study.py}, and \texttt{wrds\_\allowbreak optionmetrics\_\allowbreak study.py}. Historical S\&P~500 option chains are obtained from Wharton Research Data Services (WRDS) OptionMetrics IvyDB US under institutional license.
+\ifanonymous
+All double-precision PyTorch (\texttt{torch.float64}) manifold surrogates, differentiable calibration and two-stage hybrid pipelines, econometric audit scripts, and trained checkpoints will be made publicly available in an open repository upon publication. Historical S\&P~500 option panels are obtained from Wharton Research Data Services (WRDS) OptionMetrics IvyDB US under institutional license.
+\else
+All double-precision PyTorch (\texttt{torch.float64}) manifold surrogates, differentiable calibration and two-stage hybrid pipelines, econometric audit scripts (\texttt{paper2\_\allowbreak jef\_\allowbreak calibration\_\allowbreak study.py}), trained checkpoints, and verification tests are publicly available at \url{https://github.com/dolong2110/CV-RBA-PINN}. Historical S\&P~500 option panels are obtained from Wharton Research Data Services (WRDS) OptionMetrics IvyDB US under institutional license.
+\fi
 
 
 \subsection*{Declaration of Competing Interest}
@@ -498,6 +580,6 @@ The author declares that there are no known competing financial interests or per
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \bibliographystyle{elsarticle-num}
-\bibliography{../references}
+\bibliography{refs_paper2}
 
 \end{document}

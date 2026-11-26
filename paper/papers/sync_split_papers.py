@@ -48,18 +48,18 @@ SPECS: tuple[PaperSpec, ...] = (
             "Differentiable option calibration \\sep Amortized physics-informed neural networks "
             "\\sep S\\&P~500 option chains \\sep Heston stochastic volatility "
             "\\sep Bates jump-diffusion PIDE \\sep Feller violation "
-            "\\sep Multi-resolution surrogate routing \\sep Empirical finance"
+            "\\sep Two-stage hybrid calibration \\sep Empirical finance"
         ),
         class_code_macro="\\JEL",
         class_code_val="G12 \\sep G13 \\sep C45 \\sep C58",
-        bib_stem="../references",
-        fig_subdir="../",
+        bib_stem="refs_paper2",
+        fig_subdir="figs_p2/",
         highlights=(
-            "Label-free 10D Heston and 13D Bates PDE/PIDE surrogates need zero offline labels.",
-            "All 248 S\\&P 500 trading days (5.44M+ quotes, 2000--2026) violate Feller condition.",
-            "Boundary-routed neural autograd calibrates SPX chains 9.3x--130.1x faster than DE.",
-            "Amortized training breaks even in 6--16 trading days (27--58 days for full suite).",
-            "Beats DE out-of-sample in 7/9 WRDS eras; 13D Bates cuts COVID RMSE to 43.72 bps.",
+            "Label-free 10D Heston and 13D Bates surrogates beat 50k-label MLPs 4.5x--17x.",
+            "All 248 S\\&P 500 days (5.43M quotes, 2000--2026) violate the Feller condition.",
+            "Clean 2x2 factorial separates spread-tempered weighting from surrogate speed.",
+            "Hybrid 2-stage matches fast Fourier accuracy with 4x fewer box-wall hits.",
+            "Hybrid 13D Bates cuts daily March 2020 COVID-19 IV RMSE by 29.4\\% (4.01 vp).",
         ),
     ),
     PaperSpec(
