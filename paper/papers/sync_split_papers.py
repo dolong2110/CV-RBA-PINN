@@ -12,7 +12,10 @@ class PaperSpec:
     stem: str
     journal: str
     keywords_els: str
-    jel: str
+    class_code_macro: str
+    class_code_val: str
+    bib_stem: str
+    fig_subdir: str
     highlights: tuple[str, ...]
 
 
@@ -26,7 +29,10 @@ SPECS: tuple[PaperSpec, ...] = (
             "\\sep Stochastic-local volatility \\sep Bates jump-diffusion PIDE "
             "\\sep Degenerate boundary conditions \\sep Residual-adaptive L-BFGS"
         ),
-        jel="C45 \\sep C63 \\sep G13",
+        class_code_macro="\\MSC[2020]",
+        class_code_val="65M70 \\sep 65N35 \\sep 91G60",
+        bib_stem="../references",
+        fig_subdir="../",
         highlights=(
             "Expected-variance carrier cancels payoff kink and drift down to degenerate $v=0$.",
             "Label-free RAR-L-BFGS cuts Feller-violated Heston Gamma from 78.3\\% to 1.66\\%.",
@@ -44,7 +50,10 @@ SPECS: tuple[PaperSpec, ...] = (
             "\\sep Bates jump-diffusion PIDE \\sep Feller violation "
             "\\sep Multi-resolution surrogate routing \\sep Empirical finance"
         ),
-        jel="G12 \\sep G13 \\sep C45 \\sep C58",
+        class_code_macro="\\JEL",
+        class_code_val="G12 \\sep G13 \\sep C45 \\sep C58",
+        bib_stem="../references",
+        fig_subdir="../",
         highlights=(
             "Label-free 10D Heston and 13D Bates PDE/PIDE surrogates need zero offline labels.",
             "All 248 S\\&P 500 trading days (5.44M+ quotes, 2000--2026) violate Feller condition.",
@@ -58,17 +67,20 @@ SPECS: tuple[PaperSpec, ...] = (
         journal="Journal of Banking \\& Finance",
         keywords_els=(
             "Dynamic option hedging \\sep Delta--Gamma--Vega hedging "
-            "\\sep Minimum-variance Delta \\sep Physics-informed neural networks "
-            "\\sep Control variates \\sep Smile anchoring "
+            "\\sep Sticky-strike smile anchoring \\sep Minimum-variance Delta "
+            "\\sep Physics-informed neural networks \\sep Control variates "
             "\\sep Stochastic volatility \\sep S\\&P~500 options"
         ),
-        jel="G12 \\sep G13 \\sep C45 \\sep C58",
+        class_code_macro="\\JEL",
+        class_code_val="G12 \\sep G13 \\sep C45 \\sep C58",
+        bib_stem="refs_paper3",
+        fig_subdir="figs_p3/",
         highlights=(
-            "Expected-variance PINN autograd eliminates multi-instrument neural DGV blowups.",
-            "Smile-Anchored CV-RBA matches Day-t smiles while preserving PDE Vega and Vanna.",
-            "Tracks exact Fourier DGV within 0.07 cents over 15,000 Feller-violated CIR paths.",
-            "Matches Fourier within \\$0.13 RMSE on 800 August 2025 WRDS SPX contract-days.",
-            "Cuts March 2020 crash single-instrument hedging RMSE 27.2\\% vs. Black--Scholes.",
+            "Operator-subtracted PINNs eliminate neural DGV blowups across 6,720 SPX quotes.",
+            "Sticky-Strike Smile-Anchored CV-RBA avoids skew double-counting inside DGV hedges.",
+            "Beats Practitioner BS and Fourier DGV across all 21 March 2020 crash transitions.",
+            "Ranks \\#1 across 5- and 10-day self-financing SPX rebalancing with zero weight caps.",
+            "Cuts unlisted OTC strike hedging Std by 50.7\\% vs. flat-IV Black--Scholes DGV.",
         ),
     ),
 )
@@ -109,18 +121,22 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
     els_tex = (
         f"""\\documentclass[preprint,12pt]{{elsarticle}}
 
+\\newif\\ifanonymous
+\\anonymousfalse % Set \\anonymoustrue for double-blind journal submission
+
 \\usepackage[utf8]{{inputenc}}
 \\usepackage[T1]{{fontenc}}
 \\usepackage{{amsmath,amssymb,amsthm,mathtools}}
 \\usepackage{{booktabs,multirow,tabularx}}
 \\usepackage{{graphicx}}
-\\graphicspath{{{{../}}}}
+\\graphicspath{{{{{spec.fig_subdir}}}}}
 \\usepackage{{xcolor}}
 \\usepackage{{microtype}}
 \\emergencystretch=2em
 \\usepackage[section]{{placeins}}
 \\usepackage[hypertexnames=false,colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{{hyperref}}
 
+\\newtheorem{{theorem}}{{Theorem}}
 \\newtheorem{{proposition}}{{Proposition}}
 \\newtheorem{{remark}}{{Remark}}
 \\newcounter{{algorithm}}
@@ -132,10 +148,14 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 
 \\title{{{title_text}}}
 
+\\ifanonymous
+\\author{{Anonymous Author(s)}}
+\\else
 \\author[inst1]{{Long Chau Do\\corref{{cor1}}}}
 \\ead{{dolong211098@gmail.com}}
 \\cortext[cor1]{{Corresponding author.}}
 \\address[inst1]{{Independent Researcher, United States}}
+\\fi
 
 \\begin{{abstract}}
 {abstract_body}
@@ -149,7 +169,7 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 
 \\begin{{keyword}}
 {spec.keywords_els}
-\\JEL {spec.jel}
+{spec.class_code_macro} {spec.class_code_val}
 \\end{{keyword}}
 
 \\end{{frontmatter}}
@@ -164,7 +184,7 @@ The author declares that there are no known competing financial interests or per
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \\bibliographystyle{{elsarticle-num}}
-\\bibliography{{../references}}
+\\bibliography{{{spec.bib_stem}}}
 
 \\end{{document}}
 """

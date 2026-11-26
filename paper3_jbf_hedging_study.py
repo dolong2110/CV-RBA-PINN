@@ -1639,21 +1639,22 @@ def run_upgraded_synthetic_suite():
     # 1b. Add flagship M3_sech_80 on exact same ATM Call scenarios (v0=0.01 and v0=0.04, 15,000 paths, seed=42)
     atm_sech_res = {}
     for sc_key, v0_s in (("v0_001", 0.01), ("v0_004", 0.04)):
-        res_s = hb.run_hedging_scenario(
+        res_s, _, _ = hb.run_hedging_scenario(
             p_tup, {"M3_sech_80": models["M3_sech_80"]},
             f0=100.0, v0=v0_s, T_liab=0.05, T_b1=0.10, T_b2=0.50,
             K_liab=100.0, K_b1=100.0, K_b2=100.0, n_steps=25, n_paths=15000, seed=42,
         )
         atm_sech_res[sc_key] = {
-            "delta_M3_sech_80": res_s["delta_only"]["M3_sech_80"],
-            "dgv_M3_sech_80": res_s["dgv"]["M3_sech_80"],
-            "dgv_exact": res_s["dgv"]["Exact Fourier"],
+            "delta_M3_sech_80": res_s["delta_hedge"]["M3_sech_80"],
+            "dgv_M3_sech_80": res_s["dgv_hedge"]["M3_sech_80"],
+            "dgv_exact": res_s["dgv_hedge"]["Exact Fourier"],
         }
 
-    # 2. Misspecified Bates SVJ Ground Truth (lambda=0.80, mu_J=-0.12, sig_J=0.15; 10,000 paths, 25 steps)
-    bp = bmod.BatesSVJ()
+    # 2. Misspecified Bates SVJ Ground Truth (lambda=0.80, mu_J=-0.12, sig_J=0.15; 5,000 paths, 25 steps)
+    # Note: for lam*tau <= 0.40, Poisson tail P(N >= 14) < 1e-16, so n_merton=14 is exact to machine precision!
+    bp = bmod.BatesSVJ(n_merton=14)
     rng = np.random.default_rng(2026)
-    n_pb = 10000
+    n_pb = 5000
     Fb = np.empty((n_steps + 1, n_pb)); Vb = np.empty((n_steps + 1, n_pb))
     Fb[0] = 100.0; Vb[0] = 0.04
     logF = np.full(n_pb, math.log(100.0))
@@ -1686,18 +1687,20 @@ def run_upgraded_synthetic_suite():
 
     fn_m3_bates = _load_bates_2d("runs/bates/M3_bates_BATES_seed0.pt", "M3")
     fn_b0_bates = _load_bates_2d("runs/bates/B0_bates_BATES_seed0.pt", "B0")
-    # Also diffusive Heston M3_param_plus bound to (bp.kappa, bp.theta, bp.xi, bp.rho) -> misspecified diffusion!
     ckptp = torch.load("runs/param/checkpoints/M3_param_plus_seed0.pt", map_location="cpu", weights_only=True)
     netp = cvpinn.Mlp(10, width=int(ckptp["width"]), depth=4); netp.load_state_dict(ckptp["state_dict"]); netp.eval()
     up = cp8.make_correction_param(netp, cvpinn.Domain(v_max=0.5), cp8.ParamBox(), extra_scales=True)
     fn_diff_misspec = cp8.bind_params(cp8.make_price_param(up, "expected"), cvpinn.Heston(bp.kappa, bp.theta, bp.xi, bp.rho))
 
-    # Price truth along Bates paths using M3_bates (0.06% price accuracy vs exact Bates Fourier) + exact terminal payoff
+    # Price truth along Bates paths using M3_bates (torch.no_grad for fast mark prices!) + exact terminal payoff
     b1_bm = np.empty((n_steps + 1, n_pb)); b2_bm = np.empty((n_steps + 1, n_pb))
-    for k in range(n_steps + 1):
-        tk = k * dt
-        b1_bm[k] = hb.eval_pinn_sens(fn_m3_bates, Fb[k], Vb[k], 100.0, T_b1 - tk)[0]
-        b2_bm[k] = hb.eval_pinn_sens(fn_m3_bates, Fb[k], Vb[k], 100.0, T_b2 - tk)[0]
+    with torch.no_grad():
+        for k in range(n_steps + 1):
+            tk = k * dt
+            xt = torch.tensor(np.log(Fb[k] / 100.0), dtype=torch.float64)
+            vt = torch.tensor(np.clip(Vb[k], 0.0, 0.495), dtype=torch.float64)
+            b1_bm[k] = 100.0 * fn_m3_bates(xt, vt, torch.full_like(xt, T_b1 - tk)).numpy()
+            b2_bm[k] = 100.0 * fn_m3_bates(xt, vt, torch.full_like(xt, T_b2 - tk)).numpy()
     p0_bates = float(bmod.bates_eval_grid(bp, taus=[T_liab], vs=[0.04], zs=[0.0])[1]["c"][0, 0, 0] * 100.0)
     pay_b = np.maximum(Fb[-1] - 100.0, 0.0)
     df_b = Fb[1:] - Fb[:n_steps]; db1_b = b1_bm[1:] - b1_bm[:n_steps]; db2_b = b2_bm[1:] - b2_bm[:n_steps]
@@ -1737,118 +1740,138 @@ def run_upgraded_synthetic_suite():
 def build_paper3_vector_figures(report, mar_errs, spx168_errs):
     os.makedirs(FIG_DIR, exist_ok=True)
     plt.rcParams.update({"font.size": 9.5, "axes.titlesize": 10.5, "axes.labelsize": 9.5})
+    n_oos_168 = int(report["spx_168day_1d"]["n_days"])
 
-    # Fig P3-1: Hedging-Native Conditioning, Leverage, & Synthetic Stress Test (replaces recycled Fig 11!)
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.3), gridspec_kw={"wspace": 0.28})
+    # Fig P3-1: Hedging-Native Conditioning, OTM Put + TC, & Misspecified Bates SVJ Jump Ground Truth
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.4))
+    fig.subplots_adjust(wspace=0.28, top=0.90, bottom=0.20)
     otm = report["synthetic_stress"]["otm_put_tc"]
     order_s = ["B0", "M1", "M3_param_plus", "M3_rar_80", "M3_sech_80", "Exact Fourier"]
     cols_s = ["#d62728", "#1f77b4", "#9467bd", "#2ca02c", "#17becf", "#222222"]
     x = np.arange(len(order_s))
     axes[0].bar(x - 0.18, [otm["dgv_gross"][k]["rmse_pnl"] for k in order_s], 0.36, color=cols_s, alpha=0.9, label="Gross DGV RMSE")
     axes[0].bar(x + 0.18, [otm["dgv_net_tc"][k]["rmse_pnl"] for k in order_s], 0.36, color=cols_s, alpha=0.45, hatch="//", label="Net of 50bp TC")
+    axes[0].axhline(otm["unhedged"]["rmse_pnl"], color="#555555", ls="--", lw=1.1, label="Unhedged Put ($0.42)")
     axes[0].set_xticks(x); axes[0].set_xticklabels(order_s, rotation=24, ha="right", fontsize=8.3)
+    axes[0].set_ylim(0.0, 0.96)
     axes[0].set_ylabel("Replication RMSE (USD)"); axes[0].set_title("OTM Put ($K=95$) DGV + TC ($v_0=0.01$)")
-    axes[0].grid(axis="y", alpha=0.25); axes[0].legend(fontsize=8.0)
+    axes[0].grid(axis="y", alpha=0.25); axes[0].legend(fontsize=7.8, loc="upper right")
 
     # Panel 2: Empirical 2x2 Condition Number & Cap-Clipping across 168-day SPX Archive
     p168 = report["spx_168day_1d"]["strategies"]
-    dgv_k = ["B0_PINN_DGV", "BS_DGV", "SABR_DGV", "CV_RBA_PINN_DGV", "CV_RBA_SS_Smile_DGV", "Exact_Fourier_DGV"]
-    dgv_l = ["B0", "BS", "SABR", "CV-RBA", "SS-Smile", "Fourier"]
-    axes[1].bar(np.arange(len(dgv_k)), [p168[k].get("median_cond_A", 0.0) for k in dgv_k], color=["#d62728", "#ff7f0e", "#8c564b", "#2ca02c", "#9467bd", "#222222"], alpha=0.88)
-    axes[1].set_xticks(np.arange(len(dgv_k))); axes[1].set_xticklabels(dgv_l, rotation=20, ha="right")
+    dgv_k = ["B0_PINN_DGV", "BS_DGV", "SABR_DGV", "CV_RBA_PINN_DGV", "CV_RBA_SS_Smile_DGV", "CV_RBA_SM_Smile_DGV", "Exact_Fourier_DGV"]
+    dgv_l = ["B0", "BS", "SABR", "CV-RBA", "SS-Smile", "SM-Smile", "Fourier"]
+    dgv_c = ["#d62728", "#ff7f0e", "#8c564b", "#2ca02c", "#9467bd", "#e377c2", "#222222"]
+    vals_k = [p168[k].get("median_cond_A", 0.0) for k in dgv_k]
+    bars_k = axes[1].bar(np.arange(len(dgv_k)), vals_k, color=dgv_c, alpha=0.88)
+    for b_i, (bar, k_s) in enumerate(zip(bars_k, dgv_k)):
+        cl = p168[k_s].get("clip_rate_pct", 0.0)
+        axes[1].text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + 0.16, f"{cl:.1f}%" if cl > 0 else "0%", ha="center", va="bottom", fontsize=7.5)
+    axes[1].set_xticks(np.arange(len(dgv_k))); axes[1].set_xticklabels(dgv_l, rotation=22, ha="right", fontsize=8.3)
+    axes[1].set_ylim(0.0, max(vals_k) * 1.16)
     axes[1].set_ylabel("Median $2\\times 2$ Condition Number $\\kappa(A)$")
-    axes[1].set_title("Empirical DGV Conditioning (137 OOS Days)")
+    axes[1].set_title(f"DGV Conditioning & Clip Rate ({n_oos_168} OOS Days)")
     axes[1].grid(axis="y", alpha=0.25)
 
-    # Panel 3: Misspecified Bates SVJ Ground Truth (Diffusive vs. Jump-Aware PINN)
+    # Panel 3: Misspecified Bates SVJ Ground Truth (MAE & 95% VaR Loss — non-jump vs. jump fidelity)
     bt = report["synthetic_stress"]["bates_jump_truth"]
     bk = ["B0_bates", "Diffusive_Heston_M3", "M3_bates_SVJ"]
     bl = ["B0 Bates", "Diffusive M3\n(Misspec.)", "M3 Bates SVJ\n(Jump-Aware)"]
     xb = np.arange(len(bk))
-    axes[2].bar(xb - 0.18, [bt["delta"][k]["rmse_pnl"] for k in bk], 0.36, color="#7f7f7f", alpha=0.75, label="Delta-Only")
-    axes[2].bar(xb + 0.18, [bt["dgv"][k]["rmse_pnl"] for k in bk], 0.36, color=["#d62728", "#ff7f0e", "#2ca02c"], alpha=0.92, label="DGV Hedge")
-    axes[2].set_xticks(xb); axes[2].set_xticklabels(bl)
-    axes[2].set_ylabel("Replication RMSE (USD)"); axes[2].set_title("Misspecified Bates SVJ Jump Ground Truth")
-    axes[2].grid(axis="y", alpha=0.25); axes[2].legend(fontsize=8.0)
+    axes[2].bar(xb - 0.18, [bt["dgv"][k]["mae_pnl"] for k in bk], 0.36, color=["#d62728", "#ff7f0e", "#2ca02c"], alpha=0.92, label="DGV MAE (USD)")
+    axes[2].bar(xb + 0.18, [bt["dgv"][k]["var_95_loss"] for k in bk], 0.36, color=["#d62728", "#ff7f0e", "#2ca02c"], alpha=0.42, hatch="//", label="DGV 95% VaR Loss (USD)")
+    axes[2].set_xticks(xb); axes[2].set_xticklabels(bl, fontsize=8.5)
+    axes[2].set_ylim(0.0, 0.72)
+    axes[2].set_ylabel("Replication Error (USD)"); axes[2].set_title("Bates SVJ Jump Truth (DGV MAE & VaR95)")
+    axes[2].grid(axis="y", alpha=0.25); axes[2].legend(fontsize=7.8, loc="upper right")
 
-    fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig_p3_1_conditioning_and_synthetic.pdf"), bbox_inches="tight")
     plt.close(fig)
 
     # Fig P3-2: Multi-Regime Empirical 1-Day Hedging (168d SPX OOS, Full 21/21 Mar 2020 Crash, & Signed Tail Density)
-    fig, axes = plt.subplots(1, 3, figsize=(15.6, 4.6), gridspec_kw={"wspace": 0.28})
+    fig, axes = plt.subplots(1, 3, figsize=(15.8, 4.7))
+    fig.subplots_adjust(wspace=0.27, top=0.90, bottom=0.24)
     st_plot = [
         ("BS_Delta", "BS $\\Delta$", "#1f77b4"),
         ("HW_P_MV_Delta", "HW $\\mathbb{P}$-MV", "#17becf"),
-        ("CV_RBA_P_MV_Delta", "CV-RBA $\\mathbb{P}$-MV", "#2b8cbe"),
+        ("CV_RBA_Q_MV_Delta", "CV-RBA $\\mathbb{Q}$-MV", "#2b8cbe"),
         ("RufWang_Stat_Delta", "Ruf-Wang", "#756bb1"),
         ("B0_PINN_DGV", "B0 DGV", "#d62728"),
         ("BS_DGV", "BS DGV", "#ff7f0e"),
         ("SABR_DGV", "SABR DGV", "#8c564b"),
         ("CV_RBA_PINN_DGV", "CV-RBA DGV", "#2ca02c"),
         ("CV_RBA_SS_Smile_DGV", "SS-Smile DGV", "#9467bd"),
+        ("CV_RBA_SM_Smile_DGV", "SM-Smile DGV", "#e377c2"),
         ("Exact_Fourier_DGV", "Fourier DGV", "#222222"),
     ]
     for ax_i, (p_key, title) in enumerate([
-        ("spx_168day_1d", "168-Day SPX Archive (137 OOS Days)"),
+        ("spx_168day_1d", f"168-Day SPX Archive ({n_oos_168} OOS Days)"),
         ("wrds_mar2020_full21d", "March 2020 COVID (All 21/21 Days)"),
     ]):
         ax = axes[ax_i]
         sd = report[p_key]["strategies"]
         xi = np.arange(len(st_plot))
-        ax.bar(xi - 0.18, [sd[k]["centered_std"] for k, _, _ in st_plot], 0.36, color=[c for _, _, c in st_plot], alpha=0.92, label="Centered Std ($)")
-        ax.bar(xi + 0.18, [sd[k]["signed_cvar95_loss"] for k, _, _ in st_plot], 0.36, color=[c for _, _, c in st_plot], alpha=0.38, hatch="//", label="Signed 95% CVaR Loss ($)")
-        ax.set_xticks(xi); ax.set_xticklabels([l for _, l, _ in st_plot], rotation=32, ha="right", fontsize=7.8)
-        ax.set_ylabel("1-Day Hedging Risk ($ / SPX pt)"); ax.set_title(title)
+        v_std = [sd[k]["centered_std"] for k, _, _ in st_plot]
+        v_cv = [sd[k]["signed_cvar95_loss"] for k, _, _ in st_plot]
+        ax.bar(xi - 0.18, v_std, 0.36, color=[c for _, _, c in st_plot], alpha=0.92, label="Centered Std (USD)")
+        ax.bar(xi + 0.18, v_cv, 0.36, color=[c for _, _, c in st_plot], alpha=0.38, hatch="//", label="Signed 95% CVaR Loss (USD)")
+        ax.set_xticks(xi); ax.set_xticklabels([l for _, l, _ in st_plot], rotation=35, ha="right", fontsize=7.6)
+        ax.set_ylim(0.0, max(v_cv) * 1.22)
+        ax.set_ylabel("1-Day Hedging Risk (USD / SPX pt)"); ax.set_title(title)
         ax.grid(axis="y", alpha=0.25)
         if ax_i == 0:
             ax.legend(fontsize=7.8, loc="upper right")
 
-    # Panel 3: Signed Tail-Loss Distribution on Full 21/21 March 2020 COVID Crash!
+    # Panel 3: Signed Tail-Loss Distribution on Full 21/21 March 2020 COVID Crash
     ax2 = axes[2]
     bins = np.linspace(-60.0, 80.0, 57)
     for k, lbl, col in [
         ("BS_Delta", "BS $\\Delta$", "#1f77b4"),
-        ("CV_RBA_P_MV_Delta", "CV-RBA $\\mathbb{P}$-MV", "#17becf"),
+        ("CV_RBA_Q_MV_Delta", "CV-RBA $\\mathbb{Q}$-MV", "#17becf"),
         ("B0_PINN_DGV", "B0 PINN DGV", "#d62728"),
-        ("CV_RBA_SS_Smile_DGV", "SS-Smile CV-RBA DGV", "#9467bd"),
+        ("CV_RBA_SM_Smile_DGV", "SM-Smile CV-RBA", "#e377c2"),
+        ("CV_RBA_SS_Smile_DGV", "SS-Smile CV-RBA", "#9467bd"),
     ]:
-        losses = -np.asarray(mar_errs[k])  # positive = loss!
+        losses = -np.asarray(mar_errs[k])
         ax2.hist(np.clip(losses, -60, 80), bins=bins, density=True, histtype="step", lw=1.8, color=col, label=lbl)
     ax2.axvline(0.0, color="k", lw=0.9, ls="--")
-    ax2.set_xlabel("Realized 1-Day Loss = $-\\mathrm{PnL}$ ($ / SPX pt)")
+    ax2.set_xlabel("Realized 1-Day Loss ($-\\mathrm{PnL}$, USD / SPX pt)")
     ax2.set_ylabel("Empirical Density"); ax2.set_title("March 2020 Full Crash Signed Loss Tail")
-    ax2.grid(alpha=0.25); ax2.legend(fontsize=7.8, loc="upper right")
+    ax2.grid(alpha=0.25); ax2.legend(fontsize=7.6, loc="upper right")
 
-    fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig_p3_2_empirical_multiregime_and_tail.pdf"), bbox_inches="tight")
     plt.close(fig)
 
-    # Fig P3-3: Transaction-Cost Risk-Cost Frontier (0/25/50/100% Half-Spread) & Multi-Day Cumulative Rebalancing (5d/10d)
-    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.4), gridspec_kw={"wspace": 0.28})
+    # Fig P3-3: Transaction-Cost Risk-Cost Frontier (0/25/50/100% Half-Spread) & Multi-Day Cumulative Rebalancing (5d) + OTC
+    fig, axes = plt.subplots(1, 3, figsize=(15.6, 4.5))
+    fig.subplots_adjust(wspace=0.28, top=0.90, bottom=0.18)
     lvls = ["0pct", "25pct", "50pct", "100pct"]
     x_tc = [0, 25, 50, 100]
     for ax_i, (p_key, title) in enumerate([
-        ("spx_168day_1d", "1-Day TC Frontier (137 OOS Days)"),
+        ("spx_168day_1d", f"1-Day TC Frontier ({n_oos_168} OOS Days)"),
         ("multiday_5d", "5-Day Cumulative Rebalancing TC Frontier"),
     ]):
         ax = axes[ax_i]
         sd = report[p_key]["strategies"]
+        ymax = 0.0
         for k, lbl, col, mk in [
             ("BS_Delta", "BS $\\Delta$", "#1f77b4", "o"),
-            ("CV_RBA_P_MV_Delta", "CV-RBA $\\mathbb{P}$-MV", "#17becf", "s"),
+            ("HW_P_MV_Delta" if "HW_P_MV_Delta" in sd else "CV_RBA_P_MV_Delta",
+             "HW $\\mathbb{P}$-MV" if "HW_P_MV_Delta" in sd else "CV-RBA $\\mathbb{P}$-MV", "#17becf", "s"),
             ("BS_DGV", "BS DGV", "#ff7f0e", "^"),
             ("SABR_DGV", "SABR DGV", "#8c564b", "v"),
             ("CV_RBA_PINN_DGV", "CV-RBA DGV", "#2ca02c", "D"),
             ("CV_RBA_SS_Smile_DGV", "SS-Smile DGV", "#9467bd", "*"),
         ]:
             vals = [sd[k]["tc_sweep"][lv]["net_cvar95_loss"] for lv in lvls]
+            ymax = max(ymax, max(vals))
             ax.plot(x_tc, vals, marker=mk, lw=1.8, color=col, label=lbl)
         ax.set_xlabel("Option Spread Friction (% of Half-Spread)")
-        ax.set_ylabel("Net-of-TC Signed 95% CVaR Loss ($)")
+        ax.set_ylabel("Net-of-TC Signed 95% CVaR Loss (USD)")
+        ax.set_ylim(0.0, ymax * 1.24 if ax_i == 0 else ymax * 1.12)
         ax.set_title(title); ax.grid(alpha=0.25)
         if ax_i == 0:
-            ax.legend(fontsize=7.6, loc="upper left")
+            ax.legend(fontsize=7.4, loc="upper left", ncol=2, frameon=True)
 
     # Panel 3: Held-Out / Unlisted Strike (OTC) Benchmark (Resolving Practitioner BS Paradox!)
     ax3 = axes[2]
@@ -1857,14 +1880,16 @@ def build_paper3_vector_figures(report, mar_errs, spx168_errs):
     ok = ["BS_ATM_Flat_DGV", "SABR_DGV", "CV_RBA_PINN_DGV", "CV_RBA_SS_Smile_DGV", "Exact_Fourier_DGV"]
     ol = ["BS Flat-IV\n(No Quote)", "SABR\nDGV", "CV-RBA\nDGV", "SS-Smile\nCV-RBA", "Fourier\nDGV"]
     xo = np.arange(len(ok))
-    ax3.bar(xo - 0.18, [otc_168[k]["centered_std"] for k in ok], 0.36, color="#2b8cbe", alpha=0.88, label="168-Day Archive ($)")
-    ax3.bar(xo + 0.18, [otc_mar[k]["centered_std"] / 5.0 for k in ok], 0.36, color="#e34a33", alpha=0.85, label="Mar 2020 Crash ($\\div 5$)")
+    v168 = [otc_168[k]["centered_std"] for k in ok]
+    vmar = [otc_mar[k]["centered_std"] / 5.0 for k in ok]
+    ax3.bar(xo - 0.18, v168, 0.36, color="#2b8cbe", alpha=0.88, label="168-Day Archive (USD)")
+    ax3.bar(xo + 0.18, vmar, 0.36, color="#e34a33", alpha=0.85, label="Mar 2020 Crash ($\\div 5$)")
     ax3.set_xticks(xo); ax3.set_xticklabels(ol, fontsize=8.0)
+    ax3.set_ylim(0.0, max(max(v168), max(vmar)) * 1.18)
     ax3.set_ylabel("Centered Hedging Std (USD)")
     ax3.set_title("Unlisted / Held-Out Strike (OTC) DGV Test")
-    ax3.grid(axis="y", alpha=0.25); ax3.legend(fontsize=7.8)
+    ax3.grid(axis="y", alpha=0.25); ax3.legend(fontsize=7.8, loc="upper right")
 
-    fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig_p3_3_tc_frontier_multiday_otc.pdf"), bbox_inches="tight")
     plt.close(fig)
     print(f"Saved 3 dedicated vector PDF figures to {FIG_DIR}/", flush=True)
