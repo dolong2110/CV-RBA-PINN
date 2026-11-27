@@ -1250,6 +1250,18 @@ def run_stage3(cache, s1, s2):
                 j["td_ref"] = td_ref
             specs.append(("_train_matched_p2_worker", j, jk, f"sech_{reg}"))
 
+    # 1b. Flagship M3_corner_80 on P2 at strong schedule (2000 Adam + 2x650 RAR-L-BFGS on 12288+3072)
+    for s in (0, 1, 2):
+        jk = f"s3_corner_P2_s{s}"
+        j = {
+            "job_key": jk,
+            "tag": "corner_P2", "arm": "M3_corner_m", "regime": "P2", "seed": s,
+            "adam_steps": 2000, "lbfgs_rounds": 2, "lbfgs_per_round": 650,
+            "n_base": 12288, "n_rar": 3072, "width": 80, "sech_alpha": 0.35,
+            "save_tag": "M3_corner_80_P2",
+        }
+        specs.append(("_train_matched_p2_worker", j, jk, "corner_P2"))
+
     # 2. Extended 3-seed alpha sweep on P2 (matched 1200 Adam + 2x350 L-BFGS; alpha=0.35 reused from Stage 2!)
     alphas = [0.00, 0.10, 0.20, 0.35, 0.50, 0.80, 1.20]
     for a_val in alphas:
@@ -1269,7 +1281,7 @@ def run_stage3(cache, s1, s2):
     for s in (1, 2):
         specs.append(("_train_b0_bates_worker", s, f"s3_b0_bates_s{s}", f"b0_bates_{s}"))
 
-    sech_p1, sech_td = [], []
+    sech_p1, sech_td, corner_p2 = [], [], []
     alpha_recs = {f"{a:.2f}": [] for a in alphas}
     alpha_recs["0.35"] = s2["matched_shootout"]["M3_sech_m"]["seeds"]
     b0_bates_recs = [s1["audited"]["BATES::B0_bates"]["seeds"][0]]
@@ -1279,6 +1291,8 @@ def run_stage3(cache, s1, s2):
             sech_p1.append(res)
         elif tag == "sech_TD":
             sech_td.append(res)
+        elif tag == "corner_P2":
+            corner_p2.append(res)
         elif tag.startswith("alpha_"):
             alpha_recs[tag.split("_")[1]].append(res)
         elif tag.startswith("b0_bates_"):
@@ -1292,11 +1306,12 @@ def run_stage3(cache, s1, s2):
             f"cv={res['buckets']['overall'].get('cv', {}).get('rel_rmse', float('nan')):.4f}",
             flush=True,
         )
-    _run_jobs_subproc(specs, max_workers=4, on_done=_on_s3)
+    _run_jobs_subproc(specs, max_workers=5, on_done=_on_s3)
 
     out = {
         "M3_sech_80_P1": aggregate_seed_audits(sorted(sech_p1, key=lambda r: r["seed"])),
         "M3_sech_80_TD": aggregate_seed_audits(sorted(sech_td, key=lambda r: r["seed"])),
+        "M3_corner_80_P2": aggregate_seed_audits(sorted(corner_p2, key=lambda r: r["seed"])),
         "B0_bates_3seed": aggregate_seed_audits(sorted(b0_bates_recs, key=lambda r: r["seed"])),
         "alpha_sweep_3seed": {
             k: aggregate_seed_audits(sorted(v, key=lambda r: r["seed"]))
@@ -1752,7 +1767,7 @@ def run_stage4(cache, s2):
             f"cxv={res['buckets']['overall']['cxv']['rel_rmse']:.4f}",
             flush=True,
         )
-    _run_jobs_subproc(specs4, max_workers=4, on_done=_on_s4)
+    _run_jobs_subproc(specs4, max_workers=5, on_done=_on_s4)
 
     out = {
         "bates_quad_gate": quad_gate,
