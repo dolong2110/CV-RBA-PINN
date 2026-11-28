@@ -35,10 +35,10 @@ SPECS: tuple[PaperSpec, ...] = (
         fig_subdir="figs_p1/",
         highlights=(
             "Expected-variance carrier cancels payoff kink, drift, and jumps down to v=0.",
-            "Improves Gauss--Newton NTK conditioning 119x--336x and cuts Gamma 78.3\\% to 1.66\\%.",
-            "Corner similarity feature cuts matched-budget Gamma 2x (2.80\\%) vs modern PINNs.",
-            "Generalizes to non-unit ATM SLV (L0!=1) and 285x sharper Split-GL-32 Bates PIDE.",
-            "Cached 2D ADI wins fixed 2D SLV; amortized 7D/10D PINNs defeat tensor scaling.",
+            "Smooth BS carrier cuts 5-batch NTK cond 28x--157x and lowers Gamma to 1.66\\%.",
+            "Corner feature cuts 10-seed Gamma to 3.51\\% vs 6.44\\% (p=0.002) and RBA.",
+            "Generalizes to non-unit ATM SLV (3.64\\%) and 2D Bates PIDEs (5.19\\% Gamma).",
+            "4D Chebyshev beats 7D affine PINNs; neural amortization targets non-affine PDEs.",
         ),
     ),
     PaperSpec(

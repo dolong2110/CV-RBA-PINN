@@ -572,5 +572,35 @@ def generate_all():
     print(f"[PASS] Generated 6 clean CSML vector PDF figures in {OUT_DIR}/", flush=True)
 
 
+def sync_to_papers():
+    """Copy the 6 regenerated vector PDFs to Paper 1 (figs_p1/) and Monograph (paper/fig22-25)."""
+    import shutil
+
+    p1_map = [
+        ("fig_csml_1_conditioning_and_collapse.pdf", os.path.join("paper", "papers", "figs_p1", "fig_p1_1_conditioning_and_collapse.pdf")),
+        ("fig_csml_2_shootout_and_ablations.pdf", os.path.join("paper", "papers", "figs_p1", "fig_p1_2_matched_shootout_and_ladder.pdf")),
+        ("fig_csml_3_error_surfaces_and_slices.pdf", os.path.join("paper", "papers", "figs_p1", "fig_p1_3_error_surfaces_and_slices.pdf")),
+        ("fig_csml_4_scaling_and_mechanisms.pdf", os.path.join("paper", "papers", "figs_p1", "fig_p1_4_convergence_scaling.pdf")),
+        ("fig_csml_5_slv_and_bates_pide.pdf", os.path.join("paper", "papers", "figs_p1", "fig_p1_5_slv_and_bates_pide.pdf")),
+        ("fig_csml_6_pareto_and_highdim.pdf", os.path.join("paper", "papers", "figs_p1", "fig_p1_6_pareto_and_highdim.pdf")),
+    ]
+    main_map = [
+        ("fig_csml_1_conditioning_and_collapse.pdf", os.path.join("paper", "fig22_ntk_and_smalltau.pdf")),
+        ("fig_csml_2_shootout_and_ablations.pdf", os.path.join("paper", "fig23_matched_shootout_10seed.pdf")),
+        ("fig_csml_4_scaling_and_mechanisms.pdf", os.path.join("paper", "fig24_scaling_and_feller.pdf")),
+        ("fig_csml_6_pareto_and_highdim.pdf", os.path.join("paper", "fig25_pareto_chebyshev.pdf")),
+    ]
+    for src_name, dst in p1_map + main_map:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(os.path.join(OUT_DIR, src_name), dst)
+    print("[PASS] Synced redesigned vector PDFs to paper/papers/figs_p1/ and paper/fig22-25.", flush=True)
+
+
 if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sync-papers", action="store_true", help="Also copy vector PDFs into Paper 1 and Monograph.")
+    args = ap.parse_args()
     generate_all()
+    if args.sync_papers:
+        sync_to_papers()

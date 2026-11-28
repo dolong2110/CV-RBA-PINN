@@ -33,8 +33,8 @@ def main() -> None:
 
     highlights = [
         "Expected-variance carrier cancels payoff kink and drift down to degenerate $v=0$.",
-        "Label-free RAR-L-BFGS reaches 1.66\\% Gamma with zero core convexity violations.",
-        "Extends to spectral TD Heston, non-affine 2D SLV (2.01\\% Gamma), and Bates PIDEs.",
+        "Corner feature cuts 10-seed Gamma to 3.51\\% vs 6.44\\% (p=0.002); full reaches 1.66\\%.",
+        "Extends to non-unit ATM SLV (3.64\\% Gamma), TD Heston, and 2D/13D Bates PIDEs.",
         "All 248 S\\&P 500 trading days (5.44M+ quotes, 2000--2026) violate Feller condition.",
         "10D/13D neural autograd speeds SPX calibration 9x--130x and verifies WRDS hedging.",
     ]
