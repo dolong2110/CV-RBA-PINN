@@ -1,10 +1,10 @@
 name: CV-RBA-PINN Verification CI
 
 on:
-  push:
-    branches: [master, main]
-  pull_request:
-    branches: [master, main]
+  workflow_dispatch:
+
+env:
+  MPLBACKEND: Agg
 
 jobs:
   verify:
@@ -22,11 +22,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
+          cache: "pip"
 
       - name: Install CPU PyTorch and runtime dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
           python -m pip install numpy scipy matplotlib pyarrow
           python -m pip install --no-deps --no-build-isolation -e .

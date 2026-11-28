@@ -41,7 +41,7 @@ where $b(x, w_{\mathrm{exp}})$ is the exact Black–Scholes (or Merton jump-diff
 | `paper/` *(untouched monograph)* | Comprehensive monograph | `paper/main.tex`, `paper/main_elsarticle.tex`, `paper/main.pdf` (`38p`), `paper/main_elsarticle.pdf` (`56p`), `paper/references.bib` (`55/55` cited), `paper/fig0..fig21*.png`, `paper/sync_elsarticle.py`, and `paper/verify_manuscripts.py`. |
 | `paper/papers/` *(3 journal papers)* | Standalone companion manuscripts | **Paper 1 (JCP)**: `paper1_pde_greeks{,_elsarticle}.pdf` (`22p`/`34p`, `46/46` `refs_paper1.bib`, `6` PDFs in `figs_p1/`); **Paper 2 (JEF)**: `paper2_spx_calibration{,_elsarticle}.pdf` (`20p`/`31p`, `46/46` `refs_paper2.bib`, `4` PDFs in `figs_p2/`); **Paper 3 (JBF)**: `paper3_dynamic_hedging{,_elsarticle}.pdf` (`20p`/`31p`, `37/37` `refs_paper3.bib`, `3` PDFs in `figs_p3/`); automated via `sync_split_papers.py` & `verify_split_papers.py` (`0%` shared figures, `<3%` 8-gram overlap). |
 | `citations/CITATION_AUDIT.md` | Cross-manuscript BibTeX audit | Automated audit of all `55` monograph and `129` standalone BibTeX entries (`100%` cited, `0` undefined, `0` uncited). |
-| `tests/` & `.github/workflows/ci.yml` | Deterministic offline verification | `24/24` CPU unit tests covering analytic PDE/PIDE gates, ADI/Fourier parity, CIR martingales, Cboe/WRDS parsing, and CLI calibration, executed automatically on Python 3.10 & 3.11 in GitHub Actions. |
+| `tests/` & `.github/workflows/ci.yml` | Deterministic offline verification | `24/24` CPU unit tests covering analytic PDE/PIDE gates, ADI/Fourier parity, CIR martingales, Cboe/WRDS parsing, and CLI calibration, runnable locally via `bash scripts/verify_all.sh` or manually on Python 3.10 & 3.11 via `workflow_dispatch`. |
 
 ---
 
