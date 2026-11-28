@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Optional SemVer reminder hook (enable via: python scripts/versioning.py install-hooks)
+if [ "${CVPINN_SKIP_VERSION_CHECK:-0}" = "1" ]; then
+  exit 0
+fi
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+if [ -f "${ROOT_DIR}/VERSION" ]; then
+  VER="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")"
+  echo "[pre-push] CV-RBA-PINN VERSION=${VER}"
+fi

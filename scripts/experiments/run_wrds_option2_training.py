@@ -15,6 +15,14 @@ across all 9 historical Wharton WRDS OptionMetrics IvyDB US SPX/SPXW datasets (7
   5. Generates `runs/wrds_optionmetrics_report.json`, `paper/fig18_wrds_multidecade_study.png`,
      and `paper/fig19_wrds_march2020_aug2025_trajectories.png`.
 """
+
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 from collections import defaultdict
 import dataclasses
 import json

@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cv-rba-pinn"
+dynamic = ["version"]
+description = "Control-Variate Residual-/Boundary-Adaptive Physics-Informed Neural Networks for Stochastic, Stochastic-Local, and Jump-Diffusion Volatility Greeks, Calibration, and Hedging"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0.0",
+    "scipy>=1.13.0",
+    "torch>=2.2.0",
+    "matplotlib>=3.8.0",
+    "pyarrow>=15.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = [
+    "cvpinn",
+    "cvpinn_tier2",
+    "cvpinn_m3",
+    "cvpinn_td",
+    "cvpinn_slv",
+    "cvpinn_bates",
+    "cvpinn_param",
+    "cvpinn_param_bates",
+    "heston_ref",
+    "heston_grid_vec",
+    "heston_adi_2d",
+    "spx_w8",
+    "diff_calibrate",
+    "hedging_backtest",
+    "empirical_spx_hedging",
+    "training_logger",
+]
+
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "scripts/experiments", "scripts/studies"]
+testpaths = ["tests"]

@@ -1,4 +1,12 @@
 """Regression and mathematical gate tests for Tier-1 Time-Dependent Heston modules."""
+
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 import math
 import os
 import unittest

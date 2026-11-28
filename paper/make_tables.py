@@ -6,6 +6,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "src"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "experiments"))
 
 ARMS = ("B0", "M1", "A1", "A2a", "A2b")
 PARAMS = ("P1", "P2")

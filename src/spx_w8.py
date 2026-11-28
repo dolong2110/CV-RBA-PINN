@@ -52,6 +52,7 @@ def _parse_dt(val):
         "%Y%m%d",
         "%a %b %d %Y",
         "%b %d %Y",
+        "%B %d %Y",
         "%B %d, %Y",
     ):
         try:

@@ -6,6 +6,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "src"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "experiments"))
 
 ARMS = ("B0_td", "M1_td", "A1_td", "A2b_td")
 SEEDS = (0, 1, 2, 3, 4)

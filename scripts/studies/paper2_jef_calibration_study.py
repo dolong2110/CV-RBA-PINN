@@ -29,6 +29,14 @@ Executes all clean, confound-free empirical and methodological studies for Paper
 """
 from __future__ import annotations
 
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
+
 from collections import defaultdict
 import csv
 import glob

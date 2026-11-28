@@ -4,6 +4,14 @@
   - cvpinn_m3.py M3_sech_80 structural wing envelope
   - cvpinn_slv.py non-affine Heston-SLV Gates G2_slv & G3_slv
 """
+
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 import math
 import os
 import subprocess
@@ -91,8 +99,11 @@ class TestExtensions(unittest.TestCase):
             out_j = os.path.join(tmp, "out.json")
             dc._make_noisy_chain(f1, "2026-11-18 14:30:00", exp_t1, 0.040, hr.P_FELLER_BAD, noise_bps=0.5, seed=1)
             dc._make_noisy_chain(f2, "2026-11-19 14:30:00", exp_t2, 0.055, hr.P_FELLER_BAD, noise_bps=0.5, seed=2)
+            spx_script = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "spx_w8.py"
+            )
             proc = subprocess.run(
-                [sys.executable, "spx_w8.py", "--t1", f1, "--t2", f2, "--diff-cal", "--out", out_j],
+                [sys.executable, spx_script, "--t1", f1, "--t2", f2, "--diff-cal", "--out", out_j],
                 capture_output=True, text=True, check=True,
             )
             self.assertIn("differentiable", proc.stdout)

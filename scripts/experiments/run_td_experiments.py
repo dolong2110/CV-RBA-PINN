@@ -7,6 +7,14 @@ Subcommands:
   benchmark  Train B0_td, M1_td, A1_td, A2b_td across seeds in float64 using ProcessPoolExecutor.
   summarize  Aggregate runs/td/*_TD_seed*.json into runs/td_summary.json.
 """
+
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 import argparse
 import cmath
 from concurrent.futures import ProcessPoolExecutor, as_completed

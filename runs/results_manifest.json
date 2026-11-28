@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "code_version": "1.0.0",
+  "git_rev": "b0c1c09",
+  "frozen_artifact_count": 23,
+  "manuscripts": {
+    "monograph": {
+      "title": "CV-RBA-PINN Comprehensive Monograph",
+      "tex": "paper/main.tex",
+      "elsarticle_tex": "paper/main_elsarticle.tex",
+      "pdf": "paper/main.pdf",
+      "elsarticle_pdf": "paper/main_elsarticle.pdf",
+      "bib": "paper/references.bib",
+      "verifier": "paper/verify_manuscripts.py",
+      "primary_reports": [
+        "runs/final_report_log.json",
+        "runs/priority4_multiseed_and_alpha_report.json",
+        "runs/real_data_accuracy_upgrade_summary.json"
+      ]
+    },
+    "paper1_jcp": {
+      "target_journal": "Journal of Computational Physics",
+      "tex": "paper/papers/paper1_pde_greeks.tex",
+      "elsarticle_tex": "paper/papers/paper1_pde_greeks_elsarticle.tex",
+      "pdf": "paper/papers/paper1_pde_greeks.pdf",
+      "elsarticle_pdf": "paper/papers/paper1_pde_greeks_elsarticle.pdf",
+      "bib": "paper/papers/refs_paper1.bib",
+      "figures_dir": "paper/papers/figs_p1",
+      "study_script": "scripts/studies/paper1_jcp_pde_study.py",
+      "report_json": "runs/paper1_jcp_pde_report.json"
+    },
+    "paper2_jef": {
+      "target_journal": "Journal of Empirical Finance",
+      "tex": "paper/papers/paper2_spx_calibration.tex",
+      "elsarticle_tex": "paper/papers/paper2_spx_calibration_elsarticle.tex",
+      "pdf": "paper/papers/paper2_spx_calibration.pdf",
+      "elsarticle_pdf": "paper/papers/paper2_spx_calibration_elsarticle.pdf",
+      "bib": "paper/papers/refs_paper2.bib",
+      "figures_dir": "paper/papers/figs_p2",
+      "study_script": "scripts/studies/paper2_jef_calibration_study.py",
+      "report_json": "runs/paper2_jef_calibration_report.json"
+    },
+    "paper3_jbf": {
+      "target_journal": "Journal of Banking & Finance",
+      "tex": "paper/papers/paper3_dynamic_hedging.tex",
+      "elsarticle_tex": "paper/papers/paper3_dynamic_hedging_elsarticle.tex",
+      "pdf": "paper/papers/paper3_dynamic_hedging.pdf",
+      "elsarticle_pdf": "paper/papers/paper3_dynamic_hedging_elsarticle.pdf",
+      "bib": "paper/papers/refs_paper3.bib",
+      "figures_dir": "paper/papers/figs_p3",
+      "study_script": "scripts/studies/paper3_jbf_hedging_study.py",
+      "report_json": "runs/paper3_jbf_hedging_report.json"
+    }
+  },
+  "manifests": {
+    "sha256": "runs/manifest_sha256.json",
+    "training_history": "runs/training_history_log.jsonl",
+    "citation_audit": "citations/CITATION_AUDIT.md",
+    "experiment_log": "EXPERIMENT_LOG.md"
+  }
+}

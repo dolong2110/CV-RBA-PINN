@@ -8,6 +8,14 @@ Standard library + heston_ref.py only (as audited on 17 November 2026):
   T14: Exact non-central chi-square CIR exceedance P(v_tau > v_max | v_0) + MC cross-check
   T15: 60-digit Decimal (tau - beta) cancellation, analytical RBA S(k), and time-dependent Heston RK4
 """
+
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 from decimal import Decimal, getcontext
 import math
 import random

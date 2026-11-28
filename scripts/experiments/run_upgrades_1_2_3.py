@@ -6,6 +6,14 @@ Executes with zero CPU thread contention and logs EVERY training run via `traini
   3. Completes 3-seed non-affine `Heston-SLV` (`seeds 0, 1, 2` for `B0_slv` & `M3_slv`) and writes `runs/slv/slv_3seed_summary.json`.
   4. Runs 2D nonlocal `Bates SVJ` jump-diffusion PIDE control-variate benchmark & crash-skew calibration (`cvpinn_bates.py`).
 """
+
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+for _sub in ("src", _os.path.join("scripts", "experiments"), _os.path.join("scripts", "studies")):
+    _p = _os.path.join(_REPO_ROOT, _sub)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
+
 import json
 import os
 
