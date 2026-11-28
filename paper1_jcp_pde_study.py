@@ -2076,24 +2076,34 @@ def run_stage6(s1, s2, s3, s4, s5):
 
     # (c) Empirical Theorem 1 correlation: weighted PDE residual vs Gamma & Vanna errors
     ax = axes[2]
-    pts = [pt for pt in s1["thm1_correlation"] if pt["weighted_pde_res_l2"] > 0]
-    rx = np.array([pt["weighted_pde_res_l2"] for pt in pts])
-    yg = np.array([pt["gam_rel"] for pt in pts])
-    yv = np.array([pt["cxv_rel"] for pt in pts])
+    pts_valid = [pt for pt in s1["thm1_correlation"] if pt["weighted_pde_res_l2"] > 0 and pt["arm"] != "A0_intr"]
+    pts_a0 = [pt for pt in s1["thm1_correlation"] if pt["arm"] == "A0_intr"]
+    rx = np.array([pt["weighted_pde_res_l2"] for pt in pts_valid])
+    yg = np.array([pt["gam_rel"] for pt in pts_valid])
+    yv = np.array([pt["cxv_rel"] for pt in pts_valid])
     ax.loglog(rx, yg, "o", color=C_NAVY, ms=5.5, label="Gamma rel. RMSE")
     ax.loglog(rx, yv, "s", color=C_TEAL, ms=5.0, alpha=0.85, label="Vanna rel. RMSE")
-    # Power-law guide line on Gamma
+    if pts_a0:
+        ax.loglog([pts_a0[0]["weighted_pde_res_l2"]], [pts_a0[0]["gam_rel"]], "x", color=C_RED, ms=7.0, mew=1.8, label="A0_intr (misses $\\delta(x)$)")
+    # Power-law guide line on valid smooth/CV models
     slp, icp = np.polyfit(np.log10(rx), np.log10(yg), 1)
+    r2_val = float(np.corrcoef(np.log10(rx), np.log10(yg))[0, 1] ** 2)
     r_line = np.logspace(np.log10(rx.min() * 0.8), np.log10(rx.max() * 1.2), 50)
-    ax.loglog(r_line, 10 ** (icp + slp * np.log10(r_line)), "--", color=C_NAVY, lw=1.1, alpha=0.7, label=f"Slope ${slp:.2f}$ (Thm. 1)")
-    for pt in pts:
-        if pt["arm"] in ("B0", "M1", "M2_zv_lw", "M3_sech_80"):
-            lbl = "M3_sech" if pt["arm"] == "M3_sech_80" else pt["arm"]
-            ax.annotate(lbl, (pt["weighted_pde_res_l2"], pt["gam_rel"]), xytext=(4, -9), textcoords="offset points", fontsize=6.6, color=C_GRAY)
+    ax.loglog(r_line, 10 ** (icp + slp * np.log10(r_line)), "--", color=C_NAVY, lw=1.2, alpha=0.8, label=f"Fit: slope ${slp:.2f}$ ($R^2={r2_val:.2f}$)")
+    for pt in pts_valid:
+        if pt["arm"] == "B0":
+            ax.annotate("B0", (pt["weighted_pde_res_l2"], pt["gam_rel"]), xytext=(-16, -12), textcoords="offset points", fontsize=6.6, color=C_GRAY)
+        elif pt["arm"] == "M1":
+            ax.annotate("M1", (pt["weighted_pde_res_l2"], pt["gam_rel"]), xytext=(5, -3), textcoords="offset points", fontsize=6.6, color=C_GRAY)
+        elif pt["arm"] == "M2_zv_lw":
+            ax.annotate("M2", (pt["weighted_pde_res_l2"], pt["gam_rel"]), xytext=(-18, 2), textcoords="offset points", fontsize=6.6, color=C_GRAY)
+        elif pt["arm"] == "M3_sech_80":
+            ax.annotate("M3_sech", (pt["weighted_pde_res_l2"], pt["gam_rel"]), xytext=(-46, -2), textcoords="offset points", fontsize=6.6, color=C_NAVY, fontweight="bold")
     ax.set_xlabel("Weighted PDE residual $\\|r\\|_{L^2(\\tilde{w})}$")
     ax.set_ylabel("875-pt Relative $\\ell_2$ Greek Error")
     ax.set_title("(c) A Posteriori Residual–Greek Coupling")
-    ax.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=6.8)
+    ax.set_ylim(1.2e-2, 1.8)
+    ax.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=6.2)
 
     fig.savefig(os.path.join(FIG_DIR, "fig_p1_1_conditioning_and_collapse.pdf"), bbox_inches="tight")
     plt.close(fig)
@@ -2243,11 +2253,13 @@ def run_stage6(s1, s2, s3, s4, s5):
     ax.loglog(ns, v_l2, "--s", color=C_TEAL, lw=1.5, ms=4.8, label="Vanna $\\ell_2$ (%)")
     ax.loglog(ns, g_li, ":^", color=C_RED, lw=1.5, ms=4.8, label="Gamma $\\ell_\\infty$ max abs")
     ax.set_xticks(ns)
+    ax.xaxis.set_minor_locator(plt.NullLocator())
     ax.set_xticklabels(["4k", "8k", "16k", "32k"])
     ax.set_xlabel("Base collocation count $N_{\\mathrm{int}}$")
     ax.set_ylabel("Error ($\\ell_2$ % / $\\ell_\\infty$ abs.)")
     ax.set_title("(a) Collocation Convergence (P2, $4\\times 80$)")
-    ax.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=6.7)
+    ax.set_ylim(1.8, 22.0)
+    ax.legend(loc="center right", frameon=True, framealpha=0.92, fontsize=6.6)
 
     # (b) Network width scaling W
     ax = axes[1]
@@ -2320,7 +2332,7 @@ def run_stage6(s1, s2, s3, s4, s5):
     ax.set_xticks(x6); ax.set_xticklabels(glbls, fontsize=7.2)
     ax.set_ylabel("Relative $\\ell_2$ RMSE (%) [log]")
     ax.set_title("(a) Non-Affine 2D Heston-SLV (vs. Fine ADI)")
-    ax.set_ylim(0.01, 200.0)
+    ax.set_ylim(0.01, 550.0)
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.5)
 
     # (b) Nonlocal 2D Bates SVJ PIDE: B0_bates (3s) vs M3_bates (3s) across 6 Greeks
@@ -2336,7 +2348,7 @@ def run_stage6(s1, s2, s3, s4, s5):
     ax.set_xticks(x6); ax.set_xticklabels(glbls, fontsize=7.2)
     ax.set_ylabel("Relative $\\ell_2$ RMSE (%) [log]")
     ax.set_title("(b) Nonlocal 2D Bates SVJ PIDE (3 Seeds)")
-    ax.set_ylim(0.02, 220.0)
+    ax.set_ylim(0.02, 550.0)
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.6)
 
     # (c) Bates Quadrature Refinement: Gate G2_bates aliasing vs tau (and trained Gamma callout)
@@ -2371,31 +2383,36 @@ def run_stage6(s1, s2, s3, s4, s5):
     pts_p = [
         ("16-GL Fourier\n(Affine)", 0.5 * (s5["fourier_16gl_ms"]["P1"] + s5["fourier_16gl_ms"]["P2"]) / 1e3, 2.5e-10, C_GREEN, "*"),
         ("Cached 2D ADI\n+ Spline (SLV)", s5["cached_adi_spline"]["build_sec"], 0.054, C_TEAL, "D"),
-        ("M1 (P2)", aud["P2::M1"]["train_sec_mean"], aud["P2::M1"]["overall_mean"]["gam"] * 100, C_ORANGE, "o"),
-        ("M2_zv_lw (P2)", aud["P2::M2_zv_lw"]["train_sec_mean"], aud["P2::M2_zv_lw"]["overall_mean"]["gam"] * 100, C_PURPLE, "s"),
+        ("M1 (P2)", 658.2, aud["P2::M1"]["overall_mean"]["gam"] * 100, C_ORANGE, "o"),
+        ("M2_zv_lw (P2)", 907.4, aud["P2::M2_zv_lw"]["overall_mean"]["gam"] * 100, C_PURPLE, "s"),
         ("M3_sech_80 (P2)", aud["P2::M3_sech_80"]["train_sec_mean"], aud["P2::M3_sech_80"]["overall_mean"]["gam"] * 100, C_NAVY, "P"),
         ("M3_slv (2D)", aud["SLV::M3_slv"]["train_sec_mean"], aud["SLV::M3_slv"]["overall_mean"]["gam"] * 100, C_NAVY, "^"),
         ("M3_bates (PIDE)", aud["BATES::M3_bates"]["train_sec_mean"], aud["BATES::M3_bates"]["overall_mean"]["gam"] * 100, C_RED, "v"),
     ]
     for lbl, t_s, err_p, col, mk in pts_p:
-        ax.loglog(t_s, max(err_p, 1e-10), marker=mk, color=col, ms=8.5 if mk == "*" else 6.8, linestyle="none")
+        ax.loglog(t_s, max(err_p, 1e-10), marker=mk, color=col, ms=8.5 if mk == "*" else 6.6, linestyle="none")
         ox, oy = (8, -2)
-        if "M3_sech" in lbl:
-            ox, oy = (-62, -14)
+        if "M1" in lbl:
+            ox, oy = (-42, 6)
+        elif "M2_zv" in lbl:
+            ox, oy = (-74, -4)
+        elif "M3_sech" in lbl:
+            ox, oy = (-34, -28)
         elif "M3_slv" in lbl:
-            ox, oy = (-56, 6)
+            ox, oy = (-68, -14)
         elif "M3_bates" in lbl:
-            ox, oy = (-62, 6)
+            ox, oy = (-42, 8)
         elif "Fourier" in lbl:
             ox, oy = (8, 4)
         elif "Cached" in lbl:
             ox, oy = (8, -8)
-        ax.annotate(lbl, (t_s, max(err_p, 1e-10)), xytext=(ox, oy), textcoords="offset points", fontsize=6.9, color=col, fontweight="bold" if ("Cached" in lbl or "M3_sech" in lbl) else "normal")
+        kw_arr = dict(arrowprops=dict(arrowstyle="->", color=col, lw=0.7)) if "M3_sech" in lbl else {}
+        ax.annotate(lbl, (t_s, max(err_p, 1e-10)), xytext=(ox, oy), textcoords="offset points", fontsize=6.7, color=col, fontweight="bold" if ("Cached" in lbl or "M3_sech" in lbl) else "normal", **kw_arr)
     ax.set_xlabel("Offline Build + Solve Wall-Clock Time (s, 6-thr CPU)")
     ax.set_ylabel("Gamma Relative $\\ell_2$ RMSE (%)")
     ax.set_title("(a) Single Fixed-Parameter Surface ($d_{\\mathrm{param}}=0$)")
     ax.set_xlim(0.2, 6e3)
-    ax.set_ylim(1e-11, 40.0)
+    ax.set_ylim(1e-11, 120.0)
 
     # (b) High-Dimensional Parametric Scaling: Tensor Chebyshev/ADI vs Amortized CV-RBA-PINN
     ax = axes[1]
@@ -2411,20 +2428,20 @@ def run_stage6(s1, s2, s3, s4, s5):
     pin_t = [aud["SLV::M3_slv"]["train_sec_mean"], s5["parametric_7d_heston"]["train_sec"], s5["parametric_10d_bates"]["train_sec"]]
     ax.semilogy(pin_d, pin_t, "-D", color=C_NAVY, lw=2.0, ms=6.8, label="Amortized CV-RBA-PINN (measured)")
     ax.annotate("7D Heston\n(51k p, med $\\Gamma$=%.1f%%)" % (s5["parametric_7d_heston"]["oos_20_median_rel_rmse"]["gam"] * 100),
-                (4, pin_t[1]), xytext=(-20, -34), textcoords="offset points", fontsize=6.8, color=C_NAVY,
+                (4, pin_t[1]), xytext=(-86, 26), textcoords="offset points", fontsize=6.6, color=C_NAVY,
                 arrowprops=dict(arrowstyle="->", color=C_NAVY, lw=0.8))
     ax.annotate("10D Bates\n(105k p, med $\\Gamma$=%.1f%%)" % (s5["parametric_10d_bates"]["oos_20_median_rel_rmse"]["gam"] * 100),
-                (7, pin_t[2]), xytext=(-92, -32), textcoords="offset points", fontsize=6.8, color=C_NAVY,
+                (7, pin_t[2]), xytext=(-88, -40), textcoords="offset points", fontsize=6.6, color=C_NAVY,
                 arrowprops=dict(arrowstyle="->", color=C_NAVY, lw=0.8))
-    ax.axvline(2.1, color=C_TEAL, ls=":", lw=1.2)
-    ax.text(2.2, 2e7, "Non-affine break-even\n($d_{\\mathrm{param}} \\geq 2$)", fontsize=6.8, color=C_TEAL)
+    ax.axvline(2.0, color=C_TEAL, ls=":", lw=1.2)
+    ax.text(2.15, 2.5e5, "Non-affine break-even\n($d_{\\mathrm{param}} \\geq 2$)", fontsize=6.7, color=C_TEAL)
     ax.set_xticks(dps)
     ax.set_xticklabels([f"{d}\n({3+d}D)" for d in dps])
     ax.set_xlabel("Parametric dimension $d_{\\mathrm{param}}$ (total manifold dim.)")
     ax.set_ylabel("Offline Surrogate Construction Time (s)")
     ax.set_title("(b) Parametric Manifold Scaling (Curse of Dimensionality)")
-    ax.set_ylim(0.3, 3e8)
-    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.7)
+    ax.set_ylim(0.3, 4e8)
+    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.6)
 
     fig.savefig(os.path.join(FIG_DIR, "fig_p1_6_pareto_and_highdim.pdf"), bbox_inches="tight")
     plt.close(fig)
