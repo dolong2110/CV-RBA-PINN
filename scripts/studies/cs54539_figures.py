@@ -48,6 +48,7 @@ import paper1_jcp_pde_study as p1s
 OUT_DIR = os.path.join("cs54539", "figs_csml")
 P1_JSON = os.path.join("runs", "paper1_jcp_pde_report.json")
 REV_JSON = os.path.join("runs", "cs54539_revision_report.json")
+REV2_JSON = os.path.join("runs", "cs54539_revision_r2.json")
 
 
 def _setup_style():
@@ -77,6 +78,8 @@ def generate_all():
         p1 = json.load(f)
     with open(REV_JSON) as f:
         rev = json.load(f)
+    with open(REV2_JSON) as f:
+        rev2 = json.load(f)
 
     s1, s2, s3, s4, s5 = p1["stage1"], p1["stage2"], p1["stage3"], p1["stage4"], p1["stage5"]
     ph1 = rev["phase1"]
@@ -92,13 +95,13 @@ def generate_all():
     C_GOLD = "#b7950b"
 
     # ==========================================================================
-    # Fig 1: Multi-Batch NTK Spectrum, E1 Closed-Form Collapse, Within-Arm Coupling
+    # Fig 1: Multi-Batch + Multi-Init NTK Spectrum (incl. CV+Corner), E1 Collapse, Coupling
     # ==========================================================================
     fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.15), constrained_layout=True)
 
-    # (a) Multi-batch M=256 NTK spectrum (5 batches: mean + [min,max] shaded band)
+    # (a) Multi-batch + multi-init M=256 NTK spectrum (5 batches x 5 inits: mean + [min,max] band)
     ax = axes[0]
-    ntk256 = ph1["a5_ntk_multibatch"]["M256"]
+    ntk256 = rev2["ntk_multi_batch_init"]["M256"]
     idx = np.arange(1, 101)
     ntk_styles = [
         ("B0_full", "B0 (PDE+term)", C_RED, "-"),
@@ -106,7 +109,8 @@ def generate_all():
         ("A0_intr", "A0_intr (intrinsic)", C_ORANGE, "--"),
         ("A1_spot", "A1 (spot BS)", C_PURPLE, "-."),
         ("M1_exp", "M1 (exp BS)", C_TEAL, ":"),
-        ("M3_sech_lw", "CV-Base (exp+lw)", C_NAVY, "-"),
+        ("M3_sech_lw", "CV-Base (exp+lw)", C_NAVY, "--"),
+        ("M3_corner_lw", "CV+Corner (+$\\eta$)", C_GREEN, "-"),
     ]
     for key, lbl, col, ls in ntk_styles:
         d_k = ntk256[key]
@@ -115,13 +119,13 @@ def generate_all():
         hi = np.array(d_k["norm_eigs_max_100"])
         k100 = d_k["kappa_1_100_median"]
         ax.semilogy(idx, mu, color=col, ls=ls, lw=1.8, label=f"{lbl} ({k100:.1e})")
-        ax.fill_between(idx, lo, hi, color=col, alpha=0.12)
+        ax.fill_between(idx, lo, hi, color=col, alpha=0.11)
     ax.set_xlabel("Eigenvalue index $k$")
-    ax.set_ylabel("Normalized NTK eigenvalue $\\sigma_k / \\sigma_1$")
-    ax.set_title("(a) Init NTK Spectrum ($M=256$, 5 batches)")
+    ax.set_ylabel("Normalized NTK eigenvalue $\\mu_k / \\mu_1$")
+    ax.set_title("(a) Init NTK ($M=256$, 5 batches $\\times$ 5 inits)")
     ax.set_ylim(1e-13, 4.0)
     ax.set_xlim(1, 100)
-    ax.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=7.2, title="Arm (median $\\mathrm{cond}_{1:100}$)", title_fontsize=7.2)
+    ax.legend(loc="lower left", frameon=True, framealpha=0.95, fontsize=6.9, title="Arm (median $\\mathrm{cond}_{1:100}$)", title_fontsize=7.0)
 
     # (b) Self-similar collapse + E1 closed-form limit -(rho*xi/4)*z*phi(z)
     ax = axes[1]
@@ -179,54 +183,60 @@ def generate_all():
     # ==========================================================================
     fig, axes = plt.subplots(1, 3, figsize=(13.4, 4.35), constrained_layout=True)
 
-    # (a) Dot plot with error bars (ordered identically to Table 4B!)
+    # (a) Dot plot grouped by seed set (R1: never mix n=3 and n=10 in one sorted rank!)
     ax = axes[0]
     sh = s2["matched_shootout"]
     n10 = ph2["n10_shootout"]
     abl = ph2["ablations"]
-    # Build unified list ordered descending by Gamma RMSE (best at bottom/top -> let's put best at right like before, or horizontal!)
-    # Horizontal dot plot is WAY more readable for long method names!
-    rows_sh = [
-        ("A0_intr (n=3)", sh["A0_intr_rar80"]["overall_mean"]["gam"] * 100, sh["A0_intr_rar80"]["overall_sd"]["gam"] * 100,
+    grp_nonbs = [
+        ("A0_intr80 (n=3)", sh["A0_intr_rar80"]["overall_mean"]["gam"] * 100, sh["A0_intr_rar80"]["overall_sd"]["gam"] * 100,
          sh["A0_intr_rar80"]["overall_mean"]["cxv"] * 100, sh["A0_intr_rar80"]["overall_sd"]["cxv"] * 100),
+        ("B0_rar80 (n=3)", sh["B0_rar80"]["overall_mean"]["gam"] * 100, sh["B0_rar80"]["overall_sd"]["gam"] * 100,
+         sh["B0_rar80"]["overall_mean"]["cxv"] * 100, sh["B0_rar80"]["overall_sd"]["cxv"] * 100),
         ("A0_smooth (n=3)", abl["A0_smooth_m"]["overall_mean"]["gam"] * 100, abl["A0_smooth_m"]["overall_sd"]["gam"] * 100,
          abl["A0_smooth_m"]["overall_mean"]["cxv"] * 100, abl["A0_smooth_m"]["overall_sd"]["cxv"] * 100),
-        ("B0 soft (n=3)", sh["B0_rar80"]["overall_mean"]["gam"] * 100, sh["B0_rar80"]["overall_sd"]["gam"] * 100,
-         sh["B0_rar80"]["overall_mean"]["cxv"] * 100, sh["B0_rar80"]["overall_sd"]["cxv"] * 100),
+    ]
+    grp_exp3 = sorted([
+        ("CV+ArbPen (n=3)", abl["M3_arb_m"]["overall_mean"]["gam"] * 100, abl["M3_arb_m"]["overall_sd"]["gam"] * 100,
+         abl["M3_arb_m"]["overall_mean"]["cxv"] * 100, abl["M3_arb_m"]["overall_sd"]["cxv"] * 100),
         ("CV+FF-Mod (n=3)", sh["M3_ff_mod_m"]["overall_mean"]["gam"] * 100, sh["M3_ff_mod_m"]["overall_sd"]["gam"] * 100,
          sh["M3_ff_mod_m"]["overall_mean"]["cxv"] * 100, sh["M3_ff_mod_m"]["overall_sd"]["cxv"] * 100),
         ("CV+gPINN (n=3)", sh["M3_gpinn_m"]["overall_mean"]["gam"] * 100, sh["M3_gpinn_m"]["overall_sd"]["gam"] * 100,
          sh["M3_gpinn_m"]["overall_mean"]["cxv"] * 100, sh["M3_gpinn_m"]["overall_sd"]["cxv"] * 100),
         ("CV+RAD (n=3)", sh["M3_rad_m"]["overall_mean"]["gam"] * 100, sh["M3_rad_m"]["overall_sd"]["gam"] * 100,
          sh["M3_rad_m"]["overall_mean"]["cxv"] * 100, sh["M3_rad_m"]["overall_sd"]["cxv"] * 100),
-        ("CV+ArbPen (n=3)", abl["M3_arb_m"]["overall_mean"]["gam"] * 100, abl["M3_arb_m"]["overall_sd"]["gam"] * 100,
-         abl["M3_arb_m"]["overall_mean"]["cxv"] * 100, abl["M3_arb_m"]["overall_sd"]["cxv"] * 100),
-        ("CV-Base (n=10)", n10["M3_sech_m"]["overall_mean"]["gam"] * 100, n10["M3_sech_m"]["overall_sd"]["gam"] * 100,
-         n10["M3_sech_m"]["overall_mean"]["cxv"] * 100, n10["M3_sech_m"]["overall_sd"]["cxv"] * 100),
-        ("CV+RBA (n=10)", n10["M3_rba_m"]["overall_mean"]["gam"] * 100, n10["M3_rba_m"]["overall_sd"]["gam"] * 100,
-         n10["M3_rba_m"]["overall_mean"]["cxv"] * 100, n10["M3_rba_m"]["overall_sd"]["cxv"] * 100),
         ("CV+v/tau (n=3)", abl["M3_vtau_m"]["overall_mean"]["gam"] * 100, abl["M3_vtau_m"]["overall_sd"]["gam"] * 100,
          abl["M3_vtau_m"]["overall_mean"]["cxv"] * 100, abl["M3_vtau_m"]["overall_sd"]["cxv"] * 100),
         ("CV+Cor+RBA (n=3)", abl["M3_corner_rba_m"]["overall_mean"]["gam"] * 100, abl["M3_corner_rba_m"]["overall_sd"]["gam"] * 100,
          abl["M3_corner_rba_m"]["overall_mean"]["cxv"] * 100, abl["M3_corner_rba_m"]["overall_sd"]["cxv"] * 100),
+    ], key=lambda r: r[1], reverse=True)
+    grp_core10 = [
+        ("CV-Base (n=10)", n10["M3_sech_m"]["overall_mean"]["gam"] * 100, n10["M3_sech_m"]["overall_sd"]["gam"] * 100,
+         n10["M3_sech_m"]["overall_mean"]["cxv"] * 100, n10["M3_sech_m"]["overall_sd"]["cxv"] * 100),
+        ("CV+RBA (n=10)", n10["M3_rba_m"]["overall_mean"]["gam"] * 100, n10["M3_rba_m"]["overall_sd"]["gam"] * 100,
+         n10["M3_rba_m"]["overall_mean"]["cxv"] * 100, n10["M3_rba_m"]["overall_sd"]["cxv"] * 100),
         ("CV+Corner (n=10)", n10["M3_corner_m"]["overall_mean"]["gam"] * 100, n10["M3_corner_m"]["overall_sd"]["gam"] * 100,
          n10["M3_corner_m"]["overall_mean"]["cxv"] * 100, n10["M3_corner_m"]["overall_sd"]["cxv"] * 100),
     ]
-    # Sort descending by Gamma RMSE so worst is at top and best is at bottom!
-    rows_sh = sorted(rows_sh, key=lambda r: r[1], reverse=True)
+    rows_sh = grp_nonbs + grp_exp3 + grp_core10
     ys = np.arange(len(rows_sh))
+    ax.axhline(2.5, color=C_GRAY, ls=":", lw=1.0, alpha=0.8)
+    ax.axhline(8.5, color=C_NAVY, ls="--", lw=1.1, alpha=0.85)
+    ax.axhspan(8.5, 11.6, color=C_NAVY, alpha=0.05)
     ax.errorbar([r[1] for r in rows_sh], ys - 0.14, xerr=[r[2] for r in rows_sh], fmt="o",
                 color=C_NAVY, ms=5.5, elinewidth=1.5, capsize=2.8, label="Gamma (%)")
     ax.errorbar([r[3] for r in rows_sh], ys + 0.14, xerr=[r[4] for r in rows_sh], fmt="s",
                 color=C_TEAL, ms=5.0, elinewidth=1.4, capsize=2.8, alpha=0.9, label="Vanna (%)")
     ax.set_xscale("log")
     ax.set_yticks(ys)
-    ax.set_yticklabels([r[0] for r in rows_sh], fontsize=8.0)
+    ax.set_yticklabels([r[0] for r in rows_sh], fontsize=7.9)
+    for idx_y in (9, 10, 11):
+        ax.get_yticklabels()[idx_y].set_fontweight("bold")
     ax.invert_yaxis()
     ax.set_xlabel("Relative $\\ell_2$ RMSE (%) [log]")
-    ax.set_title("(a) Matched $4\\times 80$ Shootout (P2)")
-    ax.set_xlim(1.5, 170.0)
-    ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.0)
+    ax.set_title("(a) Matched $4\\times 80$ Shootout (grouped by $n$)")
+    ax.set_xlim(1.5, 175.0)
+    ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=7.8)
 
     # (b) 3-tier ablation ladder (4 Greeks — accurately labeled!)
     ax = axes[1]
@@ -374,13 +384,13 @@ def generate_all():
     ax.set_ylim(1.8, 32.0)
     ax.legend(loc="lower left", ncol=3, frameon=True, framealpha=0.95, fontsize=7.8)
 
-    # (c) Stage-by-stage weighted PDE loss descent
+    # (c) Stage-by-stage weighted PDE loss descent (matching exact Table 6 & Table 10 names!)
     ax = axes[1, 0]
     for arm_k, lbl_k, col_k, ls_k in [
         ("M3_rar_80", "CV-RAR ($\\omega_z=0$)", C_TEAL, "--"),
         ("M3_sech_80", "CV-Full ($\\omega_z=0.35$)", C_NAVY, "-"),
-        ("M3_rar_112_arb", "CV-RAR-112 + ArbPen", C_RED, ":"),
-        ("M3_rar_112_silu", "CV-RAR-112 SiLU", C_ORANGE, "-."),
+        ("M3_rar_112_arb", "CV-RAR-112-Arb", C_RED, ":"),
+        ("M3_rar_112_silu", "CV-RAR-112-SiLU", C_ORANGE, "-."),
     ]:
         with open(os.path.join("runs", "m3", f"{arm_k}_P2_seed0.json")) as f:
             j = json.load(f)
@@ -533,38 +543,39 @@ def generate_all():
     ax.set_xlim(22.0, 5200.0)
     ax.set_ylim(0.08, 22.0)
 
-    # (b) Measured Parametric Surrogates vs Empirical 4D Chebyshev (M=3, 4) — HONEST!
+    # (b) Measured Parametric Surrogates vs Equal-Box 4D Chebyshev (m_cheb=3, 4) — S1 FIXED!
     ax = axes[1]
-    cb = ph1["a3_oos_distributions"]["chebyshev_4d_heston"]
+    cb = rev2["chebyshev_trainbox_6out"]
     h7 = s5["parametric_7d_heston"]
     b10 = s5["parametric_10d_bates"]
     pts_b = [
-        (cb["M3"]["build_fourier_sec"], cb["M3"]["gam_rel"]["median"] * 100.0,
-         "4D Cheb M=3\n(81 Fourier, 1.58%)", C_GREEN, "s", 8, (10, 4)),
-        (cb["M4"]["build_fourier_sec"], cb["M4"]["gam_rel"]["median"] * 100.0,
-         "4D Cheb M=4\n(256 Fourier, 0.61%)", C_GREEN, "D", 8, (10, -8)),
+        (cb["M3"]["build_fourier_sec"], cb["M3"]["errors"]["gam"]["median"] * 100.0,
+         "4D Cheb $m_{\\mathrm{cheb}}=3$\n(81 Fourier, 2.42%)", C_GREEN, "s", 8, (8, 6)),
+        (cb["M4"]["build_fourier_sec"], cb["M4"]["errors"]["gam"]["median"] * 100.0,
+         "4D Cheb $m_{\\mathrm{cheb}}=4$\n(256 Fourier, 0.96%)", C_GREEN, "D", 8, (8, -10)),
         (h7["train_sec"], h7["oos_20_median_rel_rmse"]["gam"] * 100.0,
-         "7D Heston PINN\n(d=4, med 2.98%)", C_NAVY, "o", 9, (-92, 8)),
+         "CV-Param-7D\n($d_{\\mathrm{param}}=4$, 2.98%)", C_NAVY, "o", 9, (-98, 8)),
         (b10["train_sec"], b10["oos_20_median_rel_rmse"]["gam"] * 100.0,
-         "10D Bates PINN\n(d=7, med 19.7%)", C_PURPLE, "^", 9, (-92, -20)),
-        (cb["M3"]["equiv_adi_build_sec_at_35.9s"], cb["M3"]["gam_rel"]["median"] * 100.0,
-         "81× ADI cost ref.\n(2.9k s, non-affine)", C_RED, "x", 9, (10, -8)),
-        (cb["M4"]["equiv_adi_build_sec_at_35.9s"], cb["M4"]["gam_rel"]["median"] * 100.0,
-         "256× ADI cost ref.\n(9.2k s, non-affine)", C_RED, "+", 10, (-108, -8)),
+         "CV-Param-10D\n($d_{\\mathrm{param}}=7$, 19.7%)", C_PURPLE, "^", 9, (-104, -18)),
     ]
     for bx, gy, lbl, col, mk, ms, ofs in pts_b:
         ax.loglog([bx], [gy], marker=mk, color=col, ms=ms, mew=2.0, linestyle="None")
         ax.annotate(lbl, (bx, gy), xytext=ofs, textcoords="offset points", fontsize=7.8, color=col,
                     fontweight="bold" if col in (C_NAVY, C_GREEN) else "normal")
-    # Connect Fourier Cheb M=3 -> M=4
+    # Connect Fourier Cheb m_cheb=3 -> 4
     ax.loglog([cb["M3"]["build_fourier_sec"], cb["M4"]["build_fourier_sec"]],
-              [cb["M3"]["gam_rel"]["median"] * 100.0, cb["M4"]["gam_rel"]["median"] * 100.0],
+              [cb["M3"]["errors"]["gam"]["median"] * 100.0, cb["M4"]["errors"]["gam"]["median"] * 100.0],
               ":", color=C_GREEN, lw=1.4, alpha=0.8)
+    # Projected non-affine ADI build costs as VERTICAL reference lines (no fake accuracy y-value!)
+    ax.axvline(81 * 35.9, color=C_RED, ls="--", lw=1.3, alpha=0.85)
+    ax.axvline(256 * 35.9, color=C_RED, ls=":", lw=1.3, alpha=0.85)
+    ax.text(81 * 35.9 * 1.07, 11.5, "81$\\times$ ADI\n(2.9k s proj.\nbuild only)", fontsize=7.3, color=C_RED, va="top")
+    ax.text(256 * 35.9 * 1.07, 11.5, "256$\\times$ ADI\n(9.2k s proj.\nbuild only)", fontsize=7.3, color=C_RED, va="top")
     ax.set_xlabel("Offline build / training time (s, 6-thread CPU)")
     ax.set_ylabel("20-Tuple OOS Median Gamma RMSE (%)")
-    ax.set_title("(b) Parametric Build vs. Accuracy (Measured 4D & 7D)")
-    ax.set_xlim(30.0, 26000.0)
-    ax.set_ylim(0.35, 42.0)
+    ax.set_title("(b) Parametric Build vs. Accuracy ($d_{\\mathrm{param}}=4, 7$; equal box)")
+    ax.set_xlim(45.0, 28000.0)
+    ax.set_ylim(0.55, 42.0)
 
     fig.savefig(os.path.join(OUT_DIR, "fig_csml_6_pareto_and_highdim.pdf"), bbox_inches="tight")
     plt.close(fig)
