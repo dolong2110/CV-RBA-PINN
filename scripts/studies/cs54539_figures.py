@@ -281,6 +281,59 @@ def generate_all():
     plt.close(fig)
 
     # ==========================================================================
+    # Fig 2 (Peer-Review Edition): 2-Panel Only (Omits Wing-Envelope Sweep)
+    # ==========================================================================
+    fig, (ax_l, ax_r) = plt.subplots(
+        1, 2, figsize=(8.8, 4.15), gridspec_kw={"width_ratios": [1.22, 1.0]}, constrained_layout=True
+    )
+    peer_labels = {
+        "A0_intr80 (n=3)": "Intrinsic Sub. (n=3)",
+        "B0_rar80 (n=3)": "Naive PDE (n=3)",
+        "A0_smooth (n=3)": "Smooth Payoff (n=3)",
+        "CV+v/tau (n=3)": "CV+Unscaled (n=3)",
+    }
+    ax_l.axhline(2.5, color=C_GRAY, ls=":", lw=1.1, alpha=0.8)
+    ax_l.axhline(8.5, color=C_NAVY, ls="--", lw=1.2, alpha=0.85)
+    ax_l.axhspan(8.5, 11.6, color=C_NAVY, alpha=0.06)
+    ax_l.errorbar([r[1] for r in rows_sh], ys - 0.15, xerr=[r[2] for r in rows_sh], fmt="o",
+                  color=C_NAVY, ms=6.2, elinewidth=1.7, capsize=3.2, label="Gamma (%)")
+    ax_l.errorbar([r[3] for r in rows_sh], ys + 0.15, xerr=[r[4] for r in rows_sh], fmt="s",
+                  color=C_TEAL, ms=5.6, elinewidth=1.5, capsize=3.2, alpha=0.92, label="Vanna (%)")
+    ax_l.set_xscale("log")
+    ax_l.set_yticks(ys)
+    ax_l.set_yticklabels([peer_labels.get(r[0], r[0]) for r in rows_sh], fontsize=9.2)
+    for idx_y in (9, 10, 11):
+        ax_l.get_yticklabels()[idx_y].set_fontweight("bold")
+    ax_l.invert_yaxis()
+    ax_l.set_xlabel("Relative $\\ell_2$ RMSE (%) [log]")
+    ax_l.set_title("(a) Matched $4\\times 80$ Comparison (grouped by $n$)")
+    ax_l.set_xlim(1.5, 185.0)
+    ax_l.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=9.0)
+
+    lad_peer = [
+        ("P2::B0", "B0"),
+        ("P2::A1", "A1"),
+        ("P2::M1", "M1"),
+        ("P2::M2_zv_lw", "M2"),
+        ("P2::M3_rar_80", "CV-RAR"),
+        ("P2::M3_sech_80", "CV-Full"),
+    ]
+    xl_p = np.arange(len(lad_peer))
+    for metric, lbl, col, mk in [("gam", "Gamma", C_NAVY, "o"), ("cxv", "Vanna", C_TEAL, "s"),
+                                 ("cv", "Vega", C_ORANGE, "^"), ("cvv", "Volga", C_PURPLE, "D")]:
+        vals = [aud[k]["overall_mean"][metric] * 100.0 for k, _ in lad_peer]
+        ax_r.semilogy(xl_p, vals, marker=mk, color=col, lw=2.1, ms=6.0, label=lbl)
+    ax_r.set_xticks(xl_p)
+    ax_r.set_xticklabels([l for _, l in lad_peer], fontsize=9.2, rotation=20)
+    ax_r.set_ylabel("Rel. $\\ell_2$ RMSE (%)")
+    ax_r.set_title("(b) Design Progression (P2, 4 Greeks)")
+    ax_r.set_ylim(0.8, 650.0)
+    ax_r.legend(loc="lower left", ncol=2, frameon=True, framealpha=0.95, fontsize=8.8)
+
+    fig.savefig(os.path.join(OUT_DIR, "fig_csml_2_peer.pdf"), bbox_inches="tight")
+    plt.close(fig)
+
+    # ==========================================================================
     # Fig 3: Error Surfaces & 1D Boundary-Layer Slices (Compact 8.8 x 4.9 in!)
     # ==========================================================================
     d_p2 = np.load(os.path.join("runs", "ref_grids", "P2.npz"))
@@ -566,7 +619,7 @@ def generate_all():
     fig.savefig(os.path.join(OUT_DIR, "fig_csml_6_pareto_and_highdim.pdf"), bbox_inches="tight")
     plt.close(fig)
 
-    print(f"[PASS] Generated 6 high-legibility CSML vector PDF figures in {OUT_DIR}/", flush=True)
+    print(f"[PASS] Generated 7 high-legibility CSML vector PDF figures (incl. peer Fig 2) in {OUT_DIR}/", flush=True)
 
 
 if __name__ == "__main__":
