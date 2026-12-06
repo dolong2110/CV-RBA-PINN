@@ -1,4 +1,4 @@
-"""Verify parity, cross-references, standalone bibs, vector figures, overlap, prose, and PDFs for all 3 split papers."""
+"""Verify parity, cross-references, standalone bibs, vector figures, overlap, prose, and PDFs for the 2-paper flagship suite."""
 
 from __future__ import annotations
 
@@ -8,8 +8,7 @@ from pathlib import Path
 
 PAPERS = (
     ("paper1_pde_greeks", "refs_paper1.bib", "figs_p1"),
-    ("paper2_spx_calibration", "refs_paper2.bib", "figs_p2"),
-    ("paper3_dynamic_hedging", "refs_paper3.bib", "figs_p3"),
+    ("paper2_spx_calibration_hedging", "refs_paper2_empirical.bib", "figs_p2_empirical"),
 )
 
 BANNED_SLOP = (
@@ -185,8 +184,9 @@ def main() -> None:
             assert overlap < 0.03, f"Excessive 8-gram overlap ({overlap:.2%}) between {a} and {b}"
             print(f"[PASS] Independence ({a} vs {b}): 0 shared figs | 8-gram overlap = {overlap:.3%}")
 
+    n_pdfs = 2 * len(PAPERS)
     print(
-        f"[PASS] Split suite verified: 6/6 PDFs, 0% shared figures, <3% cross-paper overlap, "
+        f"[PASS] Flagship 2-paper suite verified: {n_pdfs}/{n_pdfs} PDFs, 0% shared figures, <3% cross-paper overlap, "
         f"{total_bib_entries} standalone BibTeX entries (100% cited)"
     )
 

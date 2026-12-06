@@ -1,0 +1,1047 @@
+\documentclass[preprint,12pt]{elsarticle}
+
+\newif\ifanonymous
+\anonymousfalse % Set \anonymoustrue for double-blind journal submission
+
+\ifdefined\XeTeXrevision\else\usepackage[utf8]{inputenc}\fi
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,multirow,tabularx}
+\usepackage{graphicx}
+\graphicspath{{figs_p2_empirical/}}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[section]{placeins}
+\usepackage[hypertexnames=false,colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{hyperref}
+
+\fussy
+\tolerance=450
+\emergencystretch=0.8em
+\hfuzz=0.1pt
+\hbadness=300
+\binoppenalty=7000
+\relpenalty=7000
+\AtBeginDocument{%
+  \thinmuskip=3mu
+  \medmuskip=3.5mu plus 1mu minus 1mu
+  \thickmuskip=4.5mu plus 1.5mu minus 1mu
+}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+
+\ifanonymous
+  \hypersetup{pdftitle={Label-Free Amortized Control-Variate Neural Calibration and Sticky-Strike Smile-Anchored Dynamic Hedging Across Twenty-Five Years of S\&P~500 Option Regimes}, pdfauthor={Anonymous Author(s)}}
+\else
+  \hypersetup{pdftitle={Label-Free Amortized Control-Variate Neural Calibration and Sticky-Strike Smile-Anchored Dynamic Hedging Across Twenty-Five Years of S\&P~500 Option Regimes}, pdfauthor={Long Chau Do}}
+\fi
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcounter{algorithm}
+
+\journal{Journal of Empirical Finance}
+
+\begin{document}
+\begin{frontmatter}
+
+\title{Label-Free Amortized Control-Variate Neural Calibration and Sticky-Strike Smile-Anchored Dynamic Hedging Across Twenty-Five Years of S\&P~500 Option Regimes}
+
+\ifanonymous
+\author{Anonymous Author(s)}
+\else
+\author[inst1]{Long Chau Do\corref{cor1}}
+\ead{dolong211098@gmail.com}
+\cortext[cor1]{Corresponding author.}
+\address[inst1]{Independent Researcher, United States}
+\fi
+
+\begin{abstract}
+Institutional derivatives desks require structural option engines that calibrate rapidly across dense S\&P~500 chains while exporting smooth, sign-accurate second-order sensitivities for dynamic multi-instrument hedging. Yet classical Fourier calibration is slow over multi-decade panels, supervised neural surrogates suffer sparse coverage in high dimensions, and naive unsupervised physics-informed neural networks (PINNs) distort Gamma and Vanna near expiry under Feller-violating equity-index volatility ($2\kappa\theta < \xi^2$). We develop a unified empirical finance framework combining label-free amortized Control-Variate PINN (\texttt{CV-PINN}) surrogates---covering 10D Heston and 13D Bates stochastic-volatility jump-diffusion (SVJ) manifolds---with observable two-stage hybrid calibration and \emph{Sticky-Strike Smile-Anchored} dynamic Delta--Gamma--Vega (DGV) hedging. Subtracting exact expected-variance Black--Scholes or Merton carriers inside the PDE or PIDE eliminates payoff kinks and zero-variance drift singularities analytically without pre-computed labels. Across $248$ S\&P~500 trading days ($5{,}426{,}705$ raw WRDS OptionMetrics and Cboe quotes, 2000--2026; $100\%$ Feller-violating), a confound-free $2\times 2$ factorial across nine eras ($113{,}063$ OOS quotes) establishes that spread-tempered liquidity weighting drives the primary out-of-sample lift over inverse-spread calibration ($t_{\mathrm{HAC}} = -2.34$, $p_{\mathrm{WCB}} = 0.001$, $p_{\mathrm{GW}} = 0.00015$), while neural autograd and two-stage hybrid Fourier polishing match fast exact Fourier accuracy ($p_{\mathrm{HAC}} = 0.51\text{--}0.62$) at $2.6\times$--$11.3\times$ higher speed ($1.47\text{--}2.68\,\mathrm{s}$/day) with $4\times$ fewer box-wall hits over a continuous $168$-day panel. Against matched $50{,}000$-label supervised MLPs, label-free PDE training cuts price error $4.5\times$--$10.2\times$ and Vega error $5.0\times$--$16.9\times$ using zero labels, while hybrid 13D Bates lowers March 2020 COVID-19 implied-volatility RMSE by $29.4\%$ ($5.68 \to 4.01$ vol pts). For dynamic hedging, we prove a local-PnL variance decomposition showing why Sticky-Strike carrier anchoring removes static smile bias without Sticky-Moneyness skew double-counting. Across $30{,}000$ controlled paths and $6{,}720$ unified-forward S\&P~500 contract-days---including all $21/21$ March 2020 crash transitions and nine WRDS eras---Sticky-Strike Smile-Anchored DGV beats Sticky-Moneyness in every regime ($p_{\mathrm{WCB}} \le 0.0185$) with $0.0\%$ weight clipping, ranks first in March 2020 ($\$8.07$ Std, MCS $p = 1.000$), across nine eras ($\$4.79$, MCS $p = 1.000$), and over $5$-day ($\$4.57$) and $10$-day ($\$6.70$) cumulative rebalancing, while cutting unlisted OTC strike hedging Std by $50.7\%$ relative to flat-IV Black--Scholes.
+\end{abstract}
+
+\begin{highlights}
+\item Label-free 10D/13D CV-PINNs beat 50k-label MLPs 4.5x--16.9x on prices/Greeks.
+\item All 248 S\&P 500 days (5.43M quotes, 2000--2026) violate the Feller condition.
+\item 2x2 factorial isolates spread-tempered weighting; Hybrid cuts wall hits 4x.
+\item Sticky-Strike Smile-Anchored DGV prevents skew double-counting (p<=0.019).
+\item Ranks first in Mar 2020 (\$8.07), 9 eras (\$4.79), 5d/10d, and -50.7\% OTC.
+\end{highlights}
+
+\begin{keyword}
+Differentiable option calibration \sep Dynamic Delta--Gamma--Vega hedging \sep Sticky-strike smile anchoring \sep Amortized physics-informed neural networks \sep S\&P~500 options \sep Heston and Bates SVJ \sep Feller violation \sep Empirical finance
+\JEL G12 \sep G13 \sep C45 \sep C58
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}
+
+Empirical derivatives pricing and dynamic risk management are two sides of the same computational problem. Calibrating stochastic-volatility (Heston~\cite{heston1993closed}) and stochastic-volatility jump-diffusion (Bates SVJ~\cite{bates1996jumps}) models to daily S\&P~500 option surfaces must operate reliably across $1{,}000\text{--}8{,}500$ out-of-the-money (OTM) quotes per day over multi-decade panels or intraday refresh cycles~\cite{bakshi1997empirical,dumas1998implied,bates2000post,broadie2007model,andersen2015parametric}. Once calibrated, the same pricing engine must supply smooth, sign-accurate spot convexity (Gamma), stochastic variance exposure (Vega), and cross-sensitivity (Vanna) to manage multi-instrument Delta--Gamma--Vega (DGV) books without position-weight explosions~\cite{alexander2007model,hull2017optimal,ruf2022hedging}.
+
+Existing computational approaches struggle to satisfy both operational mandates simultaneously. Classical transform inversion---via Carr--Madan FFT~\cite{carr1999option}, Lewis--Albrecher little-trap quadrature~\cite{lewis2000option,albrecher2007little}, Fang--Oosterlee \emph{COS} expansions~\cite{fang2009novel}, or analytic characteristic-function Jacobians~\cite{cui2017full}---delivers exact affine prices, yet global multi-start optimization remains expensive on dense modern chains ($65\text{--}343\,\mathrm{s}$/day for legacy Differential Evolution; $12\text{--}30\,\mathrm{s}$ for fast Heston multi-start L-BFGS-B and $36\text{--}127\,\mathrm{s}$ for Bates SVJ), and parsimonious 5-parameter Heston models still leave static smile-curvature residuals relative to market implied volatilities. Supervised neural surrogates---including calibration neural networks (\emph{CaNN})~\cite{liu2019pricing}, deep volatility maps~\cite{horvath2021deep}, Chebyshev tensor grids~\cite{gass2018chebyshev,glau2020low}, and Differential Machine Learning (DML)~\cite{huge2020differential,sakuma2026dml}---provide millisecond online evaluation, yet rely on offline classical label tables whose coverage degrades in $7\text{--}13\mathrm{D}$ parameter spaces and whose label-generation cost grows prohibitive for non-affine dynamics ($\approx 91.4\,\mathrm{CPU\text{-}hours}$ for $10{,}000$ 2D stochastic-local volatility ADI solves).
+
+Unsupervised physics-informed neural networks (PINNs)~\cite{sirignano2018dgm,raissi2019physics,salvador2021financial,glau2022deep,hainaut2024option} eliminate offline price labels by minimizing differential residuals directly, yet break down on live equity-index markets for two structural reasons. First, near expiry ($\tau \to 0^+$), the call payoff kink $(e^x - 1)^+$ generates an $O(\tau^{-1/2})$ Gamma spike inside an $O(\sqrt{w_{\mathrm{exp}}})$ boundary layer, while empirically universal Feller violation ($2\kappa\theta < \xi^2$, occurring on $248/248 = 100\%$ of our S\&P~500 trading days from 2000 to 2026, typically by factors of $4\times$--$7\times$) makes the degenerate boundary $v = 0$ attainable~\cite{ekstrom2010black}. Existing parametric financial PINNs either test only synthetic surfaces~\cite{hainaut2024option}, enforce Feller-satisfied boxes ($2\kappa\theta > \xi^2$)~\cite{chakhoyan2025deepsvm,tan2026icpinns}, or truncate variance away from zero ($v \ge 0.1$)~\cite{lararangel2026betinn}. Without operator regularization, carrier-free PINNs suffer $78\%\text{--}99\%$ Gamma and Vanna errors, causing $2\times 2$ calendar DGV portfolios to explode strictly beyond unhedged option risk. Second, even when a stochastic-volatility PDE is solved exactly, naively differentiating a fitted cross-sectional implied-volatility smile with respect to moneyness (a \emph{Sticky-Moneyness} convention~\cite{alexander2007model,hagan2002sabr}) inside a Vega-hedged DGV portfolio double-counts spot--volatility co-movement that is already neutralized through the benchmark option weights.
+
+We resolve both calibration and hedging barriers inside one unified empirical finance framework. Building on the single-surface operator-cancellation theory, neural-tangent conditioning analysis, and equal-box Chebyshev/SLV comparisons developed in our companion computational PDE study, we refer to the expected-variance operator-subtracted solver family as \texttt{CV-PINN} (and retain checkpoint/figure identifiers \texttt{CV-RBA-PINN} and \texttt{CV-RBA} verbatim where they appear in trained model artifacts and plot legends; all amortized 10D/13D production surrogates use static inverse-variance boundary-layer weights with multi-round RAR-L-BFGS, while dynamic residual-based attention is isolated in the companion PDE study). Subtracting exact expected-variance Black--Scholes or Merton~\cite{merton1976jumps} carriers directly inside the normalized Heston PDE or Bates PIDE~\cite{hu2024solving} removes both the near-expiry kink and zero-variance drift singularity analytically, enabling zero-label 10D/13D calibration and smooth automatic-differentiation (\texttt{autograd}) Greeks that integrate seamlessly with \emph{Sticky-Strike Smile Anchoring}. Our paper makes four core contributions:
+
+\begin{enumerate}
+  \item \textbf{Label-Free 10D Heston and 13D Bates Surrogate Suite vs.\ Matched Supervised MLPs}: Proposition~\ref{prop:amortized_cv} unifies parametric expected-variance Black--Scholes and Merton carrier cancellation with regular forward-unit \texttt{autograd} sensitivities down to the degenerate Ekstr\"om--Tysk $v = 0$ boundary~\cite{ekstrom2010black,cont2005integro}. Pairing tight interior $4\times 128$ networks with $5\times 192$ Feller-violating equity-index ridge surrogates and a $5\times 160$ 13D Bates PIDE network cuts zero-shot price error by $4.5\times$--$10.2\times$, Gamma error by $2.3\times$--$4.8\times$, and Vega error by $5.0\times$--$16.9\times$ relative to $50{,}000$-label supervised MLPs of identical parameter count ($51{,}073$) using zero offline labels.
+  \item \textbf{Spread-Tempered Conditioning, Observable Hybrid Routing, and Confound-Free $2\times 2$ Calibration Attribution}: Proposition~\ref{prop:cal_cond} proves that unit-mean spread-tempered weights cap extreme penny-wing leverage ($2{,}500\times \to \le 17.33\times$) during market stress while squared-basis-point ($\times 10^8$) objective scaling restores logit-coordinate L-BFGS curvature for $8\,\mathrm{ms}$ daily $v_0(t)$ re-anchoring. Across $248$ S\&P~500 trading days ($5{,}426{,}705$ raw quotes from WRDS OptionMetrics~\cite{wrds2026}, a continuous $168$-day archive, Cboe DataShop, and live November 2026 Cboe chains), a clean $2\times 2$ factorial across nine historical eras ($113{,}063$ OOS quotes) plus August 2024 Yen-carry unwind evaluated via Newey--West HAC Diebold--Mariano~\cite{newey1987simple,diebold1995comparing}, Wild Cluster Bootstrap~\cite{cameron2008bootstrap}, and Giacomini--White conditional predictive ability tests~\cite{giacomini2006tests} isolates weighting from surrogate optimization: spread tempering drives the main OOS accuracy gain ($t_{\mathrm{HAC}} = -2.34$, $p_{\mathrm{WCB}} = 0.001$, $p_{\mathrm{GW}} = 0.00015$), while label-free neural calibration and two-stage hybrid polishing ($5\text{--}6$ exact Fourier steps) achieve statistical parity with fast exact Fourier optimization ($p_{\mathrm{HAC}} = 0.51\text{--}0.62$) at $2.6\times$--$11.3\times$ higher speed on dense modern chains, $4\times$ fewer box-wall hits over $168$ continuous days, and a $29.4\%$ daily implied-volatility RMSE reduction during March 2020 via hybrid 13D Bates jump activation.
+  \item \textbf{Local-PnL Variance Decomposition and Sticky-Strike Smile-Anchored Hedging Theory}: Theorem~\ref{thm:pnl_decomp} decomposes 1-step DGV hedging PnL under a misspecified SVJ market into static smile mismatch, Sticky-Moneyness skew-drift double-counting, variance term-structure basis, and jump/Vanna residuals. Proposition~\ref{prop:smile_anchor} proves that \emph{Sticky-Strike Smile-Anchored} \texttt{CV-PINN} matches Day-$t$ market smile Delta and Gamma identically without skew double-counting ($\psi = 0$) while preserving PDE-learned stochastic-volatility Vega ($\partial_v u_\phi$) and Vanna ($\partial_{xv} u_\phi$) identically across both listed and unlisted over-the-counter (OTC) strikes.
+  \item \textbf{Controlled Stress Tests and Multi-Regime Empirical S\&P~500 Hedging Audit}: Across $30{,}000$ controlled non-central chi-square CIR and misspecified Bates SVJ paths~\cite{broadie2006exact,andersen2008simple}, operator-subtracted neural DGV replicates exact Fourier hedging within $\$0.0084\text{--}\$0.0117$ pathwise RMSE versus $\$0.2864\text{--}\$0.8443$ blowups for standard PINNs. Evaluated in unified forward units across $6{,}720$ market-marked S\&P~500 contract-days---recovering all $21/21$ March 2020 crash transitions (including Black Thursday $-9.51\%$ and Black Monday~II $-11.98\%$), all nine WRDS eras ($2000\text{--}2025$), and $136$ strictly out-of-sample days of the $168$-day archive---plus $960$ multi-day ($5$-day and $10$-day) self-financing cumulative trajectories benchmarked against Hull--White~\cite{hull2017optimal}, Ruf--Wang~\cite{ruf2022hedging}, SABR~\cite{hagan2002sabr}, Practitioner Black--Scholes, and exact Fourier via Hansen--Lunde--Nason Model Confidence Sets~\cite{hansen2011mcs}, Sticky-Strike Smile-Anchored \texttt{CV-PINN} outperforms Sticky-Moneyness in every panel ($p_{\mathrm{WCB}} \le 0.0185$), maintains $0.0\%$ weight-cap clipping, ranks first overall across March 2020 ($\$8.07$ Std, MCS $p = 1.000$), all nine WRDS eras ($\$4.79$, MCS $p = 1.000$), and $5$-day/10-day cumulative rebalancing ($\$4.57$ / $\$6.70$ vs.\ $\$5.30$ / $\$7.76$ Practitioner BS DGV), and cuts unlisted OTC strike hedging Std by $50.7\%$ relative to flat-IV Black--Scholes.
+\end{enumerate}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:lit} reviews empirical option calibration, smile-consistent hedging, supervised surrogates, and financial PINNs. Section~\ref{sec:surrogates_pipeline} presents the unified expected-variance cancellation proposition, multi-resolution 10D/13D surrogate suite, spread-tempered conditioning analysis, and observable hybrid calibration pipeline. Section~\ref{sec:empirical_cal} audits the $248$-day S\&P~500 dataset, benchmarks matched supervised MLPs, and reports the $2\times 2$ factorial, Bakshi--Cao--Chen buckets, live holdout, $168$-day stability, crisis jump relief, and break-even economics. Section~\ref{sec:hedge_theory} proves the local-PnL variance decomposition and Sticky-Strike Smile-Anchoring construction and validates them under controlled CIR and Bates stress tests. Section~\ref{sec:empirical_hedge} delivers the $6{,}720$-contract-day empirical hedging audit, multi-day cumulative rebalancing, transaction-cost frontiers, and unlisted OTC tests. Section~\ref{sec:conclusion} synthesizes a practitioner selection guide, discusses structural scope boundaries, and concludes.
+
+% ==============================================================================
+\section{Related Literature}
+\label{sec:lit}
+
+Our investigation unites four connected literatures: empirical tests of stochastic-volatility option models, transform and surrogate calibration, smile-consistent dynamic hedging, and physics-informed neural sensitivity engines (Table~\ref{tab:unified_taxonomy}).
+
+\subsection{Empirical Option Pricing, Skew Dynamics, and Transform Calibration}
+Foundational empirical studies of S\&P~500 index options established that single-factor diffusive stochastic volatility~\cite{heston1993closed} strains to match steep short-dated downside implied-volatility smirks without extreme volatility-of-volatility ($\xi$) that breaches the Feller boundary~\cite{bakshi1997empirical,dumas1998implied,bates2000post}. Incorporating discontinuous price and volatility jumps~\cite{bates1996jumps,eraker2004do,broadie2007model} or multifactor variance dynamics~\cite{christoffersen2009shape,andersen2015parametric} markedly improves cross-sectional tail fit during equity crashes. Rigorous empirical comparison across option panels requires loss-differential inference robust to serial correlation and cross-sectional clustering via Newey--West HAC estimators~\cite{newey1987simple}, Diebold--Mariano tests~\cite{diebold1995comparing}, Rademacher wild cluster bootstraps~\cite{cameron2008bootstrap}, Giacomini--White conditional predictive ability tests~\cite{giacomini2006tests}, and Hansen--Lunde--Nason Model Confidence Sets~\cite{hansen2011mcs}.
+
+Computationally, semi-analytic characteristic functions enable pricing via Carr--Madan FFT~\cite{carr1999option}, Lewis--Albrecher little-trap quadrature~\cite{lewis2000option,albrecher2007little}, Fang--Oosterlee \emph{COS} series~\cite{fang2009novel}, and exact characteristic-function Jacobian calibration~\cite{cui2017full}. While fast vectorized Fourier routines paired with warm-started local quasi-Newton updates are effective on smooth affine chains, cold multi-start global search across non-convex 5D Heston or 8D Bates objectives over thousands of daily quotes remains costly. Full-grid Chebyshev interpolation~\cite{gass2018chebyshev} excels on low-dimensional affine Heston boxes (achieving $0.44\%$ relative error in $156\,\mathrm{s}$ in equal-box benchmarks reported in our companion PDE study), and low-rank tensor-train completion~\cite{glau2020low} eases tensor scaling, yet classical interpolation still requires offline solver evaluations that scale poorly to $10\text{--}13\mathrm{D}$ jump boxes or non-affine models without characteristic functions.
+
+\subsection{Supervised Surrogates, Deep Hedging, and Label-Free Financial PINNs}
+Supervised neural calibration replaces repeated transform calls with offline-trained neural maps: \emph{CaNN}~\cite{liu2019pricing} regresses Heston parameters onto \emph{COS} prices, Horvath et al.~\cite{horvath2021deep} map rough Bergomi parameters onto fixed implied-volatility grids, Differential Machine Learning (DML)~\cite{huge2020differential,sakuma2026dml} supervises prices jointly with pathwise or Fourier sensitivities, and operator networks~\cite{feng2026fideeponet} learn strike slices from finite-difference tables, while neural SDEs~\cite{cuchiero2020generative,gierjatowicz2022robust} calibrate local-stochastic volatility generatively. In parallel, Buehler et al.~\cite{buehler2019deep} introduced \emph{Deep Hedging}, training recurrent policies end-to-end under convex risk measures and proportional transaction costs, while Ruf and Wang~\cite{ruf2020neural,ruf2022hedging} benchmarked statistical linear regressions and neural hedgers on S\&P~500 panels, showing that regularized Vega-scaled regressions are formidable single-instrument empirical baselines. However, end-to-end deep hedging policies are bound to a fixed payoff and horizon and do not export reusable cross-book $(\Delta_F, \Gamma_F, \mathcal{V}_v, \mathcal{V}_{Fv})$ risk sensitivities, while supervised pricers degrade sharply when offline labels are sparse in high dimensions.
+
+Unsupervised PDE solvers~\cite{sirignano2018dgm,raissi2019physics,salvador2021financial,glau2022deep} avoid offline price labels by minimizing differential residuals directly. Yet recovering accurate second-order sensitivities from neural pricing maps has proved far harder than matching prices, echoing how payoff kinks obstruct pathwise Monte Carlo differentiation without analytical smoothing~\cite{giles2006smoking}. Hainaut and Casas~\cite{hainaut2024option} built a 9D parametric Heston PINN with soft payoff penalties tested solely on synthetic surfaces; Wang et al.~\cite{wang2025deep} and Hoshisashi et al.~\cite{hoshisashi2025probability} studied self-consistent Dupire and Fokker--Planck SLV calibration without reporting second-order price Greeks. Recent parametric Heston PINNs---\emph{DeepSVM}~\cite{chakhoyan2025deepsvm} (evaluating a single market day inside $2\kappa\theta > \xi^2$), \emph{ICPINNs}~\cite{tan2026icpinns} (Feller-satisfied), and \emph{BeTINN}~\cite{lararangel2026betinn} ($v \in [0.1, 1.0]$)---avoid the empirically universal Feller-violating zero-variance boundary, while jump-PIDE PINNs~\cite{bansal2026application} treat only 1D Merton equations without parameter amortization.
+
+\subsection{Smile Conventions, Minimum-Variance Delta, and Framework Taxonomy}
+A central empirical paradox documented by Bakshi et al.~\cite{bakshi1997empirical} and Dumas et al.~\cite{dumas1998implied} is that Practitioner Black--Scholes hedging---re-inverting each quote's individual implied volatility daily---often attains tighter 1-day hedging variance than dynamically consistent Heston models because it eliminates static smile error, even though quote-by-quote implied volatility violates cross-strike no-arbitrage and fails on unlisted OTC strikes. Alexander and Nogueira~\cite{alexander2007model} proved that scale-invariant stochastic-volatility and jump models imply distinct model-free hedge ratios under sticky-strike versus sticky-moneyness smile dynamics, and Hagan et al.~\cite{hagan2002sabr} analyzed how SABR smile-skew terms modify Delta hedges. For single-instrument hedging, Hull and White~\cite{hull2017optimal} derived an empirical minimum-variance Delta adjustment by regressing implied-volatility changes on standardized index returns as a quadratic function of Black--Scholes Delta, avoiding the risk-neutral variance-risk-premium over-hedging of $\mathbb{Q}$-measure adjustments. Applying operator-level singularity subtraction~\cite{hu2024solving} unifies label-free amortized 10D/13D calibration with Sticky-Strike Smile-Anchored dynamic DGV hedging across both listed and unlisted contracts.
+
+\begin{table}[htbp]
+\centering
+\caption{Unified comparative taxonomy of option calibration and dynamic hedging frameworks across seven methodological and empirical dimensions (Yes: quantitatively verified; Partial: restricted regime, single-instrument, or synthetic only; ---: not addressed).}
+\label{tab:unified_taxonomy}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Framework / Study & Label-Free PDE & Dim.\ / Jumps & Feller $v=0$ & Online Calib. & Static Smile Exact & Multi-Day / OTC DGV & Multi-Regime SPX Audit \\
+\midrule
+Cui et al.~\cite{cui2017full} / Fourier~\cite{bakshi1997empirical} & Analytic CF & 5D Heston & Yes & Seconds & --- (Model err.) & Yes (unanchored) & Partial / Classical \\
+Glau et al.~\cite{glau2020low} (Chebyshev) & --- (Tensor) & 5--7D Heston & Yes & Milliseconds & --- & --- & Partial (selected days) \\
+Liu~\cite{liu2019pricing} / Horvath~\cite{horvath2021deep} & --- (Sup.\ ML) & 5--7D / rBerg. & Yes & Milliseconds & --- & --- & Partial (selected chains) \\
+Practitioner BS~\cite{dumas1998implied} & --- (Per-quote) & Per-quote IV & --- & Instant & Yes (listed) & Fails OTC (flat) & Yes (classical) \\
+SABR Smile DGV~\cite{hagan2002sabr} & --- (Asymp.\ IV) & 3D per-slice & --- & Milliseconds & Approx.\ (slice) & Yes (per-slice) & Yes (this study) \\
+Hull--White~\cite{hull2017optimal} / Ruf--Wang~\cite{ruf2022hedging} & --- (Stat.\ reg.) & 1-inst.\ $\Delta$ & --- & Milliseconds & Partial & --- (1-inst.) & Yes (1-inst.) \\
+Deep Hedging~\cite{buehler2019deep} / NSDE~\cite{cuchiero2020generative,gierjatowicz2022robust} & --- (RL / MC) & Policy / SLV & Partial & Offline policy & Partial & Partial & Partial \\
+DML~\cite{huge2020differential,sakuma2026dml} / FiDeepONet~\cite{feng2026fideeponet} & --- (Sup.\ AAD) & Heston / Bates & Yes & Milliseconds & Partial & --- & Partial (0DTE / synth.) \\
+Financial PINNs~\cite{hainaut2024option,chakhoyan2025deepsvm,tan2026icpinns,lararangel2026betinn,wang2025deep,hoshisashi2025probability} & Yes & Heston / SLV & --- ($v \ge 0.1$ / Feller) & Seconds--mins & --- & Fails (blowup) & --- / 1 day \\
+\textbf{Amort.\ \texttt{CV-PINN} + Hybrid + SS DGV (Ours)} & \textbf{Yes} & \textbf{10D / 13D SVJ} & \textbf{Yes (Ekstr\"om--Tysk)} & $\mathbf{0.44\text{--}4.87\,\mathrm{s}}$ & \textbf{Yes (Prop.~\ref{prop:smile_anchor})} & \textbf{Yes (\#1 / $-50.7\%$)} & \textbf{Yes ($248$d / $6{,}720$ q.)} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Unified Control-Variate Surrogates and Calibration Pipeline}
+\label{sec:surrogates_pipeline}
+
+We establish the normalized Heston PDE and Bates SVJ PIDE, prove parametric expected-variance carrier cancellation alongside regular forward-unit \texttt{autograd} sensitivities down to $v = 0$, detail our five-surrogate multi-resolution suite, and derive the spread-tempered, curvature-conditioned hybrid calibration pipeline.
+
+\subsection{Normalized Operators, Expected-Variance Cancellation, and Forward-Unit Greeks}
+
+Under risk-neutral Bates SVJ dynamics~\cite{heston1993closed,bates1996jumps} with instantaneous variance $v_t$, mean-reversion speed $\kappa > 0$, long-run variance $\theta > 0$, volatility-of-volatility $\xi \ge 0$, spot--variance correlation $\rho \in (-1, 1)$, Poisson jump intensity $\lambda \ge 0$, Gaussian log-jump size $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$, and martingale compensator $\bar{k} = e^{\mu_J + \frac{1}{2}\sigma_J^2} - 1$, let $\tau = T - t$ denote time to maturity, $F(\tau)$ the forward index price, $D(\tau)$ the discount factor, and $x = \ln(F(\tau)/K)$ forward log-moneyness. Normalizing European call prices by discounted strike, $c(x, v, \tau; \Theta) = C(F, v, \tau)/(K D(\tau))$, removes $(K, r, q)$ identically and yields the dimensionless PIDE
+\begin{equation}
+\begin{split}
+  \mathcal{L}_{\mathrm{Bates}}[c] &:= \underbrace{\frac{\partial c}{\partial \tau} - \frac{v}{2}\!\left(\frac{\partial^2 c}{\partial x^2} - \frac{\partial c}{\partial x}\right) - \rho\xi v\frac{\partial^2 c}{\partial x \partial v} - \frac{\xi^2 v}{2}\frac{\partial^2 c}{\partial v^2} - \kappa(\theta - v)\frac{\partial c}{\partial v}}_{\displaystyle \mathcal{L}_{\mathrm{Heston}}[c]} \\
+  &\quad + \lambda\bar{k}\frac{\partial c}{\partial x} - \lambda\,\mathcal{I}_J[c] = 0,\\
+  \mathcal{I}_J[c](x,v,\tau) &:= \mathbb{E}_J\big[c(x + J, v, \tau) - c(x, v, \tau)\big],
+\end{split}
+  \label{eq:bates_pide}
+\end{equation}
+with terminal payoff $c(x, v, 0; \Theta) = (e^x - 1)^+$; setting $\lambda = 0$ recovers the pure Heston PDE $\mathcal{L}_{\mathrm{Heston}}[c] = 0$. Whenever empirical index parameters violate the Feller threshold ($2\kappa\theta < \xi^2$), variance attains $v = 0$ with positive probability, every second-order coefficient vanishes on $v = 0$, and the unique viscosity solution satisfies the intrinsic Ekstr\"om--Tysk inward transport condition $c_\tau - \kappa\theta c_v + \mathbb{I}_{\lambda>0}(\lambda\bar{k}c_x - \lambda\mathcal{I}_J[c]) = 0$~\cite{ekstrom2010black,cont2005integro}.
+
+To guarantee strict unit consistency across every calibration and hedging model---eliminating the spot-vs.-forward mismatch caused when vendor spot Greeks are paired with forward moves $\Delta F$---we extract all dollar sensitivities in exact forward units:
+\begin{equation}
+\begin{aligned}
+  \Delta_F &= \frac{\partial C}{\partial F} = D(\tau)\frac{K}{F}\,c_x, &
+  \Gamma_F &= \frac{\partial^2 C}{\partial F^2} = D(\tau)\frac{K}{F^2}\underbrace{(c_{xx} - c_x)}_{\displaystyle \Gamma_{\mathrm{norm}}}, \\
+  \mathcal{V}_v &= \frac{\partial C}{\partial v} = K D(\tau)\,c_v, &
+  \mathcal{V}_{Fv} &= \frac{\partial^2 C}{\partial F \partial v} = D(\tau)\frac{K}{F}\,c_{xv}.
+\end{aligned}
+  \label{eq:dollar_greeks}
+\end{equation}
+By put--call parity $P = C - D(\tau)(F - K)$, OTM puts share identical Gamma ($\Gamma_F^P = \Gamma_F$), variance Vega ($\mathcal{V}_v^P = \mathcal{V}_v$), and Vanna ($\mathcal{V}_{Fv}^P = \mathcal{V}_{Fv}$), while forward Delta shifts by $\Delta_F^P = \Delta_F - D(\tau)$. Under Black--Scholes implied volatility $\sigma$, the forward sensitivities reduce to $\Delta_F^{\mathrm{BS}} = D(\tau)(\Phi(d_1) - \mathbb{I}_{\mathrm{put}})$, $\Gamma_F^{\mathrm{BS}} = D(\tau)\varphi(d_1)/(F\sigma\sqrt{\tau})$, and $\mathcal{V}_v^{\mathrm{BS}} = D(\tau)F\varphi(d_1)\sqrt{\tau}/(2\sigma) = \frac{1}{2}F^2\tau\,\Gamma_F^{\mathrm{BS}}$.
+
+Let $b(x, w) = e^x \Phi(d_1) - \Phi(d_2)$ ($d_1 = x/\sqrt{w} + \frac{1}{2}\sqrt{w}$, $d_2 = d_1 - \sqrt{w}$) denote the normalized Black--Scholes call at total variance $w > 0$, with $b(x, 0) := (e^x - 1)^+$. Under CIR variance dynamics, the mean-reversion kernel and conditional expected integrated variance are
+\begin{equation}
+  \beta(\tau; \kappa) = \frac{1 - e^{-\kappa\tau}}{\kappa}, \qquad w_{\mathrm{exp}}(v, \tau; \kappa, \theta) = \theta\big(\tau - \beta(\tau; \kappa)\big) + v\beta(\tau; \kappa),
+  \label{eq:w_exp}
+\end{equation}
+evaluated via $\beta(\tau) = -\operatorname{expm1}(-\kappa\tau)/\kappa$ and a four-term Taylor series for $\tau - \beta(\tau)$ when $\kappa\tau < 10^{-3}$ (relative precision $2.49\times 10^{-16}$).
+
+\begin{proposition}[Parametric Expected-Variance Cancellation and Regular Zero-Variance Greeks]
+\label{prop:amortized_cv}
+For any structural parameter vector $\Theta = (\kappa, \theta, \xi, \rho, \lambda, \mu_J, \sigma_J)$ in a compact box $\mathcal{B}$ with $\kappa, \theta > 0$ and $\lambda \ge 0$, define the expected-variance Merton~\cite{merton1976jumps} carrier
+\begin{equation}
+  b_{\mathrm{MJD}}(x, v, \tau; \Theta) := \sum_{n=0}^{\infty} p_n(\lambda\tau)\,b(x_n, w_n), \qquad p_n(\mu) = \frac{e^{-\mu}\mu^n}{n!},
+  \label{eq:mjd_carrier}
+\end{equation}
+with $x_n = x - \lambda\bar{k}\tau + n(\mu_J + \frac{1}{2}\sigma_J^2)$ and $w_n = w_{\mathrm{exp}}(v, \tau; \kappa, \theta) + n\sigma_J^2$ (reducing at $\lambda = 0$ to the single Black--Scholes term $b(x, w_{\mathrm{exp}})$). Decomposing $c(x, v, \tau; \Theta) = b_{\mathrm{MJD}}(x, v, \tau; \Theta) + u(x, v, \tau; \Theta)$ satisfies $u(x, v, 0; \Theta) = 0$ identically and reduces~\eqref{eq:bates_pide} to the smooth residual problem $\mathcal{L}_{\mathrm{Bates}}[u] = F_{\mathrm{Bates}}(x, v, \tau; \Theta)$ with closed-form forcing
+\begin{equation}
+  F_{\mathrm{Bates}}(x, v, \tau; \Theta) = \sum_{n=0}^{\infty} p_n(\lambda\tau)\!\Big[\rho\xi v\beta(\tau)\,b_{xw}(x_n, w_n) + \tfrac{1}{2}\xi^2 v\beta(\tau)^2\,b_{ww}(x_n, w_n)\Big],
+  \label{eq:f_bates}
+\end{equation}
+where $b_{xw}(x,w) = -d_2\varphi(d_2)/(2w)$ and $b_{ww}(x,w) = \varphi(d_2)(d_1 d_2 - 1)/(4w^{3/2})$. Moreover:
+\begin{enumerate}
+  \item[(i)] \textbf{Deterministic limit and $v=0$ regularity}: At $\xi = 0$, $F_{\mathrm{Bates}} \equiv 0$ and $u \equiv 0$ exactly. For every $\tau > 0$, strict convexity of $e^{-\kappa\tau}$ guarantees $w_{\mathrm{exp}}(0, \tau) = \theta(\tau - \beta(\tau)) > 0$, keeping $b_{\mathrm{MJD}}$ smooth up to $v = 0$ while the explicit factor of $v$ enforces $F_{\mathrm{Bates}}(x, 0, \tau; \Theta) = 0$ identically.
+  \item[(ii)] \textbf{Regular nested autograd sensitivities}: Because $b_{\mathrm{MJD}}$ absorbs the singular near-expiry Gamma spike of order $(v\tau)^{-1/2}e^{-z^2/2}$ and nonlocal jump quadrature aliasing on the raw payoff, the residual $u$ stays smooth and $O(\xi\tau)$, so nested \textup{\texttt{autograd}} derivatives $(u_x, u_{xx} - u_x, u_v, u_{xv})$ entering~\eqref{eq:dollar_greeks} remain bounded down to $v = 0$.
+  \item[(iii)] \textbf{Exact finite-mode truncation remainder}: Truncating~\eqref{eq:mjd_carrier}--\eqref{eq:f_bates} to $N$ modes leaves the exact telescoping remainder $R_N = -\lambda p_{N-1}(\lambda\tau)\allowbreak b(x_N, w_N)$, which satisfies $|R_{32}| \le 3.84\times 10^{-14}$ across $\lambda\tau \le 4.8$ and $x_{\max} = 2.5$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Differentiating~\eqref{eq:w_exp} gives $\partial_\tau w_{\mathrm{exp}} = v + \kappa(\theta - v)\beta(\tau)$, $\partial_v w_{\mathrm{exp}} = \beta(\tau)$, and $\partial_{vv} w_{\mathrm{exp}} = 0$. Combining the chain rule with the Black--Scholes identity $b_w = \frac{1}{2}(b_{xx} - b_x)$ cancels spatial diffusion and $\kappa(\theta - v)$ variance drift inside every term $b(x_n, w_n)$. Writing $b(x_n, w_n) = \mathbb{E}_Z[(e^{x_n - w_n/2 + \sqrt{w_n}Z} - 1)^+]$ with $J \sim \mathcal{N}(\mu_J, \sigma_J^2)$ independent of $Z \sim \mathcal{N}(0, 1)$ gives $\mathbb{E}_J[b(x_n + J, w_n)] = b(x_{n+1}, w_{n+1})$. Applying $\partial_\tau p_n(\lambda\tau) = \lambda(p_{n-1} - p_n)$ ($p_{-1} \equiv 0$) and $\partial_\tau x_n = -\lambda\bar{k}$ cancels $\lambda\bar{k}\partial_x b_{\mathrm{MJD}}^{(N)} - \lambda\mathcal{I}_J[b_{\mathrm{MJD}}^{(N)}]$ by telescoping up to $R_N = -\lambda p_{N-1}(\lambda\tau)\,b(x_N, w_N)$, leaving~\eqref{eq:f_bates}. Properties~(i)--(iii) follow immediately from the factors $\xi$ and $v$ in~\eqref{eq:f_bates} and positivity of $w_{\mathrm{exp}}(0, \tau)$.
+\end{proof}
+
+\subsection{Multi-Resolution 10D Heston and 13D Bates Surrogate Suite}
+
+Working in double precision (\texttt{torch.float64}) on $x \in [-2.5, 2.5]$ and $\tau \in [10^{-4}, 2.0]$, we parameterize the amortized residual network as
+\begin{equation}
+\begin{split}
+  u_\phi(x, v, \tau; \Theta) = \tau\,\operatorname{sech}(\alpha z)\,N_\phi\!\Big(&\frac{x}{x_{\max}},\, \frac{2v}{v_{\max}} - 1,\, \frac{2\tau}{\tau_{\max}} - 1,\\
+  &\tanh\!\left(\frac{v}{0.02}\right),\, \tanh\!\left(\frac{\tau}{0.05}\right),\, \tanh\!\left(\frac{z}{2}\right),\, \widetilde{\Theta}\!\Big),
+\end{split}
+  \label{eq:param_ansatz}
+\end{equation}
+where $\widetilde{\Theta} \in [-1, 1]^p$ affinely normalizes the $p = 4$ Heston parameters ($10$ total inputs) or $p = 7$ Bates parameters ($13$ total inputs), $z = x/\sqrt{w_{\mathrm{exp}}}$ for Heston ($z_{\mathrm{tot}} = x/\sqrt{w_{\mathrm{exp}} + \lambda\tau(\mu_J^2 + \sigma_J^2)}$ for 13D Bates), and $\operatorname{sech}(0.35z)$ enforces Lee-moment~\cite{lee2004moment} far-wing decay without soft boundary-penalty stiffness.
+
+Offline training requires zero price labels and minimizes the boundary-layer-weighted residual objective
+\begin{equation}
+\begin{split}
+  \mathcal{J}_{\mathrm{PINN}}(\phi) &= \frac{1}{N_{\mathrm{tot}}}\!\left[\sum_{i=1}^{N_{\mathrm{int}}} \tilde{w}(v_i)\Big(\mathcal{L}_\star[u_\phi](X_i) - F_\star(X_i)\Big)^2\right. \\
+  &\qquad\quad\left. + \sum_{m=1}^{N_{\mathrm{bdy}}} \tilde{w}(0)\Big(\mathcal{B}_{v=0}[u_\phi]\big(X_m^{(0)}\big)\Big)^2\right] \\
+  &\quad + \frac{1}{N_{\mathrm{edge}}}\sum_{k=1}^{N_{\mathrm{edge}}} \Big(u_\phi\big(X_k^{(\pm x_{\max})}\big)\Big)^2,
+\end{split}
+  \label{eq:pinn_loss}
+\end{equation}
+with static inverse-variance weights $\tilde{w}(v) = (v + v_{\mathrm{floor}})^{-1} / \overline{(v + v_{\mathrm{floor}})^{-1}}$ ($v_{\mathrm{floor}} = 0.02$ on wide 10D, $0.03$ on 13D Bates, $0.04$ on $v_{\max} = 1.0$ crisis domains; dynamic residual-based attention~\cite{anagnostopoulos2024residual} is benchmarked on single-surface grids in the companion PDE study) and $16$-node Gauss--Hermite (16-GH) quadrature applied exclusively to the smooth residual $u_\phi$ inside $\mathcal{I}_J[u_\phi]$ with homogeneous exterior truncation $u_\phi(y,\cdot) = 0$ for $|y| > x_{\max}$. Because second-order differential operators suffer severe Hessian ill-conditioning under first-order optimization alone~\cite{wang2021understanding,rathore2024challenges}, every surrogate pairs Cosine-Adam warm-up with multi-round Residual-Adaptive Refinement and Strong-Wolfe L-BFGS (RAR-L-BFGS~\cite{lu2021deepxde}).
+
+To cover calm equity regimes ($\sqrt{v_0} \approx 10\%\text{--}15\%$) through systemic crashes ($\sqrt{v_0} \approx 90\%, \xi \approx 2.8, \kappa \approx 10$) without diluting interior resolution, we organize five production surrogates alongside the narrow-box ablation \texttt{M3\_\allowbreak param\_\allowbreak plus} (Table~\ref{tab:suite}):
+\begin{itemize}
+  \item \textbf{Tight Interior $4\times 128$ Surrogates (\texttt{M3\_\allowbreak param\_\allowbreak wide}, \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2}; $51{,}073$ params each)}: \texttt{M3\_\allowbreak param\_\allowbreak wide} spans $v \in [0, 0.50]$, $\kappa \in [0.3, 6.0]$, $\theta \in [0.01, 0.14]$, $\xi \in [0.10, 1.60]$, $\rho \in [-0.92, -0.15]$; \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} spans $v \in [0, 1.0]$, $\kappa \in [0.3, 8.5]$, $\theta \in [0.015, 0.45]$, $\xi \in [0.15, 2.90]$, $\rho \in [-0.98, -0.15]$.
+  \item \textbf{Empirical-Manifold $5\times 192$ Ridge Surrogates (\texttt{M3\_\allowbreak param\_\allowbreak wide\_\allowbreak m192}, \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak m192}; $150{,}529$ params each)}: Extending $\kappa \le 10.5$, $\xi \le 2.15$ (\texttt{wide\_m192}, $v \le 0.36$) and $\xi \le 3.00$, $\rho \ge -0.985$ (\texttt{crisis\_m192}, $v \le 1.0$), both draw $65\%$ of collocation points along a stylized Feller-violating equity-index ridge ($\xi_m = \sqrt{2\kappa_m\theta_m}(1.05 + 1.65\zeta)$ on \texttt{wide\_m192}; $\sqrt{2\kappa_m\theta_m}(1.10 + 1.55\zeta)$ on \texttt{crisis\_m192}, $\zeta \sim \mathcal{U}(0, 1)$, fixed from stylized equity leverage priors without OOS tuning) and $35\%$ uniformly.
+  \item \textbf{Amortized 13D Bates SVJ Surrogate (\texttt{M3\_\allowbreak param\_\allowbreak bates\_\allowbreak 13d}; $5\times 160$, $105{,}441$ params)}: Covers $v \in [0, 1.0]$, $\kappa \in [0.3, 10.5]$, $\theta \in [0.01, 0.42]$, $\xi \in [0.1, 2.9]$, and $\rho \in [-0.985, -0.15]$, together with jump bounds $\lambda \in [0, 2.4]$, $\mu_J \in [-0.28, -0.01]$, and $\sigma_J \in [0.04, 0.26]$. During training, the carrier uses $N = 14$ Merton modes without adding the telescoping remainder $R_{14}$ to $F_{\mathrm{Bates}}$, yielding a saved Gate~\texttt{G2} truncation floor of $2.14\times 10^{-3}$ at the extreme corner $\lambda\tau \approx 4.7$ (across $5{,}000$ wide-box samples: $\max|R_{14}| = 4.96\times 10^{-3}$, 99th percentile $1.84\times 10^{-4}$, median $3.30\times 10^{-15}$; on the empirical OOS box: $\max|R_{14}| = 2.48\times 10^{-5}$). Raising $N = 32$ analytically confirms operator cancellation to $1.86\times 10^{-14}$.
+\end{itemize}
+
+Pre-training verification gates confirm analytical operator cancellation down to $3.67\times 10^{-13}\text{--}1.19\times 10^{-12}$ across all 10D Heston boxes and exact deterministic limits ($\xi = 0 \Rightarrow u \equiv 0$ to $0.00$) across all six checkpoints.
+
+\begin{table}[htbp]
+\centering
+\caption{Specification of all label-free parametric surrogates (\texttt{torch.float64}, Apple Silicon \texttt{arm64} CPU, exact checkpoint parameter counts): architecture, input dimension, parameter domain, training schedule, offline wall-clock time, and operator-cancellation Gate~\texttt{G2} ($\max|\mathcal{L}_\star[b] + F_\star|$).}
+\label{tab:suite}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llclccc}
+\toprule
+Surrogate Identifier & Arch.\ (Exact Params) & Dim & Parameter Domain ($\kappa;\,\theta;\,\xi;\,\rho$ [; Jumps]) & Training Schedule / Sampling & Offline Train & Gate~\texttt{G2} \\
+\midrule
+\texttt{M3\_param\_plus} (narrow) & $4\times 128$ ($51{,}073$) & 10D & $[0.5,4];\,[0.015,0.12];\,[0.1,0.8];\,[-0.9,-0.1]$ & $12\mathrm{k}+500 + 2\times 1\mathrm{k}$ RAR ($v\le 0.50$) & $3{,}420\,\mathrm{s}$ & $3.37\times 10^{-15}$ \\
+\midrule
+\textbf{\texttt{M3\_param\_wide}} & $4\times 128$ ($51{,}073$) & 10D & $[0.3,6];\,[0.01,0.14];\,[0.1,1.6];\,[-0.92,-0.15]$ & $4\mathrm{k}+3\times 1\mathrm{k}$ RAR ($v\le 0.50$) & $1{,}746\,\mathrm{s}$ & $3.67\times 10^{-13}$ \\
+\textbf{\texttt{M3\_param\_crisis\_v2}} & $4\times 128$ ($51{,}073$) & 10D & $[0.3,8.5];\,[0.015,0.45];\,[0.15,2.9];\,[-0.98,-0.15]$ & $3.5\mathrm{k}+3\times 750$ RAR ($v\le 1.0$) & $1{,}169\,\mathrm{s}$ & $1.19\times 10^{-12}$ \\
+\textbf{\texttt{M3\_param\_wide\_m192}} & $5\times 192$ ($150{,}529$) & 10D & $[0.25,10.5];\,[0.008,0.22];\,[0.08,2.15];\,[-0.98,-0.10]$ & $3.5\mathrm{k}+3\times 650$ RAR ($65\%$ ridge) & $1{,}736\,\mathrm{s}$ & $3.68\times 10^{-13}$ \\
+\textbf{\texttt{M3\_param\_crisis\_m192}} & $5\times 192$ ($150{,}529$) & 10D & $[0.25,10.5];\,[0.015,0.45];\,[0.15,3.0];\,[-0.985,-0.15]$ & $3.5\mathrm{k}+3\times 650$ RAR ($65\%$ ridge) & $1{,}759\,\mathrm{s}$ & $6.30\times 10^{-13}$ \\
+\textbf{\texttt{M3\_param\_bates\_13d}} & $5\times 160$ ($105{,}441$) & 13D & Heston $+\,\lambda\!\in\![0,2.4], \mu_J\!\in\![-0.28,-0.01], \sigma_J\!\in\![0.04,0.26]$ & $3.2\mathrm{k}+2\times 550$ RAR ($65\%$ ridge) & $1{,}591\,\mathrm{s}$ & $2.14\times 10^{-3}$ ($N{=}14$); $1.86\times 10^{-14}$ ($N{=}32$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Spread-Tempered Conditioning, Observable Routing, and Hybrid Polish}
+
+For every maturity slice $\tau$ with at least eight liquid paired strikes (relative spread $(\mathrm{Ask} - \mathrm{Bid})/\mathrm{Mid} \le 0.25$), ordinary least-squares put--call parity regression, $C_{\mathrm{mid}}(K) - P_{\mathrm{mid}}(K) = D(\tau)(F(\tau) - K)$, extracts $D(\tau)$ and $F(\tau)$ curve-free, retaining slices with $R^2 \ge 0.999$ and monotone discount factors. Applying Cboe's VIX two-consecutive-zero-bid wing cutoff gives normalized call-equivalent OTM quotes $c_j^{\mathrm{mkt}} = C_{\mathrm{mid},j}/(K_j D(\tau_j))$ ($x_j \le 0$) and $c_j^{\mathrm{mkt}} = P_{\mathrm{mid},j}/(K_j D(\tau_j)) + (e^{x_j} - 1)$ ($x_j > 0$), alongside normalized bid--ask spreads $s_j = (\mathrm{Ask}_j - \mathrm{Bid}_j)/(K_j D(\tau_j))$.
+
+Under smooth logit box maps $\Theta(\eta), v_0(\eta)$ and scaling factor $\gamma_{\mathrm{sc}} = 10^8$ (squared basis points), online calibration minimizes
+\begin{equation}
+  \mathcal{J}_{\mathrm{cal}}(\Theta, v_0) = \frac{\gamma_{\mathrm{sc}}}{M}\sum_{j=1}^M w_j^{\mathrm{temp}}\Big(c_\phi(x_j, v_0, \tau_j; \Theta) - c_j^{\mathrm{mkt}}\Big)^2,
+  \label{eq:j_cal}
+\end{equation}
+with unit-mean spread-tempered liquidity weights
+\begin{equation}
+\begin{split}
+  w_j^{\mathrm{temp}} &= \tfrac{1}{2}\tilde{w}_j + \tfrac{1}{2}, \qquad \tilde{w}_j = \frac{\max(s_j, s_{\mathrm{floor}})^{-2}}{\frac{1}{M}\sum_{m=1}^M \max(s_m, s_{\mathrm{floor}})^{-2}}, \\
+  s_{\mathrm{floor}} &= \max\!\big(0.35\,\mathrm{med}(s),\, 5\times 10^{-4}\big).
+\end{split}
+  \label{eq:w_temp}
+\end{equation}
+
+\begin{proposition}[Wing-Leverage Cap and Logit Secant-Curvature Conditioning]
+\label{prop:cal_cond}
+Let $\{s_j\}_{j=1}^M$ be positive normalized bid--ask spreads with median $m_s$.
+\begin{enumerate}
+  \item[(i)] \textbf{Bounded wing-to-core leverage}: Under standard untempered inverse-spread weighting $w_j^{\mathrm{untemp}} \propto \max(s_j, 10^{-4})^{-2}$, maximum-to-median weight scales quadratically as $(m_s / s_{\min})^2$ (exceeding $2{,}500\times$ when penny-spread far-OTM puts have $s_{\min} \approx 10^{-4}$ alongside stressed ATM spreads $m_s \approx 5\times 10^{-3}$). Under~\eqref{eq:w_temp}, $M^{-1}\sum_{j=1}^M w_j^{\mathrm{temp}} = 1$, every quote retains floor weight $w_j^{\mathrm{temp}} \ge \frac{1}{2}$, and whenever $s_{\mathrm{floor}} = 0.35\,m_s$ (which holds on every stressed surface with $m_s \ge 1.43\times 10^{-3}$),
+  \begin{equation}
+  \begin{split}
+    \max_j w_j^{\mathrm{temp}} &\le \frac{1}{2} + \left(\frac{m_s}{s_{\mathrm{floor}}}\right)^2 \le \frac{1}{2} + \frac{1}{0.35^2} \approx 8.66, \\
+    \frac{\max_j w_j^{\mathrm{temp}}}{\operatorname{med}_j w_j^{\mathrm{temp}}} &\le 1 + \frac{2}{0.35^2} \approx 17.33.
+  \end{split}
+    \label{eq:leverage_cap}
+  \end{equation}
+  \item[(ii)] \textbf{Quasi-Newton curvature restoration}: Under a logistic box map $v_0(\eta) = v_{\min} + \Delta v\,\operatorname{sig}(\eta)$ ($\Delta v = v_{\max} - v_{\min}$), the gradient with respect to $\eta$ scales linearly with $\gamma_{\mathrm{sc}}$ and the secant inner product satisfies $y_k^\top s_k = \gamma_{\mathrm{sc}}(\nabla_\eta \overline{\mathcal{E}}_{k+1} - \nabla_\eta \overline{\mathcal{E}}_k)^\top (\eta_{k+1} - \eta_k)$. When raw MSE $\overline{\mathcal{E}}$ lies in $O(10^{-7})$ to $O(10^{-6})$ and $\operatorname{sig}(\eta)(1 - \operatorname{sig}(\eta)) \le \frac{1}{4}$, unscaled ($\gamma_{\mathrm{sc}} = 1$) secant products fall below the $10^{-10}$ curvature guard of \textup{\texttt{torch.optim.LBFGS}} and stall 1D updates. Setting $\gamma_{\mathrm{sc}} = 10^8$ lifts $y_k^\top s_k$ to $O(10^{-2})$ without changing any minimizer, restoring superlinear convergence ($8\,\mathrm{ms}$ per 1D $v_0$ update).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Since $m_s = \operatorname{med}_j(s_j)$, at least $M/2$ quotes satisfy $s_j \le m_s$, so with $s_{\mathrm{floor}} = 0.35\,m_s$ the denominator average in~\eqref{eq:w_temp} is at least $\frac{1}{2}m_s^{-2}$, implying $\max_j \tilde{w}_j \le 2(m_s/s_{\mathrm{floor}})^2 \le 2/0.35^2$. Substituting into $w_j^{\mathrm{temp}} = \frac{1}{2}\tilde{w}_j + \frac{1}{2}$ and noting $\operatorname{med}_j w_j^{\mathrm{temp}} \ge \frac{1}{2}$ gives~\eqref{eq:leverage_cap}. Claim~(ii) follows from chain-rule linearity of $\nabla_\eta(\gamma_{\mathrm{sc}}\overline{\mathcal{E}})$ and scale invariance of $\arg\min_\eta \gamma_{\mathrm{sc}}\overline{\mathcal{E}}(\eta)$.
+\end{proof}
+
+Day-1 calibration runs $N_{\mathrm{init}} \in \{8, 10\}$ batched logit trajectories simultaneously via PyTorch \texttt{autograd}---two model-free Brenner--Subrahmanyam~\cite{brenner1988simple} ATM variance warm-starts ($\hat{v} = 2\pi(c_{\mathrm{ATM}}^{\mathrm{mkt}})^2/\tau_{\mathrm{ATM}}$ on the shortest and longest expiries) plus $N_{\mathrm{init}} - 2$ stratified starts---using $50\text{--}65$ batched Adam steps and $25\text{--}30$ Strong-Wolfe L-BFGS steps on the leading trajectory. Our multi-resolution router (Algorithm~\ref{alg:cal}) uses \textbf{zero regime labels or calendar hardcoding}: it dispatches \texttt{M3\_\allowbreak param\_\allowbreak wide} when $\hat{v}_{\mathrm{ATM}} \le 0.14$ and \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} otherwise, automatically promotes to the matching $5\times 192$ ridge surrogate if any Day-1 parameter hits $\ge 96\%\text{--}97\%$ of its box wall (and promotes \texttt{wide\_m192} $\to$ \texttt{crisis\_m192} upon $\xi$ or $v_0$ saturation to capture low-spot-vol skew shocks such as Volmageddon and Yen-carry unwinds purely from Day-1 observables), and charges full cumulative wall-clock time honestly. Because any finite-capacity neural manifold retains a $4\text{--}27\,\mathrm{bps}$ surrogate-to-Fourier discrepancy, we also benchmark \textbf{Two-Stage Hybrid Polishing} (\texttt{Hybrid 2-Stage}): passing the neural global optimum directly into $5\text{--}6$ exact precomputed-phase Lewis--Albrecher Fourier L-BFGS-B steps ($0.08\text{--}2.2\,\mathrm{s}$ extra), and analogously $8$ Bates-Fourier polish steps for \texttt{Bates-13D Hybrid} with adaptive jump parsimony $\lambda_{\mathrm{reg}}\lambda^2$ ($\lambda_{\mathrm{reg}} = 2\times 10^{-5}$ when $v_0 < 0.095$, $2\times 10^{-7}$ otherwise).
+
+\begin{figure}[htbp]
+\refstepcounter{algorithm}\label{alg:cal}
+\centering
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Algorithm~\thealgorithm:} Label-Free Amortized Training, Observable Routing, and Two-Stage Hybrid Calibration} \\
+\midrule
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Part A: Offline Label-Free Manifold Training} (\texttt{torch.float64}, zero price labels)} \\
+1: & Verify operator cancellation Gate~\texttt{G2} ($\le 10^{-12}$ Heston; $N=32$ check $1.86\times 10^{-14}$ Bates) and deterministic limit Gate~\texttt{G3} ($\xi=0 \Rightarrow u\equiv 0$). \\
+2: & Train $u_\phi$ in~\eqref{eq:param_ansatz} via Cosine-Adam ($3.2\mathrm{k}\text{--}4\mathrm{k}$ steps) on stratified $z$-band, low-$(v,\tau)$, $v=0$ strip, and parameter draws ($65\%$ Feller-violating ridge for $5\times 192$ and 13D networks); run $2\text{--}3$ rounds of RAR-L-BFGS on~\eqref{eq:pinn_loss}. \\
+\midrule
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Part B: Online Observable Routing and Optional Hybrid Polish} (Day-$t_1$ OTM quotes)} \\
+3: & Extract $F(\tau), D(\tau)$ via OLS put--call parity ($R^2 \ge 0.999$); compute spread-tempered weights $w_j^{\mathrm{temp}}$ in~\eqref{eq:w_temp}. \\
+4: & Dispatch \texttt{M3\_param\_wide} if $\hat{v}_{\mathrm{ATM}} \le 0.14$, else \texttt{M3\_param\_crisis\_v2}; run $N_{\mathrm{init}}$ batched Adam + $\mathrm{bps}^2$-scaled L-BFGS trajectories on~\eqref{eq:j_cal} from Brenner--Subrahmanyam warm-starts. \\
+5: & Promote automatically on Day-1 box-wall saturation ($\ge 96\%\text{--}97\%$) to $5\times 192$ ridge (\texttt{wide\_m192} $\to$ \texttt{crisis\_m192} if $\xi$ or $v_0$ saturates); charge full cumulative runtime. \\
+6: & \emph{Optional Hybrid Polish}: Run $5\text{--}6$ exact precomputed-phase Fourier L-BFGS-B steps from the neural optimum (or $8$ Bates-Fourier steps for 13D SVJ). \\
+7: & On held-out Day $t_{1+h}$: freeze $\Theta^*$ and re-anchor scalar $v_0(t_{1+h})$ via 64-point logit scan $+$ 25 1D $\mathrm{bps}^2$-scaled L-BFGS steps ($8\,\mathrm{ms}$); evaluate both standalone surrogate and exact Fourier prices in bps, BS IV vol pts, and bid--ask capture. \\
+\bottomrule
+\end{tabularx}
+\end{figure}
+
+% ==============================================================================
+\section{Empirical Calibration Across Twenty-Five Years of S\&P~500 Regimes}
+\label{sec:empirical_cal}
+
+All out-of-sample calibration evaluations freeze Day-1 structural parameters $\Theta^*$ and re-anchor only scalar spot variance $v_0(t_{1+h})$ on held-out days. Every classical benchmark uses a fast precomputed-phase Lewis--Albrecher Fourier pricer verified to $1.62\times 10^{-11}$ maximum absolute error against standard adaptive quadrature.
+
+\subsection{Quarter-Century S\&P~500 Dataset and Exact Filter Attrition}
+
+Our empirical panel spans $248$ S\&P~500 (AM-settled SPX and PM-settled SPXW) trading days and $5{,}426{,}705$ raw option rows across four institutional sources (Table~\ref{tab:attrition}):
+(i) nine historical regimes from Wharton WRDS OptionMetrics IvyDB US (\texttt{SECID} $= 108105$, 2000--2025, $78$ trading days, $1{,}281{,}892$ raw rows $\to 330{,}153$ clean OTM quotes, including full calendar months of March 2020 and August 2025);
+(ii) a continuous $168$-trading-day rolling archive (June 3, 2024--March 13, 2025, $4{,}119{,}715$ raw rows $\to 1{,}360{,}288$ clean OTM quotes across all slices, and $226{,}346$ quotes in the 8-expiry $|x| \le 0.60$ rolling calibration benchmark);
+(iii) Cboe DataShop EOD (August 25, 2023, $19{,}366$ rows $\to 6{,}926$ clean OTM quotes); and
+(iv) a live delayed Cboe multi-expiry snapshot (November 19, 2026, $-1.45\%$ selloff session, spot $\approx 7{,}205.56$, $8$ expiries, $2{,}533$ clean OTM quotes inside $|x| \le 0.80$). Put--call parity holds to institutional precision across every single panel (minimum accepted slice $R^2 = 0.999104$; median $R^2 \ge 0.9999994$).
+
+\begin{table}[htbp]
+\centering
+\caption{Empirical S\&P~500 option dataset and exact filter attrition across all $248$ trading days ($2000\text{--}2026$). Filters: $\tau \in [0.02, 2.0]$, $|x| \le 1.2$, $\mathrm{Bid} > 0$, relative spread $\le 25\%$, Cboe VIX two-zero-bid cutoff, and $\ge 8$ paired strikes with OLS parity $R^2 \ge 0.999$.}
+\label{tab:attrition}
+\small
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Dataset / WRDS Historical Panel & Date Span (Anchor) & Days & Raw Rows & $\tau \in [0.02, 2]$ Rows & Mean Slices/Day & Min Parity $R^2$ & Clean OTM Quotes \\
+\midrule
+WRDS 2000 Dot-Com Bust & 2000-04-10 (5d) & $5$ & $2{,}651$ & $2{,}651$ & $8.0$ & $0.999815$ & $991$ \\
+WRDS 2008 Global Financial Crisis & 2008-10-14 (5d) & $5$ & $8{,}209$ & $6{,}643$ & $7.2$ & $0.999104$ & $802$ \\
+WRDS 2011 US AAA Downgrade & 2011-08-08 (5d) & $5$ & $10{,}430$ & $9{,}132$ & $9.0$ & $0.999968$ & $1{,}595$ \\
+WRDS 2015 August Flash Crash & 2015-08-24 (5d) & $5$ & $43{,}458$ & $38{,}334$ & $11.2$ & $0.999990$ & $4{,}186$ \\
+WRDS 2018 February Volmageddon & 2018-02-05 (5d) & $5$ & $65{,}072$ & $57{,}174$ & $24.6$ & $0.999873$ & $11{,}744$ \\
+WRDS 2020 March COVID-19 (Full Mo.) & 2020-03-02--31 (03-16) & $22$ & $432{,}450$ & $372{,}415$ & $20.7$ & $0.999835$ & $70{,}376$ \\
+WRDS 2021 July Calm Bull & 2021-07-12 (5d) & $5$ & $101{,}014$ & $86{,}172$ & $33.2$ & $0.999988$ & $30{,}096$ \\
+WRDS 2022 October CPI Bear & 2022-10-10 (5d) & $5$ & $102{,}114$ & $88{,}134$ & $39.8$ & $0.999975$ & $33{,}927$ \\
+WRDS 2025 August Latest (Full Mo.) & 2025-08-01--29 (08-25) & $21$ & $516{,}494$ & $442{,}674$ & $43.5$ & $0.999995$ & $176{,}436$ \\
+\midrule
+\textbf{Subtotal: WRDS IvyDB US (9 Eras)} & \textbf{2000--2025} & $\mathbf{78}$ & $\mathbf{1{,}281{,}892}$ & $\mathbf{1{,}103{,}329}$ & $\mathbf{27.6}$ & $\mathbf{0.999104}$ & $\mathbf{330{,}153}$ \\
+Continuous 168d Archive (All / 8-Exp) & 2024-06-03--2025-03-13 & $168$ & $4{,}119{,}715$ & $3{,}550{,}362$ & $42.9$ & $0.999294$ & $1{,}360{,}288$ / $226{,}346$ \\
+Cboe DataShop EOD & 2023-08-25 & $1$ & $19{,}366$ & $16{,}380$ & $44.0$ & $0.999998$ & $6{,}926$ \\
+Live Delayed Cboe (All / $|x|\le 0.80$) & 2026-11-19 & $1$ & $5{,}732$ & $5{,}734$ & $8.0$ & $0.9999995$ & $2{,}580$ / $2{,}533$ \\
+\midrule
+\textbf{Combined Empirical Study} & \textbf{2000--2026} & $\mathbf{248}$ & $\mathbf{5{,}426{,}705}$ & $\mathbf{4{,}675{,}805}$ & --- & $\mathbf{0.999104}$ & $\mathbf{1{,}699{,}947}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Head-to-Head Against Matched-Capacity Supervised MLPs}
+
+Why should practitioners train a label-free PDE surrogate instead of a supervised CaNN/\allowbreak Horvath-style MLP~\cite{liu2019pricing,horvath2021deep} on pre-computed Fourier prices? To answer directly on the exact 10D \texttt{M3\_param\_wide} box, we synthesize $N_{\mathrm{sup}} = 50{,}000$ exact Lewis--Albrecher Fourier price labels ($2{,}500$ random parameter vectors $\times$ $4$ maturities $\times$ $5$ strikes, costing $5.98\,\mathrm{s}$ via vectorized quadrature) and train two matched-architecture $4\times 128$ ($51{,}073$-parameter) supervised networks (Adam $+$ Strong-Wolfe L-BFGS, $13.9\text{--}14.8\,\mathrm{s}$): \texttt{Sup-Raw-MLP} (direct price regression) and \texttt{Sup-CV-MLP} (identical expected-variance Black--Scholes carrier subtraction and $\operatorname{sech}(0.35z)$ envelope, isolating PDE residual supervision from price-only supervision).
+
+Table~\ref{tab:supervised} and Figure~\ref{fig:crisis_sup}(c) quantify why operator supervision dominates sparse price tables in $7\text{--}10\mathrm{D}$ space:
+\begin{enumerate}
+  \item \textbf{Zero-Shot Surface and Sensitivity Fidelity}: Across unseen $875$-point test grids (\texttt{P1} Feller-satisfied, \texttt{P2} Feller-violated, and live stressed \texttt{SPX\_HighVol} at $\xi = 1.50$), \texttt{Sup-Raw-MLP} incurs $8.59\%\text{--}11.60\%$ price error and $132\%\text{--}295\%$ Gamma/Vega failure. Adding our carrier (\texttt{Sup-CV-MLP}) drops price error to $0.89\%\text{--}1.93\%$, yet leaves $15.1\%\text{--}26.7\%$ Gamma and $28.2\%\text{--}72.1\%$ Vega errors because $2{,}500$ scattered draws amount to only $\approx 3$ samples per parameter axis and carry no derivative supervision. Label-free \texttt{CV-PINN} (zero labels) cuts price error a further $4.5\times$--$10.2\times$ ($0.19\%\text{--}0.22\%$), Gamma error $2.3\times$--$4.8\times$ ($3.69\%\text{--}10.51\%$), and Vega error $5.0\times$--$16.9\times$ ($3.94\%\text{--}5.61\%$).
+  \item \textbf{Empirical WRDS Calibration Transfer}: Inside the identical calibration loop across the 2021, 2022, and 2025 WRDS eras, \texttt{Sup-Raw-MLP} collapses ($84.8\text{--}135.5\,\mathrm{bps}$ OOS), while \texttt{Sup-CV-MLP} suffers $2.1\times$--$4.5\times$ larger surrogate-to-Fourier mismatch ($12.46\text{--}24.15\,\mathrm{bps}$ vs.\ $4.13\text{--}6.81\,\mathrm{bps}$ for label-free \texttt{CV-PINN}) and spikes to $28.40\,\mathrm{bps}$ OOS on the 2022 bear surface (vs.\ $14.18\,\mathrm{bps}$).
+  \item \textbf{Non-Affine Scaling}: While $10^6$ affine Heston labels cost $\approx 120\,\mathrm{s}$ ($\approx 168\,\mathrm{s}$ for Bates), extending supervised surrogates to non-affine 2D Heston-SLV without characteristic functions requires $\approx 91.4$ CPU-hours for just $10{,}000$ ADI solves ($32.9\,\mathrm{s}$/surface), whereas label-free PDE training needs zero offline solves.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Matched-capacity ($4\times 128$, $51{,}073$ params) supervised MLPs trained on $50{,}000$ exact Fourier labels vs.\ label-free \texttt{CV-PINN} (\texttt{M3\_param\_wide}, $0$ labels): zero-shot $875$-point relative $\ell_2$ price/Greek RMSE and empirical WRDS held-out week-ahead OOS calibration (exact Fourier RMSE / surrogate-to-Fourier discrepancy in bps).}
+\label{tab:supervised}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccccc}
+\toprule
+& & \multicolumn{3}{c}{Zero-Shot \texttt{P2} (Feller-Viol.)} & \multicolumn{3}{c}{Zero-Shot \texttt{SPX\_HighVol} ($\xi=1.5$)} & \multicolumn{3}{c}{WRDS Week OOS (Four.\ / Diff bps)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Surrogate ($51{,}073$ params) & Labels (Gen + Train) & Price $c$ & Gamma $\Gamma$ & Vega $c_v$ & Price $c$ & Gamma $\Gamma$ & Vega $c_v$ & 2021 Bull & 2022 Bear & 2025 Aug \\
+\midrule
+\texttt{Sup-Raw-MLP} (CaNN-style) & $50\mathrm{k}$ ($6.0 + 13.9\,\mathrm{s}$) & $0.0859$ & $1.6816$ & $2.2138$ & $0.1160$ & $1.3220$ & $2.9508$ & $135.5 / 212.1$ & $84.8 / 155.2$ & $103.0 / 212.9$ \\
+\texttt{Sup-CV-MLP} (BS carrier) & $50\mathrm{k}$ ($6.0 + 14.8\,\mathrm{s}$) & $0.0156$ & $0.1514$ & $0.2816$ & $0.0089$ & $0.2665$ & $0.7214$ & $\mathbf{11.39} / 13.99$ & $28.40 / 24.15$ & $10.87 / 12.46$ \\
+\textbf{\texttt{CV-PINN} (\texttt{M3\_param\_wide})} & $\mathbf{0}$ ($0 + 1{,}746\,\mathrm{s}$) & $\mathbf{0.0022}$ & $\mathbf{0.0657}$ & $\mathbf{0.0561}$ & $\mathbf{0.0020}$ & $\mathbf{0.1051}$ & $\mathbf{0.0426}$ & $12.31 / \mathbf{6.81}$ & $\mathbf{14.18} / \mathbf{5.34}$ & $\mathbf{8.29} / \mathbf{4.13}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Clean Two-by-Two Factorial Across Nine WRDS Eras and Yen-Carry Unwind}
+
+Evaluating all nine WRDS OptionMetrics historical eras ($113{,}063$ held-out week-ahead OOS quotes across $36$ OOS trading days) plus the August 5--6, 2024 Yen-carry unwind ($8{,}981$ OOS quotes) on \textbf{identical quote sets and identical parameter boxes} cleanly separates loss weighting from surrogate optimization (Tables~\ref{tab:factorial}--\ref{tab:pooled_tests} and Figure~\ref{fig:factorial}(a)):
+
+\begin{enumerate}
+  \item \textbf{Purely Observable Routing}: Without era-name overrides, Algorithm~\ref{alg:cal} dispatches \texttt{M3\_\allowbreak param\_\allowbreak wide} on 2000, 2021, 2022, and 2025, \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak v2} on 2008 GFC ($\hat{v}_{\mathrm{ATM}} = 0.221$), 2011 Downgrade ($0.162$), and 2020 COVID ($0.836$), and automatically promotes 2015 Flash Crash, 2018 Volmageddon, and 2024 Yen-Carry to \texttt{M3\_\allowbreak param\_\allowbreak crisis\_\allowbreak m192} upon Day-1 box-wall saturation.
+  \item \textbf{Clean $2\times 2$ Econometric Attribution}: Across the pooled $36$-day WRDS OOS panel (Table~\ref{tab:pooled_tests}), replacing untempered $s_j^{-2}$ with spread-tempered $w_j^{\mathrm{temp}}$ generates statistically significant OOS gains inside \emph{both} exact Fourier optimization ($t_{\mathrm{HAC}} = -2.337$, $p_{\mathrm{WCB}} = 0.0010$, Giacomini--White Wald $= 17.63$, $p_{\mathrm{GW}} = 0.00015$, with $\beta_{\mathrm{state}} = -4.58\times 10^{-6} < 0$ confirming that gains concentrate during stress) and neural autograd ($t_{\mathrm{HAC}} = -2.302$, $p_{\mathrm{WCB}} = 0.0375$). On March 16, 2020 COVID-19 Black Monday, spread tempering alone cuts Fast-Fourier-LBFGS OOS RMSE from $57.57$ to $41.52\,\mathrm{bps}$, and on the apples-to-apples Yen-carry unwind from $32.74$ to $19.03\,\mathrm{bps}$.
+  \item \textbf{Statistical Parity at Multi-Fold Speedup}: Conditional on identical tempered weights and boxes, label-free \texttt{Neural-10D} achieves statistical parity with exact \texttt{Fast-\allowbreak Fourier-\allowbreak LBFGS} ($t_{\mathrm{HAC}} = +0.506$, $p_{\mathrm{HAC}} = 0.616$, $p_{\mathrm{WCB}} = 0.535$) while calibrating dense 2020--2025 surfaces in $2.52\text{--}2.68\,\mathrm{s}$ versus $12.20\text{--}30.33\,\mathrm{s}$ for \texttt{Fast-\allowbreak Fourier-\allowbreak LBFGS} ($4.7\times$--$11.3\times$ faster) and $65.1\text{--}343.4\,\mathrm{s}$ for legacy DE ($25\times$--$128\times$ faster). Adding six exact Fourier polish steps (\texttt{Hybrid 2-Stage}) delivers exact Fourier parity ($t_{\mathrm{HAC}} = -0.658$, $p_{\mathrm{HAC}} = 0.515$; $41.49$ vs.\ $41.52\,\mathrm{bps}$ in $2.67\,\mathrm{s}$ on COVID-19; $8.00$ vs.\ $7.55\,\mathrm{bps}$ in $4.87\,\mathrm{s}$ on August 2025) with zero surrogate-to-Fourier discrepancy.
+  \item \textbf{Standalone Wing Regularization and Honest 13D Bates Diagnosis}: Evaluating standalone neural surrogate prices directly (zero Fourier calls at inference) yields lower implied-volatility RMSE than exact Fourier Heston across both calm and stressed chains ($1.46$ vs.\ $1.80$ vol pts on August 2025; $4.68$ vs.\ $6.23$ vol pts on COVID-19; $1.66$ vs.\ $1.80$ vol pts on 2021). Conversely, removing untimed exact-Fourier fallbacks from 13D Bates reveals that pure 13D surrogate optimization leaks approximation error onto calm surfaces ($17.44\text{--}53.67\,\mathrm{bps}$ Fourier-evaluated OOS on 2021--2025), whereas \texttt{Bates-13D Hybrid} ($8$ Bates-Fourier polish steps, $1.39\text{--}11.58\,\mathrm{s}$ vs.\ $3.82\text{--}126.76\,\mathrm{s}$ for classical Bates L-BFGS) restores calm accuracy ($10.19\text{--}11.91\,\mathrm{bps}$) and beats classical Bates on 2008 GFC ($30.96$ vs.\ $31.74$), 2011 Downgrade ($25.10$ vs.\ $27.44$), and 2018 Volmageddon ($24.38$ vs.\ $27.47\,\mathrm{bps}$).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Clean $2\times 2$ factorial, two-stage hybrid, and 13D Bates SVJ benchmark across all $9$ WRDS OptionMetrics eras ($113{,}063$ OOS quotes) plus apples-to-apples Yen-Carry ($2024\text{-}08\text{-}05 \to 06$, $8{,}981$ OOS quotes) on identical quote sets and parameter boxes. Entries report exact Fourier-evaluated OOS RMSE in bps (with standalone surrogate bps / BS IV vol pts in \texttt{NN-Surr}, wall-clock seconds in parentheses; best Heston bps bolded).}
+\label{tab:factorial}
+\small
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccccccc}
+\toprule
+Era (Anchor) & Routed Box & OOS Q & \texttt{FL-Untemp} & \texttt{FL-Temp} & \texttt{NN-Untemp} & \texttt{NN-Temp} & \texttt{NN-Surr} (bps/vp) & \textbf{\texttt{Hybrid 2-Stg}} & \texttt{Bates-Hyb} & \texttt{Bates-Cls} \\
+\midrule
+2000 Dot-Com (04-10) & \texttt{wide} & $790$ & $17.76$ ($1.2\mathrm{s}$) & $\mathbf{14.07}$ ($1.2\mathrm{s}$) & $19.91$ ($0.5\mathrm{s}$) & $18.53$ ($0.5\mathrm{s}$) & $13.62 / 2.15$ & $14.13$ ($0.6\mathrm{s}$) & $14.65$ ($1.4\mathrm{s}$) & $13.98$ ($12.2\mathrm{s}$) \\
+2008 GFC (10-14) & \texttt{crisis\_v2} & $598$ & $38.23$ ($1.1\mathrm{s}$) & $31.78$ ($1.1\mathrm{s}$) & $41.11$ ($0.4\mathrm{s}$) & $\mathbf{31.57}$ ($0.4\mathrm{s}$) & $32.99 / 2.07$ & $33.90$ ($0.5\mathrm{s}$) & $30.96$ ($1.8\mathrm{s}$) & $31.74$ ($3.8\mathrm{s}$) \\
+2011 Downgrade (08-08) & \texttt{crisis\_v2} & $1{,}165$ & $26.18$ ($3.2\mathrm{s}$) & $25.75$ ($3.2\mathrm{s}$) & $29.51$ ($0.9\mathrm{s}$) & $22.20$ ($0.9\mathrm{s}$) & $23.24 / 3.05$ & $\mathbf{22.07}$ ($0.9\mathrm{s}$) & $25.10$ ($8.1\mathrm{s}$) & $27.44$ ($22.3\mathrm{s}$) \\
+2015 Flash (08-24) & \texttt{crisis\_m192} & $3{,}682$ & $26.13$ ($3.6\mathrm{s}$) & $21.94$ ($3.6\mathrm{s}$) & $20.10$ ($1.8\mathrm{s}$) & $\mathbf{16.30}$ ($4.6\mathrm{s}$) & $26.51 / 2.87$ & $22.25$ ($8.3\mathrm{s}$) & $22.11$ ($8.4\mathrm{s}$) & $21.90$ ($15.5\mathrm{s}$) \\
+2018 Volmag.\ (02-05) & \texttt{crisis\_m192} & $11{,}254$ & $26.11$ ($4.6\mathrm{s}$) & $23.50$ ($4.4\mathrm{s}$) & $21.44$ ($1.7\mathrm{s}$) & $\mathbf{19.71}$ ($4.5\mathrm{s}$) & $32.50 / 3.11$ & $22.86$ ($7.9\mathrm{s}$) & $24.38$ ($8.1\mathrm{s}$) & $27.47$ ($21.9\mathrm{s}$) \\
+2020 COVID (03-16) & \texttt{crisis\_v2} & $9{,}854$ & $57.57$ ($15.7\mathrm{s}$) & $41.52$ ($12.4\mathrm{s}$) & $50.19$ ($2.5\mathrm{s}$) & $49.57$ ($2.5\mathrm{s}$) & $36.12 / 4.68$ & $\mathbf{41.49}$ ($2.7\mathrm{s}$) & $47.93$ ($11.6\mathrm{s}$) & $40.28$ ($36.5\mathrm{s}$) \\
+2021 Calm Bull (07-12) & \texttt{wide} & $24{,}509$ & $10.30$ ($26.2\mathrm{s}$) & $\mathbf{9.18}$ ($23.3\mathrm{s}$) & $9.63$ ($2.6\mathrm{s}$) & $12.31$ ($2.7\mathrm{s}$) & $11.03 / 1.66$ & $10.25$ ($4.0\mathrm{s}$) & $11.86$ ($7.5\mathrm{s}$) & $9.23$ ($123.7\mathrm{s}$) \\
+2022 Bear CPI (10-10) & \texttt{wide} & $27{,}735$ & $14.09$ ($12.8\mathrm{s}$) & $\mathbf{11.60}$ ($12.2\mathrm{s}$) & $15.11$ ($2.6\mathrm{s}$) & $14.18$ ($2.6\mathrm{s}$) & $11.84 / 1.76$ & $12.07$ ($3.0\mathrm{s}$) & $11.91$ ($5.9\mathrm{s}$) & $11.60$ ($82.1\mathrm{s}$) \\
+2025 Aug Full (08-25) & \texttt{wide} & $33{,}476$ & $9.18$ ($39.4\mathrm{s}$) & $\mathbf{7.55}$ ($30.3\mathrm{s}$) & $9.14$ ($2.7\mathrm{s}$) & $8.29$ ($2.7\mathrm{s}$) & $8.29 / 1.46$ & $8.00$ ($4.9\mathrm{s}$) & $10.19$ ($8.5\mathrm{s}$) & $7.52$ ($126.8\mathrm{s}$) \\
+\midrule
+2024 Yen-Carry (08-05) & \texttt{crisis\_m192} & $8{,}981$ & $32.74$ ($20.3\mathrm{s}$) & $\mathbf{19.03}$ ($13.6\mathrm{s}$) & $35.35$ ($5.9\mathrm{s}$) & $21.42$ ($14.2\mathrm{s}$) & $23.12 / 2.00$ & $19.54$ ($14.7\mathrm{s}$) & $18.18$ ($25.1\mathrm{s}$) & $14.84$ ($83.2\mathrm{s}$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Pooled WRDS $36$-day panel econometric attribution tests (daily MSE loss differentials $d_t = \mathrm{MSE}_{A,t} - \mathrm{MSE}_{B,t}$; negative $t_{\mathrm{HAC}}$ favors Method~A): Newey--West HAC Diebold--Mariano ($L = 3$), Rademacher Wild Cluster Bootstrap ($B = 2{,}000$), and Giacomini--White CPA Wald test conditioning on Day-1 observable variance $h_t = [1, \hat{v}_{\mathrm{ATM},t}]^\top$.}
+\label{tab:pooled_tests}
+\small
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
+\toprule
+Comparison (Method A vs.\ Method B) & Econometric Mechanism Tested & NW HAC $t$ ($p$) & WCB $p$ & GW CPA Wald ($p$) & State Slope $\beta_{\mathrm{state}}$ \\
+\midrule
+\texttt{NN-Temp} vs.\ \texttt{DE-Untemp} & Full pipeline vs.\ legacy untempered DE & $\mathbf{-3.007}$ ($0.0049$) & $\mathbf{0.0005}$ & $\mathbf{10.93}$ ($0.0042$) & $-2.64\times 10^{-6}$ \\
+\texttt{FL-Temp} vs.\ \texttt{FL-Untemp} & Pure weighting effect (Fourier) & $\mathbf{-2.337}$ ($0.0255$) & $\mathbf{0.0010}$ & $\mathbf{17.63}$ ($0.00015$) & $-4.58\times 10^{-6}$ \\
+\texttt{NN-Temp} vs.\ \texttt{NN-Untemp} & Pure weighting effect (Neural) & $\mathbf{-2.302}$ ($0.0276$) & $\mathbf{0.0375}$ & $5.33$ ($0.0695$) & $-5.93\times 10^{-7}$ \\
+\texttt{NN-Temp} vs.\ \texttt{FL-Temp} & Pure surrogate effect (identical weights) & $+0.506$ ($0.6160$) & $0.5352$ & $2.28$ ($0.3191$) & $+1.69\times 10^{-6}$ \\
+\texttt{Hybrid 2-Stg} vs.\ \texttt{FL-Temp} & Hybrid polish vs.\ exact Fourier & $-0.658$ ($0.5149$) & $0.5452$ & $0.87$ ($0.6473$) & $-1.55\times 10^{-7}$ \\
+\texttt{Bates-Hyb} vs.\ \texttt{Bates-Cls} & Hybrid Bates vs.\ classical Bates & $+0.927$ ($0.3603$) & $0.1739$ & $2.38$ ($0.3039$) & $+2.40\times 10^{-6}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_1_factorial_and_pareto.pdf}
+  \caption{Left: Clean $2\times 2$ factorial and two-stage hybrid OOS RMSE decomposition across all nine WRDS historical regimes ($113{,}063$ OOS quotes) on identical quote sets and parameter boxes. Right: Cumulative CPU hours across $N = 1\text{--}250$ dense modern SPX trading days mapping exact break-even thresholds against standard DE, fast precomputed-phase DE, and cold 4-start Fourier-LBFGS.}
+  \label{fig:factorial}
+\end{figure}
+
+\subsection{Bakshi--Cao--Chen Buckets and Live Cross-Maturity Holdout}
+
+Disaggregating all $113{,}063$ WRDS OOS quotes into the nine Bakshi--Cao--Chen~\cite{bakshi1997empirical} moneyness $\times$ maturity buckets (Table~\ref{tab:bcc_live}, Panel~A; Figure~\ref{fig:bcc_horizon}(a)) reveals classic single-factor stochastic-volatility geometry alongside neural wing regularization. Across ATM medium- and long-dated contracts ($\tau > 1\mathrm{m}$, $K/F \in [0.95, 1.05]$), \texttt{Hybrid 2-Stage} attains $0.85\text{--}0.93$ vol pts IV RMSE ($10.1\%\text{--}16.0\%$ inside bid--ask; $20.3\%$ on long OTM puts). Errors concentrate in short-dated ($<1\mathrm{m}$) OTM wings ($6.80$ vol pts put [$6.795$ unrounded] and $5.75$ vol pts call for \texttt{Hybrid}), where single-factor Heston smiles under-price steep short-dated crash skew~\cite{christoffersen2009shape}. Standalone \texttt{Neural-10D (Surr.)} lowers short- and medium-dated OTM IV RMSE across all four wing cells ($5.22$ vs.\ $6.37$ vol pts short OTM put; $2.83$ vs.\ $3.55$ vol pts med.\ OTM put; $2.04$ vs.\ $2.82$ vol pts med.\ OTM call) because the Lee-moment $\operatorname{sech}(0.35z)$ envelope damps extreme wing distortion.
+
+On the live November 19, 2026 Cboe SPX/SPXW chain ($2{,}533$ liquid OTM quotes across eight expiries, holding out three unseen expiries totaling $1{,}194$ quotes; Table~\ref{tab:bcc_live}, Panel~B; Figure~\ref{fig:bcc_horizon}(c)), replacing the truncated narrow-box \texttt{M3\_param\_plus} ($\xi \le 0.80$, $13.10\,\mathrm{bps} / 1.58$ vol pts) with our observable router (\texttt{M3\_param\_wide}) cuts standalone surrogate OOS error to $7.84\,\mathrm{bps}$ ($0.630$ vol pts, $3.14\,\mathrm{s}$). Adding $92\,\mathrm{ms}$ of exact Fourier polish (\texttt{Hybrid 2-Stage}, $3.23\,\mathrm{s}$ total) achieves $7.54\,\mathrm{bps}$ ($0.690$ vol pts, $10.22\%$ inside bid--ask), outperforming both \texttt{Fast-Fourier-LBFGS} ($7.57\,\mathrm{bps}$, $8.46\%$ inside bid--ask) and legacy DE ($7.60\,\mathrm{bps}$ in $126.7\,\mathrm{s}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Panel~A: Bakshi--Cao--Chen (1997) $3\times 3$ moneyness $\times$ maturity OOS error matrix across all $113{,}063$ WRDS held-out quotes (BS IV RMSE in vol pts / $\%$ inside $[\mathrm{Bid}, \mathrm{Ask}]$; unrounded \texttt{Hybrid} short OTM put is $6.795$ and long ATM is $0.845$). Panel~B: Live Cboe SPX/SPXW cross-maturity holdout ($5 \to 3$ unseen expiries, $1{,}194$ quotes, Nov 19, 2026).}
+\label{tab:bcc_live}
+\small
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccc}
+\toprule
+\multicolumn{8}{l}{\textbf{Panel A: Bakshi--Cao--Chen 3x3 Error Matrix (WRDS 113,063 Held-Out OOS Quotes; IV vol pts / \% Inside Bid--Ask)}} \\
+\midrule
+Maturity & Moneyness ($N$) & \multicolumn{2}{c}{\texttt{Fourier-LBFGS (Temp)}} & \multicolumn{2}{c}{\texttt{Neural-10D (Surr.)}} & \texttt{Hybrid 2-Stage} & \texttt{Bates-13D Hybrid} \\
+\midrule
+\multirow{3}{*}{Short ($<1\mathrm{m}$)}
+ & OTM Put ($10{,}764$) & \multicolumn{2}{c}{$6.37$ / $4.5\%$} & \multicolumn{2}{c}{$\mathbf{5.22}$ / $\mathbf{5.1\%}$} & $6.80$ / $4.0\%$ & $6.40$ / $3.9\%$ \\
+ & ATM ($12{,}885$) & \multicolumn{2}{c}{$2.08$ / $6.1\%$} & \multicolumn{2}{c}{$\mathbf{2.07}$ / $6.6\%$} & $2.07$ / $\mathbf{7.1\%}$ & $2.36$ / $5.3\%$ \\
+ & OTM Call ($3{,}780$) & \multicolumn{2}{c}{$6.10$ / $\mathbf{5.6\%}$} & \multicolumn{2}{c}{$\mathbf{4.91}$ / $5.4\%$} & $5.75$ / $4.8\%$ & $5.91$ / $4.5\%$ \\
+\midrule
+\multirow{3}{*}{Medium ($1\text{--}6\mathrm{m}$)}
+ & OTM Put ($31{,}466$) & \multicolumn{2}{c}{$3.55$ / $9.6\%$} & \multicolumn{2}{c}{$\mathbf{2.83}$ / $10.3\%$} & $3.94$ / $\mathbf{11.2\%}$ & $3.51$ / $9.4\%$ \\
+ & ATM ($17{,}108$) & \multicolumn{2}{c}{$\mathbf{0.91}$ / $9.0\%$} & \multicolumn{2}{c}{$1.09$ / $7.9\%$} & $0.93$ / $\mathbf{10.1\%}$ & $0.98$ / $9.1\%$ \\
+ & OTM Call ($13{,}927$) & \multicolumn{2}{c}{$2.82$ / $\mathbf{9.1\%}$} & \multicolumn{2}{c}{$2.04$ / $7.7\%$} & $\mathbf{1.97}$ / $7.3\%$ & $2.19$ / $8.6\%$ \\
+\midrule
+\multirow{3}{*}{Long ($>6\mathrm{m}$)}
+ & OTM Put ($13{,}961$) & \multicolumn{2}{c}{$1.51$ / $22.3\%$} & \multicolumn{2}{c}{$1.53$ / $\mathbf{23.8\%}$} & $1.70$ / $20.3\%$ & $\mathbf{1.47}$ / $16.7\%$ \\
+ & ATM ($3{,}560$) & \multicolumn{2}{c}{$0.81$ / $14.5\%$} & \multicolumn{2}{c}{$0.87$ / $\mathbf{16.5\%}$} & $0.85$ / $16.0\%$ & $\mathbf{0.79}$ / $13.6\%$ \\
+ & OTM Call ($5{,}612$) & \multicolumn{2}{c}{$1.18$ / $12.5\%$} & \multicolumn{2}{c}{$1.28$ / $15.2\%$} & $\mathbf{1.15}$ / $\mathbf{16.5\%}$ & $1.39$ / $13.7\%$ \\
+\midrule
+\multicolumn{8}{l}{\textbf{Panel B: Live Cboe SPX/SPXW Cross-Maturity Holdout (Nov 19, 2026; 5 to 3 Unseen Expiries, 1,194 OOS Quotes)}} \\
+\midrule
+Model / Calibrator & Calib.\ Time & OOS RMSE (bps) & OOS MAE (bps) & IV RMSE (vp) & IV MAE (vp) & Inside $[\mathrm{Bid},\mathrm{Ask}]$ & Mean $|e| / \text{half-spr}$ \\
+\midrule
+\texttt{M3\_param\_plus} ($\xi\le 0.8$ capped) & $3.39\,\mathrm{s}$ & $13.10$ ($13.35$ surr) & $10.84$ & $1.580$ & $0.878$ & $4.19\%$ & $10.71$ \\
+\texttt{Neural-10D Routed} (Fourier / Surr.) & $3.14\,\mathrm{s}$ & $9.24$ / $7.84$ & $7.74$ / $6.72$ & $0.676$ / $\mathbf{0.630}$ & $0.480$ / $0.461$ & $9.05\%$ / $7.62\%$ & $7.18$ / $6.64$ \\
+\textbf{\texttt{Hybrid 2-Stage}} ($+92\,\mathrm{ms}$ polish) & $3.23\,\mathrm{s}$ & $\mathbf{7.54}$ & $\mathbf{6.24}$ & $0.690$ & $\mathbf{0.432}$ & $\mathbf{10.22\%}$ & $\mathbf{6.09}$ \\
+\texttt{Fast-Fourier-LBFGS} (4-start) & $2.49\,\mathrm{s}$ & $7.57$ & $6.47$ & $0.693$ & $0.496$ & $8.46\%$ & $6.70$ \\
+\texttt{Bates-13D Hybrid} (SVJ) & $6.02\,\mathrm{s}$ & $10.33$ & $8.53$ & $1.116$ & $0.740$ & $9.55\%$ & $9.83$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_2_bcc_buckets_and_horizon.pdf}
+  \caption{(a) Bakshi--Cao--Chen $3\times 3$ moneyness $\times$ maturity error matrix for \texttt{Hybrid 2-Stage} across $113{,}063$ WRDS OOS quotes (IV vol pts and $\%$ inside bid--ask). (b) Multi-horizon OOS IV RMSE decay across $h \in \{1, 5, 10, 20\}$ trading days on the $168$-day SPX archive. (c) Live Nov 19, 2026 Cboe held-out expiry smile (March 19, 2027) comparing narrow-box $\xi\le 0.8$ against routed neural, hybrid Heston, hybrid Bates, and the market bid--ask band.}
+  \label{fig:bcc_horizon}
+\end{figure}
+
+\subsection{168-Day Stability, Crisis Jump Relief, and Amortization Economics}
+
+Across the continuous $168$-trading-day SPX/SPXW archive (June 3, 2024--March 13, 2025; Table~\ref{tab:rolling168} and Figure~\ref{fig:rolling168}), we benchmark daily rolling \texttt{Neural-10D} ($1.47\,\mathrm{s}$/day) and \texttt{Hybrid 2-Stage} ($2.00\,\mathrm{s}$/day) against \textbf{warm-started 1-start Fast-Fourier-LBFGS} ($3.15\,\mathrm{s}$/day, initialized from Day-$(t-1)$ parameters) and cold 4-start Fast-Fourier-LBFGS ($9.19\,\mathrm{s}$/day). All $168/168$ trading days ($100\%$) violate the Feller condition, with median Feller ratio $\xi^2/(2\kappa\theta) = 4.02\times$--$4.40\times$ (95th percentile $6.21\times$). Both \texttt{Neural-10D} and \texttt{Hybrid 2-Stage} saturate box walls on only $1.79\%$ of days ($3/168$)---$4\times$ less often than warm-started Fourier L-BFGS ($7.14\%$), whose single-start basin drifts toward higher $\kappa$ and $\xi$ ($\bar{\xi} = 1.16$ vs.\ $0.91\text{--}0.93$)---while maintaining high daily persistence ($\mathrm{AR}(1) \in [0.79, 0.88]$).
+
+Across forecast horizons $h \in \{1, 5, 10, 20\}$ trading days (Table~\ref{tab:rolling168} and Figure~\ref{fig:bcc_horizon}(b)), OOS pricing error degrades smoothly: \texttt{Hybrid 2-Stage} rises from $8.30$ ($h=1$) to $9.73\,\mathrm{bps}$ ($h=20$), closely tracking warm-started Fourier ($7.24 \to 9.28\,\mathrm{bps}$), while standalone \texttt{Neural-10D (Surr.)} achieves the lowest median IV RMSE at every horizon ($1.81 \to 1.84 \to 1.91 \to 1.97$ vol pts vs.\ $2.35 \to 2.59$ vol pts for warm Fourier) and statistically beats Fourier-evaluated \texttt{Hybrid} in 1-day and 5-day MSE ($t_{\mathrm{HAC}} = 3.52$, $p = 0.0006$ at $h=1\mathrm{d}$; parity at $h=20\mathrm{d}$, $p = 0.84$).
+
+Across the two full continuous WRDS calendar months (Figure~\ref{fig:crisis_sup}(a)--(b)), $43/43$ days ($100\%$, bringing the combined empirical panel to $248/248 = 100\%$) violate the Feller condition. During the \textbf{March 2020 COVID-19 crash ($22$ days, $70{,}376$ quotes)}, daily \texttt{Hybrid 2-Stage} attains $27.95\,\mathrm{bps}$ median OOS price RMSE ($5.680$ vol pts IV RMSE, $19.6\%$ inside bid--ask) and standalone \texttt{Neural-10D (Surr.)} achieves $26.83\,\mathrm{bps}$. Daily \texttt{Bates-13D Hybrid} jump intensity activates organically throughout the crash (mean $\bar{\lambda}^* = 0.772$, peaking at $\lambda^*_{\max} = 1.843$ on March 18--19), cutting median daily OOS IV RMSE by $29.4\%$ from $5.680$ to $4.012$ vol pts. Conversely, during \textbf{calm August 2025 ($21$ days, $176{,}436$ quotes)}, diffusive \texttt{Hybrid 2-Stage} ($7.92\,\mathrm{bps}$, $2.204$ vol pts) and standalone \texttt{Neural-10D (Surr.)} ($8.21\,\mathrm{bps}$) outperform \texttt{Bates-13D Hybrid} ($13.61\,\mathrm{bps}$, $\bar{\lambda}^* = 0.104$), confirming that three extra jump parameters overfit quiet surfaces unless gated by crisis stress.
+
+Table~\ref{tab:breakeven} and Figure~\ref{fig:factorial}(b) map exact double-precision CPU break-even horizons $N_{\mathrm{BE}} = T_{\mathrm{train}} / (t_{\mathrm{base}} - t_{\mathrm{surr}})$ transparently against both legacy standard-Fourier DE ($204.0\,\mathrm{s}$/day) and our optimized precomputed-phase Fourier baselines. Against legacy DE, a single wide surrogate ($1{,}746\,\mathrm{s}$) pays back in $9$ trading days ($40$ days for the full five-surrogate $2.22\,\mathrm{h}$ suite). Against fast precomputed-phase classical baselines, break-even lengthens to $168\text{--}177$ days versus fast global DE ($11.9\,\mathrm{s}$/day) and $226\text{--}243$ days versus cold 4-start Fast-Fourier-LBFGS ($9.19\,\mathrm{s}$/day), whereas warm 1-start Fast-Fourier-LBFGS ($3.15\,\mathrm{s}$/day) requires $>1{,}000$ daily updates for pure affine Heston. Label-free surrogates therefore create decisive operational advantage in four settings: (i) intraday or multi-book refresh cycles ($10\text{--}60$ snapshots/day reaches $243$ calibrations within $1\text{--}4$ trading weeks); (ii) global cold-start stability avoiding the $4\times$ wall-hit drift of single-start warm Fourier; (iii) higher-dimensional jump-diffusion models like 13D Bates ($5.9\text{--}11.6\,\mathrm{s}$ vs.\ $36.5\text{--}126.8\,\mathrm{s}$, paying back in $15\text{--}52$ days); and (iv) non-affine SLV or multi-factor models lacking analytic characteristic functions.
+
+\begin{table}[htbp]
+\centering
+\caption{Continuous $168$-day rolling S\&P~500 archive ($2024\text{-}06\text{-}03$ to $2025\text{-}03\text{-}13$, $226{,}346$ 8-expiry OTM quotes): daily speed, parameter stability, wall-hit rates, universal Feller violation ($168/168$), and multi-horizon OOS decay ($h = 1, 5, 10, 20$ trading days: median bps / median IV vol pts / mean $\%$ inside bid--ask).}
+\label{tab:rolling168}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccccc}
+\toprule
+& Daily Time & \multicolumn{4}{c}{Parameter Stability ($\mathbb{E}[|\Delta\cdot|]$ / $\mathrm{AR}(1)$)} & Wall Hits & \multicolumn{4}{c}{Multi-Horizon OOS (Med.\ bps / Med.\ IV vp / BA\%)} \\
+\cmidrule(lr){3-6}\cmidrule(lr){8-11}
+Engine & (Total $168\mathrm{d}$) & $\kappa$ & $\theta$ & $\xi$ & $\rho$ & (Feller) & $h=1\mathrm{d}$ ($167$) & $h=5\mathrm{d}$ ($163$) & $h=10\mathrm{d}$ ($158$) & $h=20\mathrm{d}$ ($148$) \\
+\midrule
+\texttt{Neural-10D (Surr.)} & $\mathbf{1.47\,\mathrm{s}}$ ($247\,\mathrm{s}$) & $0.257 / 0.78$ & $0.0011 / 0.80$ & $0.080 / 0.82$ & $0.023 / 0.87$ & $\mathbf{1.79\%}$ ($100\%$) & $7.66 / \mathbf{1.81} / 11.6\%$ & $8.36 / \mathbf{1.84} / 10.3\%$ & $9.12 / \mathbf{1.91} / \mathbf{9.6\%}$ & $10.04 / \mathbf{1.97} / 8.4\%$ \\
+\texttt{Neural-10D (Four.)} & $1.47\,\mathrm{s}$ ($247\,\mathrm{s}$) & \multicolumn{4}{c}{(same structural parameters as above)} & $1.79\%$ ($100\%$) & $9.52 / 2.77 / 8.8\%$ & $9.80 / 2.80 / 8.9\%$ & $10.12 / 2.76 / 9.0\%$ & $10.71 / 3.06 / 8.6\%$ \\
+\textbf{\texttt{Hybrid 2-Stage}} & $2.00\,\mathrm{s}$ ($336\,\mathrm{s}$) & $0.228 / 0.79$ & $0.0010 / 0.84$ & $0.084 / 0.80$ & $0.020 / 0.88$ & $\mathbf{1.79\%}$ ($100\%$) & $8.30 / 2.85 / 10.8\%$ & $8.82 / 2.89 / 9.6\%$ & $9.18 / 2.85 / 9.1\%$ & $9.73 / 3.16 / \mathbf{8.8\%}$ \\
+\texttt{Warm Fourier-LBFGS} & $3.15\,\mathrm{s}$ ($529\,\mathrm{s}$) & $0.213 / 0.85$ & $0.0009 / 0.81$ & $0.059 / 0.87$ & $0.016 / 0.90$ & $7.14\%$ ($100\%$) & $\mathbf{7.24} / 2.35 / \mathbf{12.2\%}$ & $\mathbf{7.86} / 2.40 / \mathbf{10.4\%}$ & $\mathbf{8.62} / 2.40 / 9.3\%$ & $\mathbf{9.28} / 2.59 / 8.4\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_3_rolling_stability_and_feller.pdf}
+  \caption{Continuous $168$-day rolling calibration ($2024\text{--}2025$): (a) daily calibrated spot volatility $\smash{\sqrt{v_0^*(t)}}$ and Feller violation ratio $\xi^*(t)^2 / (2\kappa^*(t)\theta^*(t)) > 1$ on $168/168$ days; (b) daily volatility-of-volatility $\xi^*(t)$ trajectory showing $4\times$ fewer box-wall hits for Neural/Hybrid ($1.79\%$) vs.\ warm-started Fourier-LBFGS ($7.14\%$); (c) rolling next-day OOS BS IV RMSE.}
+  \label{fig:rolling168}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_4_crisis_regimes_and_supervised.pdf}
+  \caption{(a) Full-month March 2020 COVID-19 WRDS rolling panel ($22$ days, $70{,}376$ quotes): daily jump intensity $\lambda^*(t)$ activates organically (mean $0.77$, peak $1.84$), cutting median OOS IV RMSE by $29.4\%$ ($5.68 \to 4.01$ vol pts). (b) Full-month August 2025 WRDS calm panel ($21$ days, $176{,}436$ quotes), showing diffusive Heston Hybrid dominance ($7.92\,\mathrm{bps}$) over over-parameterized jumps. (c) Zero-shot $875$-point price and Greek error comparison between $50{,}000$-label supervised MLPs and label-free \texttt{CV-PINN} (labeled \texttt{CV-RBA-PINN}) on Feller-violating \texttt{P2}.}
+  \label{fig:crisis_sup}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Offline training vs.\ online daily SPX calibration economics (\texttt{torch.float64}, CPU) and exact break-even calibration counts $N_{\mathrm{BE}}$ against both legacy standard-Fourier DE and optimized precomputed-phase classical baselines.}
+\label{tab:breakeven}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccc}
+\toprule
+Calibration Engine & Params (Dim) & Offline Train & Online / Day (Dense) & $N_{\mathrm{BE}}$ vs.\ Legacy DE & $N_{\mathrm{BE}}$ vs.\ Fast Cold-FL & Recommended Production Regime \\
+\midrule
+Legacy DE + Std.\ Fourier & Analytic CF & $0\,\mathrm{s}$ & $65.1\text{--}343.4\,\mathrm{s}$ ($204\,\mathrm{s}$ avg) & --- & --- & Obsolete baseline \\
+Fast Precomp.\ DE / Cold-FL (Heston) & Analytic CF & $0\,\mathrm{s}$ & $11.9\,\mathrm{s}$ / $9.19\,\mathrm{s}$ & --- & --- & Ad-hoc cold fits ($<200$ chains) \\
+Warm 1-Start Fast-FL (Heston) & Analytic CF & $0\,\mathrm{s}$ & $3.15\,\mathrm{s}$ ($7.1\%$ wall hits) & --- & --- & Once-daily affine EOD updates \\
+Classical Multi-Start Fast-FL (Bates) & Analytic CF & $0\,\mathrm{s}$ & $36.5\text{--}126.8\,\mathrm{s}$ ($92\,\mathrm{s}$ avg) & --- & --- & Rare ad-hoc Bates fits \\
+\midrule
+\textbf{\texttt{Neural-10D} (\texttt{wide} single)} & $51{,}073$ (10D) & $1{,}746\,\mathrm{s}$ & $\mathbf{1.47\text{--}2.68\,\mathrm{s}}$ & $\mathbf{9}$ days & $226$ calibs & Intraday / standalone zero-Fourier \\
+\textbf{\texttt{Hybrid 2-Stage} (Heston)} & $51{,}073$ (10D) & $1{,}746\,\mathrm{s}$ & $\mathbf{2.00\text{--}4.87\,\mathrm{s}}$ & $\mathbf{9}$ days & $243$ calibs & Exact Fourier parity + $1.8\%$ wall hits \\
+\textbf{\texttt{Bates-13D Hybrid} (SVJ)} & $105{,}441$ (13D) & $1{,}591\,\mathrm{s}$ & $\mathbf{5.87\text{--}11.58\,\mathrm{s}}$ & $\mathbf{19}$ days (vs.\ Cls-Bates) & --- & Crash SVJ surfaces ($5\times$--$15\times$ faster) \\
+\textbf{Full 5-Surrogate Suite} & $508{,}645$ & $8{,}001\,\mathrm{s}$ ($2.22\,\mathrm{h}$) & $\mathbf{0.44\text{--}11.58\,\mathrm{s}}$ & $\mathbf{40}$ days & $1{,}113$ calibs & Multi-regime intraday desk / non-affine \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Smile-Anchored Dynamic Hedging Theory and Controlled Stress Tests}
+\label{sec:hedge_theory}
+
+Having established fast, Feller-violating structural calibration across twenty-five years of S\&P~500 option chains, we now turn to the second operational mandate: dynamic multi-instrument Delta--Gamma--Vega hedging using the \texttt{autograd} sensitivities of~\eqref{eq:dollar_greeks}.
+
+\subsection{Local-PnL Variance Decomposition and Sticky-Strike Smile Anchoring}
+
+Consider hedging a short European option liability $V_t^{(L)}$ using two calendar ATM benchmark options $B_t^{(1)}$ ($\tau_1$) and $B_t^{(2)}$ ($\tau_2 > \tau_1$) alongside the underlying forward $F_t$. Pairing two distinct maturities breaks the single-maturity Gamma--Vega collinearity ($\mathcal{V}_v \approx \frac{1}{2}\beta(\tau)F^2\Gamma_F$) because $\beta(\tau_2) > \beta(\tau_1)$. Given any candidate engine's forward sensitivities $(\hat{\Delta}_F, \hat{\Gamma}_F, \hat{\mathcal{V}}_v)$, benchmark weights $(q_1, q_2)$ solve the row-normalized Tikhonov-regularized $2\times 2$ linear system
+\begin{equation}
+  \begin{bmatrix} \hat{\Gamma}_F^{(1)} & \hat{\Gamma}_F^{(2)} \\ \hat{\mathcal{V}}_v^{(1)} & \hat{\mathcal{V}}_v^{(2)} \end{bmatrix}
+  \begin{bmatrix} q_1 \\ q_2 \end{bmatrix}
+  = \begin{bmatrix} \hat{\Gamma}_F^{(L)} \\ \hat{\mathcal{V}}_v^{(L)} \end{bmatrix},
+  \qquad q_F = \hat{\Delta}_F^{(L)} - q_1\hat{\Delta}_F^{(1)} - q_2\hat{\Delta}_F^{(2)},
+  \label{eq:dgv_system}
+\end{equation}
+with scale-free regularization $\lambda_{\mathrm{reg}}$ ($10^{-3}$ simulated, $10^{-2}$ empirical) and position caps $|q_k| \le q_{\max}$ ($5$ simulated, $3$ empirical). Single-step gross replication PnL is $\mathrm{PnL}_{\mathrm{gross}} = q_1\Delta V^{(1)} + q_2\Delta V^{(2)} + q_F\Delta F - \Delta V^{(L)}$.
+
+Suppose market option prices $V^{\mathrm{mkt}}_t(F, K, \tau) = K D(\tau)\,b(x, w^{\mathrm{mkt}}_t)$ evolve over $\Delta t$ under a potentially misspecified SVJ data-generating process with diffusive forward move $\Delta F^c$, latent level-variance shock $\Delta v$, independent smile/term-structure noise $\varepsilon^{(i)}_w$, and finite jump $\Delta J$:
+\begin{equation}
+  \Delta w^{\mathrm{mkt}}(x_i, \tau_i) = \gamma_i\,\Delta v + \eta_{\mathrm{skew}}(x_i, \tau_i)\,\frac{\Delta F^c}{F} + \varepsilon_w^{(i)},
+  \label{eq:mkt_smile_dyn}
+\end{equation}
+where $\gamma_i > 0$ is the true variance term-structure loading of expiry $\tau_i$ and $\eta_{\mathrm{skew}}$ captures residual smile sliding beyond the common variance shock $\Delta v$ ($\eta_{\mathrm{skew}} = 0$ under a pure sticky-strike variance shift and $\eta_{\mathrm{skew}} = \partial_x w^{\mathrm{mkt}}$ under a pure sticky-moneyness shift~\cite{alexander2007model}).
+
+\begin{theorem}[Local-PnL Second-Order Variance Decomposition and Skew-Drift Double-Counting]
+\label{thm:pnl_decomp}
+Let $(q_1, q_2, q_F)$ solve~\eqref{eq:dgv_system} cleanly (without binding caps) using a candidate surface whose implied total variance at Day~$t$ is $\hat{w}_i$, with optional smile-slope Delta adjustment $\hat{\Delta}_F^{(i)} = \Delta_{F,\mathrm{BS}}^{(i)}(\hat{w}_i) + \psi\,\mathcal{V}_w^{(i)}(\hat{w}_i)\frac{\partial_x \hat{w}_i}{F}$, where $\psi = 0$ denotes a \emph{Sticky-Strike} hedge, $\psi = 1$ denotes a \emph{Sticky-Moneyness} hedge, and $\mathcal{V}_w^{(i)} := \partial_w V_{\mathrm{BS}}^{(i)} = \frac{1}{2}F^2\Gamma_{F,\mathrm{BS}}^{(i)}$. Expanding $\mathrm{PnL}_{\mathrm{gross}}$ to second order in $(\Delta F^c, \Delta v)$ plus finite jump residual $\mathcal{R}_J$ yields
+\begin{equation}
+\begin{aligned}
+  \mathrm{PnL}_{\mathrm{gross}} &= \underbrace{\big[\psi\,\mathcal{S}_{\mathrm{SM}} - \mathcal{S}_{\mathrm{mkt}}\big]\frac{\Delta F^c}{F}}_{\mbox{\normalfont\footnotesize (I) Skew-drift / double-count}}
+  + \underbrace{\tfrac{1}{2}\,\delta\Gamma_{\mathrm{stat}}\,(\Delta F^c)^2}_{\mbox{\normalfont\footnotesize (II) Static smile mismatch}} \\
+  &\quad + \underbrace{\delta\mathcal{V}_{\mathrm{ts}}\,\Delta v}_{\mbox{\normalfont\footnotesize (III) Variance term basis}}
+  + \underbrace{\delta\mathcal{V}_{Fv}\,\Delta F^c\,\Delta v + \mathcal{R}_J + \mathcal{R}_{\varepsilon,\Delta t}}_{\mbox{\normalfont\footnotesize (IV) Vanna, jump, \& theta residuals}},
+\end{aligned}
+  \label{eq:pnl_decomp}
+\end{equation}
+where
+\begin{align*}
+  \mathcal{S}_{\mathrm{SM}} &:= q_1\mathcal{V}_w^{(1)}\partial_x\hat{w}_1 + q_2\mathcal{V}_w^{(2)}\partial_x\hat{w}_2 - \mathcal{V}_w^{(L)}\partial_x\hat{w}_L, \\
+  \delta\Gamma_{\mathrm{stat}} &:= \big(\Gamma_{\mathrm{mkt}}^{(L)} - \hat{\Gamma}_F^{(L)}\big) - \sum_{k=1}^2 q_k\big(\Gamma_{\mathrm{mkt}}^{(k)} - \hat{\Gamma}_F^{(k)}\big), \\
+  \delta\mathcal{V}_{\mathrm{ts}} &:= \sum_{k=1}^2 q_k\mathcal{V}_w^{(k)}\gamma_k - \mathcal{V}_w^{(L)}\gamma_L.
+\end{align*}
+In particular:
+\begin{enumerate}
+  \item[(a)] \textbf{Static Smile Curvature Elimination}: Any unanchored parametric Heston model whose static smile differs from $w^{\mathrm{mkt}}_t$ leaves non-zero $\delta\Gamma_{\mathrm{stat}}$ in~(II) and first-order Delta error $(\Delta_{F,\mathrm{mkt}} - \hat{\Delta}_F)\Delta F^c$. Anchoring $\hat{w}_i = w^{\mathrm{mkt}}_t(x_i, \tau_i)$ sets both static Delta error and $\delta\Gamma_{\mathrm{stat}}$ identically to zero.
+  \item[(b)] \textbf{Sticky-Moneyness Double-Counting Inside Vega-Hedged DGV}: Suppose market implied volatility moves primarily via correlated level shocks $\Delta v$ ($\mathrm{Cov}(\Delta F^c, \Delta v) < 0$, so $\eta_{\mathrm{skew}} \approx 0$ conditional on $\Delta v$). Because $(q_1, q_2)$ already neutralize the correlated $\Delta v$ exposure ($\delta\mathcal{V}_{\mathrm{ts}} \approx 0$), setting $\psi = 1$ (Sticky-Moneyness) injects an uncompensated linear spot exposure $\mathcal{S}_{\mathrm{SM}}\,\Delta F^c/F$ that strictly increases hedging variance by $\mathcal{S}_{\mathrm{SM}}^2\,\mathrm{Var}(\Delta F^c/F)$ whenever $\mathcal{S}_{\mathrm{SM}} \neq 0$, whereas $\psi = 0$ (Sticky-Strike) removes this double-counting identically.
+  \item[(c)] \textbf{Incomplete-Market Jump Limit}: Under large discontinuous jumps ($|\Delta J| \gg \sqrt{v\Delta t}$), local second-order neutrality ($\delta\Gamma_{\mathrm{stat}} = \delta\mathcal{V}_{\mathrm{ts}} = 0$) does not annihilate the global convexity gap $\mathcal{R}_J = q_1\Delta_J V^{(1)} + q_2\Delta_J V^{(2)} + q_F\Delta_J F - \Delta_J V^{(L)}$, bounding achievable jump-tail variance reduction for any purely local two-instrument DGV hedge.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Expanding $V^{\mathrm{mkt}}_{t+\Delta t} - V^{\mathrm{mkt}}_t$ via Taylor's theorem in $(F, w)$ around $(F_t, w^{\mathrm{mkt}}_t)$ gives
+\begin{align*}
+  \Delta V^{(i)} &= \Delta_{F,\mathrm{mkt}}^{(i)}\Delta F^c + \tfrac{1}{2}\Gamma_{\mathrm{mkt}}^{(i)}(\Delta F^c)^2 + \mathcal{V}_w^{(i)}\Delta w^{\mathrm{mkt}}_i \\
+  &\quad + \mathcal{V}_{Fw}^{(i)}\Delta F^c\Delta w^{\mathrm{mkt}}_i + \Delta_J V^{(i)} + O(\Delta t).
+\end{align*}
+Substituting~\eqref{eq:mkt_smile_dyn} and the DGV constraints $q_F = \hat{\Delta}_F^{(L)} - \sum_k q_k\hat{\Delta}_F^{(k)}$ and $\hat{\Gamma}_F^{(L)} = \sum_k q_k\hat{\Gamma}_F^{(k)}$ collects the $O(\Delta F^c)$ terms into
+\begin{align*}
+  &\big(\Delta_{F,\mathrm{mkt}}^{(L)} - \Delta_{F,\mathrm{BS}}^{(L)}(\hat{w}_L)\big)\Delta F^c
+  - \sum_{k=1}^2 q_k\big(\Delta_{F,\mathrm{mkt}}^{(k)} - \Delta_{F,\mathrm{BS}}^{(k)}(\hat{w}_k)\big)\Delta F^c \\
+  &\quad + \big[\psi\mathcal{S}_{\mathrm{SM}} - \mathcal{S}_{\mathrm{mkt}}\big]\frac{\Delta F^c}{F},
+\end{align*}
+where $\mathcal{S}_{\mathrm{mkt}} := \sum_k q_k\mathcal{V}_w^{(k)}\eta_{\mathrm{skew}}^{(k)} - \mathcal{V}_w^{(L)}\eta_{\mathrm{skew}}^{(L)}$. Setting $\hat{w}_i = w^{\mathrm{mkt}}_i$ cancels static Delta and $\delta\Gamma_{\mathrm{stat}}$ identically, proving~(a). Under conditional sticky-strike level shocks ($\eta_{\mathrm{skew}} = 0$, $\delta\mathcal{V}_{\mathrm{ts}} = 0$), the $O(\Delta F^c)$ term reduces to $\psi\mathcal{S}_{\mathrm{SM}}\Delta F^c/F$, adding $\psi^2\mathcal{S}_{\mathrm{SM}}^2\mathrm{Var}(\Delta F^c/F) \ge 0$ to local PnL variance (since $\Delta F^c$ is uncorrelated with symmetric quadratic $(\Delta F^c)^2$ and zero-mean residuals), proving~(b). Claim~(c) follows because $\Delta_J V^{(i)}$ evaluates the payoff at $F_t e^{\Delta J}$ outside the local $O(\sqrt{v\Delta t})$ Taylor neighborhood.
+\end{proof}
+
+Theorem~\ref{thm:pnl_decomp} and~\eqref{eq:pnl_decomp} illuminate why single-instrument and multi-instrument books obey opposite skew rules: in a Delta-only book ($q_1 = q_2 = 0$), adding a skew-slope or $\mathbb{P}$-measure leverage adjustment~\cite{hull2017optimal} helps because variance shocks are otherwise unhedged; inside a Vega-hedged DGV book, however, $(q_1, q_2)$ already hedge correlated variance moves, so differentiating $\hat{w}_t(x,\tau)$ with respect to $x$ double-counts equity skew. Because \texttt{CV-PINN} decomposes prices additively into a Black--Scholes carrier plus a smooth PDE residual $u_\phi$, we construct \textbf{Sticky-Strike Smile-Anchored \texttt{CV-PINN}} to satisfy Theorem~\ref{thm:pnl_decomp}(a)--(b) simultaneously:
+
+\begin{proposition}[Sticky-Strike Smile-Anchored Exactness and Vega/Vanna Preservation]
+\label{prop:smile_anchor}
+Let $\hat{w}_t(x,\tau) = a_0 + a_1 x + a_2 x^2 > 0$ ($a_2 \ge 0$) denote the Day-$t$ slice quadratic total-variance smile fitted to liquid OTM quotes, and let $(\Theta^*, v_0^*)$ denote the Day-$t$ calibrated Heston state. For any contract at log-moneyness $x_0$ and maturity $\tau$, define the fixed-strike anchor variance $\bar{w}_0 := \hat{w}_t(x_0, \tau)$ and the Sticky-Strike Smile-Anchored surface near $(x_0, v_0^*)$ by
+\begin{equation}
+  c_{\mathrm{SA}}^{\mathrm{SS}}(x, v, \tau) := b\!\big(x,\, \bar{w}_0 + (v - v_0^*)\beta(\tau)\big) + \big[u_\phi(x, v, \tau; \Theta^*) - u_\phi(x, v_0^*, \tau; \Theta^*)\big].
+  \label{eq:smile_anchor}
+\end{equation}
+(Replacing constant $\bar{w}_0$ with $x$-varying $\hat{w}_t(x, \tau)$ defines the Sticky-Moneyness ablation $c_{\mathrm{SA}}^{\mathrm{SM}}$.) Then at $(x, v) = (x_0, v_0^*)$:
+\begin{enumerate}
+  \item[(i)] $c_{\mathrm{SA}}^{\mathrm{SS}}(x_0, v_0^*, \tau) = b(x_0, \bar{w}_0)$, matching static market-fitted Sticky-Strike Delta $\partial_x b(x_0, \bar{w}_0)$ and Gamma $b_{xx}(x_0, \bar{w}_0) - b_x(x_0, \bar{w}_0)$ identically without double-counting either $u_\phi(x_0, v_0^*, \tau; \Theta^*)$ or $\partial_x\hat{w}_t(x_0, \tau)$ ($\psi = 0$ in Theorem~\ref{thm:pnl_decomp});
+  \item[(ii)] $\partial_v c_{\mathrm{SA}}^{\mathrm{SS}}|_{v=v_0^*} = \beta(\tau)\,b_w(x_0, \bar{w}_0) + \partial_v u_\phi(x_0, v_0^*, \tau; \Theta^*)$ and $\partial_{xv} c_{\mathrm{SA}}^{\mathrm{SS}}|_{v=v_0^*} = \beta(\tau)\,b_{xw}(x_0, \bar{w}_0) + \partial_{xv} u_\phi(x_0, v_0^*, \tau; \Theta^*)$, preserving the PDE-learned stochastic-volatility Vega and Vanna residual derivatives identically while pricing any unlisted strike $x_0$ smoothly from $\hat{w}_t(x_0, \tau)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+At $v = v_0^*$, the bracket $[u_\phi(x, v, \tau; \Theta^*) - u_\phi(x, v_0^*, \tau; \Theta^*)]$ vanishes identically for all $x$, so every pure $x$-derivative of $c_{\mathrm{SA}}^{\mathrm{SS}}$ equals that of $b(x, \bar{w}_0)$ with $\bar{w}_0$ held constant, proving~(i). Since $u_\phi(x, v_0^*, \tau; \Theta^*)$ does not depend on $v$, differentiating~\eqref{eq:smile_anchor} with respect to $v$ and $(x, v)$ leaves $\partial_v u_\phi$ and $\partial_{xv} u_\phi$ invariant, while $\partial_v b(x, \bar{w}_0 + (v - v_0^*)\beta(\tau))|_{v=v_0^*} = \beta(\tau)b_w(x, \bar{w}_0)$ and $\partial_x[\beta(\tau)b_w(x, \bar{w}_0)] = \beta(\tau)b_{xw}(x, \bar{w}_0)$, proving~(ii).
+\end{proof}
+
+Proposition~\ref{prop:smile_anchor} also explains why $c_{\mathrm{SA}}^{\mathrm{SS}}$ outperforms Practitioner Black--Scholes DGV during crashes and multi-day rebalancing: while both achieve zero static curvature mismatch ($\delta\Gamma_{\mathrm{stat}} \approx 0$) and Sticky-Strike neutrality ($\psi = 0$), Practitioner Black--Scholes forces flat variance loading $\mathcal{V}_v^{\mathrm{BS}} = \frac{1}{2}F^2\tau\,\Gamma_F^{\mathrm{BS}}$ ($\gamma_i \propto \tau_i$), whereas $c_{\mathrm{SA}}^{\mathrm{SS}}$ weights Vega by the calibrated mean-reversion kernel $\beta(\tau) = (1 - e^{-\kappa^*\tau})/\kappa^*$ plus the exact stochastic-volatility residual $\partial_v u_\phi$---reducing variance term-structure basis $\delta\mathcal{V}_{\mathrm{ts}}$ whenever $\kappa^*$ surges and short-dated implied volatility spikes faster than long-dated implied volatility. Algorithm~\ref{alg:hedge} summarizes the complete daily hedging workflow.
+
+\begin{figure}[htbp]
+\refstepcounter{algorithm}\label{alg:hedge}
+\centering
+\begin{tabularx}{\textwidth}{@{}r>{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{2}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\textbf{Algorithm~\thealgorithm:} Sticky-Strike Smile-Anchored \texttt{CV-PINN} Dynamic Hedging Pipeline} \\
+\midrule
+1: & \textbf{Daily calibration}: Recover $F(\tau), D(\tau)$ via OLS put--call parity ($R^2 \ge 0.999$) on Day~$t$; calibrate $(\Theta^*, v_0^*)$ via Algorithm~\ref{alg:cal} (10D Heston, plus 13D Bates in crash panels). \\
+2: & \textbf{Cross-sectional smile fit}: For each active expiry $\tau$, fit quadratic total variance $\hat{w}_t(x, \tau) = a_0 + a_1 x + a_2 x^2$ ($a_2 \ge 0$) to liquid OTM quotes (excluding held-out liabilities in OTC strike tests). \\
+3: & \textbf{Unified forward-unit sensitivities}: Compute exact forward-unit $(\Delta_F, \Gamma_F, \mathcal{V}_v)$ via nested \texttt{autograd} in~\eqref{eq:dollar_greeks} on unanchored $c_\phi$, Sticky-Strike $c_{\mathrm{SA}}^{\mathrm{SS}}$ in~\eqref{eq:smile_anchor} (detaching $\bar{w}_0 = \hat{w}_t(x_0, \tau)$ during $\partial_x, \partial_{xx}$), or Sticky-Moneyness $c_{\mathrm{SA}}^{\mathrm{SM}}$ for each liability and calendar ATM benchmarks $B^{(1)}, B^{(2)}$. \\
+4: & \textbf{Regularized portfolio solve}: \\
+5: & \quad \emph{Single-instrument MV-$\Delta$}: Set $q_F = \Delta_F^{(L)} + (\beta_{\mathrm{lev}}/F)\mathcal{V}_v^{(L)}$ using risk-neutral $\beta_{\mathrm{lev}} = \rho^*\xi^*$ ($\mathbb{Q}$-MV) or trailing physical $\hat{\beta}_{\mathbb{P}} = \widehat{\mathrm{Cov}}_{\mathbb{P}}(\Delta v_0, \Delta F/F)/\widehat{\mathrm{Var}}_{\mathbb{P}}(\Delta F/F)$ ($\mathbb{P}$-MV). \\
+6: & \quad \emph{Two-instrument Calendar DGV}: Solve row-normalized regularized $2\times 2$ system~\eqref{eq:dgv_system} ($|q_k| \le q_{\max}$), log condition number $\kappa(A)$ and clipping rate, and set $q_F = \Delta_F^{(L)} - q_1\Delta_F^{(1)} - q_2\Delta_F^{(2)}$. \\
+7: & \textbf{Unfiltered mark-to-market \& cumulative friction}: Mark positions at unfiltered Day-$(t+1)$ closing midpoints (linearly interpolating $(F, D)$ on any slice missing direct Day-$(t+1)$ parity); accrue daily cash carry $r\Delta t\,V$ in multi-day horizons and deduct incremental rebalancing friction $\mathrm{TC}(\lambda_{\mathrm{tc}}) = \lambda_{\mathrm{tc}}\sum_k |\Delta q_k|\,\frac{1}{2}(\mathrm{Ask}_k - \mathrm{Bid}_k) + \$0.02$ across $\lambda_{\mathrm{tc}} \in \{0, 0.25, 0.50, 1.00\}$. \\
+\bottomrule
+\end{tabularx}
+\end{figure}
+
+\subsection{Controlled Non-Central Chi-Square CIR and Misspecified Jump Stress Tests}
+
+Before turning to live S\&P~500 panels, we isolate how PDE sensitivity errors propagate into dynamic replication PnL across three controlled Monte Carlo environments under Feller-violating dynamics (\texttt{P2}: $\kappa = 1.5, \theta = 0.04, \xi = 0.5, \rho = -0.7$, $2\kappa\theta = 0.12 < \xi^2 = 0.25$). As verified in our companion PDE study, carrier-free \texttt{B0} incurs $78.3\%$ relative Gamma error and $99.5\%$ Vanna error on \texttt{P2}, whereas operator-subtracted \texttt{M3\_rar\_80} ($2.73\%$), \texttt{M3\_sech\_80} ($1.66\%$ validation, $1.84\%$ untouched off-grid), and zero-shot 10D \texttt{M3\_param\_plus} ($4.01\%$) cut second-order Greek error by $20\times$--$47\times$ (and adding the corner similarity feature lowers 10-seed median Gamma further to $3.51\%$ with $-48\%$ low-$v$ error).
+
+All diffusive Heston paths use exact Poisson--Gamma non-central chi-square CIR variance transitions paired with trapezoidal integrated variance $\bar{v}_k = \frac{1}{2}(v_k + v_{k+1})$ for correlated log-forward increments~\cite{broadie2006exact,andersen2008simple} over $N_{\mathrm{steps}} = 25$ rebalancing steps ($F_0 = 100, T_{\mathrm{liab}} = 0.05 \approx 12.6$ trading days, $r = q = 0$). Calendar DGV hedges with two fixed-expiry ATM calls ($T_{b1} = 0.10, T_{b2} = 0.50, K_{b1} = K_{b2} = 100$, $\lambda_{\mathrm{reg}} = 10^{-3}, |q_k| \le 5$). Every traded cash flow is marked at exact Lewis--Albrecher Fourier prices, while hedge ratios come solely from each engine's \texttt{autograd} Greeks.
+
+\begin{table}[htbp]
+\centering
+\caption{Controlled discrete dynamic hedging across Feller-violating Heston ATM calls ($15{,}000$ paths), OTM puts with proportional transaction costs ($K=95$, $10{,}000$ paths, $50\,\mathrm{bps}$ option / $1\,\mathrm{bp}$ forward TC), and misspecified Bates SVJ jump ground truth ($\lambda=0.80, \mu_J=-0.12, \sigma_J=0.15$, $5{,}000$ paths; all PnLs in USD per $100$ notional; best neural engine per panel bolded).}
+\label{tab:synthetic_all}
+\small
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccc}
+\toprule
+Scenario (Paths) & Hedge Engine & Delta RMSE & \textbf{DGV Gross RMSE} & DGV Net-TC RMSE & DGV MAE / VaR95 & DGV $95\%$ CVaR & Track vs.\ Exact \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{ATM Call ($K=100$)\\$v_0 = 0.01$ ($15\mathrm{k}$)\\Unhedged $\$1.1153$}}
+ & Exact Fourier & $\$0.3343$ & $\$0.0509$ & --- & $\$0.0279$ / $\$0.0580$ & $\$0.1248$ & $\$0.0000$ \\
+ & \textbf{\texttt{M3\_sech\_80}} (flagship) & $\$0.3353$ & $\mathbf{\$0.0504}$ & --- & $\$0.0288$ / $\$0.0583$ & $\$0.1188$ & $\$0.0117$ \\
+ & \textbf{\texttt{M3\_rar\_80}} & $\$0.3339$ & $\$0.0515$ & --- & $\$0.0289$ / $\$0.0598$ & $\$0.1235$ & $\mathbf{\$0.0116}$ \\
+ & \texttt{M3\_param\_plus} (10D 0-shot) & $\$0.3332$ & $\$0.0516$ & --- & $\$0.0295$ / $\$0.0604$ & $\$0.1212$ & $\$0.0192$ \\
+ & \texttt{M2\_zv\_lw} & $\$0.3262$ & $\$0.0520$ & --- & $\$0.0301$ / $\$0.0610$ & $\mathbf{\$0.1183}$ & $\$0.0263$ \\
+ & \texttt{M1} & $\$0.3246$ & $\$0.0605$ & --- & $\$0.0352$ / $\$0.0715$ & $\$0.1365$ & $\$0.0421$ \\
+ & \texttt{B0} (carrier-free baseline) & $\$0.5605$ & $\$0.2856$ & --- & $\$0.2194$ / $\$0.2680$ & $\$0.2989$ & $\$0.2864$ \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{ATM Call ($K=100$)\\$v_0 = 0.04$ ($15\mathrm{k}$)\\Unhedged $\$2.4164$}}
+ & Exact Fourier & $\$0.4218$ & $\$0.0684$ & --- & $\$0.0381$ / $\$0.0801$ & $\$0.1505$ & $\$0.0000$ \\
+ & \textbf{\texttt{M3\_sech\_80}} (flagship) & $\$0.4227$ & $\$0.0693$ & --- & $\$0.0394$ / $\$0.0850$ & $\$0.1605$ & $\mathbf{\$0.0086}$ \\
+ & \textbf{\texttt{M3\_rar\_80}} & $\$0.4226$ & $\$0.0691$ & --- & $\$0.0391$ / $\$0.0835$ & $\$0.1546$ & $\$0.0089$ \\
+ & \textbf{\texttt{M3\_param\_plus}} (10D 0-shot) & $\$0.4226$ & $\mathbf{\$0.0686}$ & --- & $\$0.0386$ / $\$0.0819$ & $\mathbf{\$0.1443}$ & $\$0.0111$ \\
+ & \texttt{M2\_zv\_lw} & $\$0.4220$ & $\$0.0689$ & --- & $\$0.0389$ / $\$0.0825$ & $\$0.1463$ & $\$0.0133$ \\
+ & \texttt{M1} & $\$0.4151$ & $\$0.0707$ & --- & $\$0.0402$ / $\$0.0870$ & $\$0.1584$ & $\$0.0188$ \\
+ & \texttt{B0} (carrier-free baseline) & $\$0.8091$ & $\$0.4805$ & --- & $\$0.3510$ / $\$0.4810$ & $\$0.5444$ & $\$0.4753$ \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{OTM Put ($K=95$)\\$v_0 = 0.01$ ($10\mathrm{k}$)\\Unhedged $\$0.4198$}}
+ & Exact Fourier ($\kappa=5.99$, turn $2.93$) & --- & $\$0.0784$ & $\$0.0854$ & $\$0.0336$ / $\$0.0779$ & $\$0.2117$ & $\$0.0000$ \\
+ & \textbf{\texttt{M3\_sech\_80}} ($\kappa=5.89$, turn $2.91$) & --- & $\$0.0814$ & $\$0.0879$ & $\$0.0345$ / $\mathbf{\$0.0788}$ & $\$0.2200$ & $\mathbf{\$0.0084}$ \\
+ & \textbf{\texttt{M3\_rar\_80}} ($\kappa=5.96$, turn $2.95$) & --- & $\mathbf{\$0.0794}$ & $\mathbf{\$0.0860}$ & $\mathbf{\$0.0341}$ / $\$0.0794$ & $\mathbf{\$0.2141}$ & $\$0.0091$ \\
+ & \texttt{M3\_param\_plus} ($\kappa=5.75$, turn $2.95$) & --- & $\$0.0810$ & $\$0.0876$ & $\$0.0351$ / $\$0.0791$ & $\$0.2223$ & $\$0.0117$ \\
+ & \texttt{M1} ($\kappa=5.69$, turn $3.22$) & --- & $\$0.0853$ & $\$0.0936$ & $\$0.0364$ / $\$0.0887$ & $\$0.2289$ & $\$0.0287$ \\
+ & \texttt{B0} ($\kappa=2.48$, turn $2.98$) & --- & $\$0.8412$ & $\$0.8428$ & $\$0.6362$ / $\$0.7364$ & $\$0.7894$ & $\$0.8443$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{Bates SVJ Truth\\$K=100, v_0=0.04$ ($5\mathrm{k}$)\\Unhedged $\$2.7795$}}
+ & \textbf{\texttt{M3\_bates\_SVJ}} (jump-aware) & $\$1.9319$ & $\$1.0943$ & --- & $\mathbf{\$0.2011}$ / $\mathbf{\$0.1892}$ & $\$1.2537$ & --- \\
+ & \texttt{Diffusive\_Heston\_M3} (misspec.) & $\$1.9019$ & $\$1.1148$ & --- & $\$0.2213$ / $\$0.2282$ & $\$1.3102$ & --- \\
+ & \texttt{B0\_bates} (flattened $\Gamma$) & $\$1.7945$ & $\$0.4944^*$ & --- & $\$0.4116$ / $\$0.5720$ & $\$0.5997^*$ & --- \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+{\footnotesize $^*$Under discontinuous Bates jumps ($\lambda = 0.80, \mu_J = -12\%, \sigma_J = 15\%$), \texttt{B0\_bates} suffers $2.05\times$ worse MAE and $3.02\times$ worse $95\%$ VaR than \texttt{M3\_bates\_SVJ} on the $96\%$ non-jump paths, while artificially flattened Gamma lowers option leverage on the $1\%\text{--}4\%$ extreme jump-gap tail (confirming Theorem~\ref{thm:pnl_decomp}(c)).}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_5_conditioning_and_synthetic.pdf}
+  \caption{Controlled stress tests and hedging-native conditioning: OTM put ($K=95, v_0=0.01$) gross and net-of-50bp-TC DGV RMSE relative to unhedged risk (left), empirical $2\times 2$ DGV condition number $\kappa(A)$ and cap-clipping rates across $136$ OOS days of the SPX archive (center), and misspecified Bates SVJ jump ground-truth MAE and $95\%$ VaR loss (right).}
+  \label{fig:p3_synth}
+\end{figure}
+
+Table~\ref{tab:synthetic_all} and Figure~\ref{fig:p3_synth} confirm three controlled mechanisms:
+\begin{enumerate}
+  \item \textbf{Near-Exact Replication on ATM Calls and OTM Puts with Friction}: Across $15{,}000$ ATM call paths, \texttt{M3\_sech\_80} matches exact Fourier DGV within $0.05\text{--}0.09$ cents ($\$0.0504$ vs.\ $\$0.0509$ at $v_0 = 0.01$; $\$0.0693$ vs.\ $\$0.0684$ at $v_0 = 0.04$) with pathwise tracking RMSE of $\$0.0117$ and $\$0.0086$---$24.5\times$ and $55.3\times$ tighter than carrier-free \texttt{B0} ($\$0.2864$ and $\$0.4753$). On the OTM put ($K=95, v_0=0.01$) with $50\,\mathrm{bps}$ option / $1\,\mathrm{bp}$ forward friction, \texttt{M3\_rar\_80} ($\$0.0794$ gross / $\$0.0860$ net), \texttt{M3\_sech\_80} ($\$0.0814$ / $\$0.0879$; tightest tracking $\$0.0084$ and lowest turnover $2.91$), and zero-shot 10D \texttt{M3\_param\_plus} ($\$0.0810$ / $\$0.0876$) track exact Fourier ($\$0.0784$ / $\$0.0854$, turnover $2.93$) closely, whereas \texttt{B0} explodes to $\$0.8412$ gross / $\$0.8428$ net---more than \emph{double} unhedged put risk ($\$0.4198$).
+  \item \textbf{Physical Conditioning vs.\ Spurious Flat-Matrix Conditioning}: Although \texttt{B0}'s median $2\times 2$ condition number $\kappa(A)$ looks superficially small ($2.48$ simulated; $4.20$ empirical) because its corrupted Gamma and Vega matrices lose physical proportionality, exact Fourier ($5.99$ simulated; $6.65$ empirical) and \texttt{CV-PINN} ($5.89\text{--}5.96$ simulated; $7.52$ empirical) reflect true calendar $\beta(\tau_2)/\beta(\tau_1)$ variance loadings. Sticky-Strike Smile-Anchored \texttt{CV-PINN} lowers empirical $\kappa(A)$ from $7.52$ to $5.97$ and eliminates $100\%$ of position-cap clipping ($0.0\%$ vs.\ $1.6\%$ for Fourier and $1.3\%$ for unanchored \texttt{CV-PINN}).
+  \item \textbf{Misspecified Bates Jump Ground Truth (Validating Theorem~\ref{thm:pnl_decomp}(c))}: Under genuine discontinuous downward jumps ($\lambda = 0.80, \mu_J = -12\%, \sigma_J = 15\%$), jump-aware \texttt{M3\_bates\_SVJ} beats misspecified diffusive \texttt{M3} on every metric (MAE $\$0.2011$ vs.\ $\$0.2213$, $95\%$ VaR $\$0.1892$ vs.\ $\$0.2282$, RMSE $\$1.0943$ vs.\ $\$1.1148$, $95\%$ CVaR $\$1.2537$ vs.\ $\$1.3102$) and cuts MAE by $2.05\times$ and $95\%$ VaR by $3.02\times$ relative to \texttt{B0\_bates} ($\$0.4116$ / $\$0.5720$). Meanwhile, the $1\%\text{--}4\%$ extreme jump paths realize Theorem~\ref{thm:pnl_decomp}(c): sharp local ATM Gamma generates large calendar option hedges that incur finite-jump convexity gaps, making \texttt{B0\_bates}'s artificially shrunk Gamma look smaller in squared-tail RMSE ($\$0.4944$) despite performing $2\times$--$3\times$ worse across $95\%$ of realizations.
+\end{enumerate}
+
+% ==============================================================================
+\section{Multi-Regime Empirical S\&P~500 Option Hedging Audit}
+\label{sec:empirical_hedge}
+
+Controlled simulations abstract away cross-sectional smile misspecification, bid--ask friction, regime jumps, and rolling turnover~\cite{bakshi1997empirical,dumas1998implied,ruf2022hedging}. We therefore conduct an empirical hedging audit directly on the institutional S\&P~500 datasets audited in Table~\ref{tab:attrition}: $66$ consecutive trading-day transitions ($2{,}640$ OTM contract-days) spanning all nine WRDS eras ($2000\text{--}2025$, including all $21/21$ transitions of March 2020 and all $20/20$ transitions of August 2025), plus $G = 136$ strictly out-of-sample trading days ($4{,}080$ contract-days, after a $30$-day initial walk-forward burn-in for $\mathbb{P}$-measure regressions) on the continuous $168$-day SPX/SPXW archive, along with $5$-day ($33$ cohorts, $660$ contracts) and $10$-day ($15$ cohorts, $300$ contracts) self-financing cumulative rebalancing and held-out unlisted-strike (OTC) tests.
+
+\subsection{Unconditional Crash-Safe Marking, 14-Strategy Testbed, and Inference Protocol}
+
+Three methodological safeguards prevent survivorship bias, crash censoring, and unit mixing:
+\begin{enumerate}
+  \item \textbf{Unconditional Day-$(t+1)$ Marking and Panic-Safe Benchmarks}: Every short OTM liability entered on Day~$t$ ($\mathrm{Bid} > \$0.25$, relative spread $\le 25\%$, $0.035 \le \tau \le 0.25$, $0.015 \le |x| \le 0.28$, up to $40$/day on WRDS and $30$/day on the $168$-day archive) is marked at its \emph{unfiltered} Day-$(t+1)$ closing midpoint. Whenever Day-$(t+1)$ turmoil causes a single expiry slice to miss strict OLS parity ($R^2 \ge 0.999$), $(F(\tau), D(\tau))$ is linearly interpolated from valid Day-$(t+1)$ parity slices rather than dropping the expiry, paired with a 3-tier panic-safe calendar benchmark selector (calls with spread $\le 25\%$ first, expanding to puts and $\le 60\%$ spreads during acute liquidity freezes). This recovers \textbf{all $21/21$ March 2020 transitions} ($840$ contract-days, including Black Thursday March~11$\to$12 $-9.51\%$ and Black Monday~II March~13$\to$16 $-11.98\%$ at $\mathrm{VIX} = 82.69$).
+  \item \textbf{Unified Exact Forward Greeks Across All 14 Strategies}: All engines share identical forward moves $\Delta F$ and forward-unit Greeks $(\Delta_F, \Gamma_F, \mathcal{V}_v)$: Unhedged; Black--Scholes $\Delta$ (\texttt{BS\_\allowbreak Delta}); strictly trailing walk-forward Hull--White~\cite{hull2017optimal} $\mathbb{P}$-measure MV-$\Delta$ (\texttt{HW\_\allowbreak P\_\allowbreak MV\_\allowbreak Delta}: regressing $\Delta\sigma_i$ on $(\Delta F/F)/\sqrt{\tau_i}\cdot(1, \Delta_{\mathrm{BS}}, \Delta_{\mathrm{BS}}^2)$ with ridge $10^{-2}$ over the trailing $2{,}500$ observations); risk-neutral \texttt{CV\_\allowbreak RBA\_\allowbreak Q\_\allowbreak MV\_\allowbreak Delta}; trailing $60$-day $\mathbb{P}$-scaled \texttt{CV\_\allowbreak RBA\_\allowbreak P\_\allowbreak MV\_\allowbreak Delta}; strictly trailing Ruf--Wang~\cite{ruf2022hedging} statistical regression (\texttt{RufWang\_\allowbreak Stat\_\allowbreak Delta}: Vega-scaled quadratic-Delta, moneyness, IV, and spot-vol ridge regression); carrier-free \texttt{B0\_\allowbreak PINN\_\allowbreak DGV}; per-quote Practitioner \texttt{BS\_\allowbreak DGV}; slice-calibrated Hagan et al.~\cite{hagan2002sabr} lognormal ($\beta = 1$) \texttt{SABR\_\allowbreak DGV}; unanchored \texttt{CV\_\allowbreak RBA\_\allowbreak PINN\_\allowbreak DGV}; \textbf{Sticky-Strike} \texttt{CV\_\allowbreak RBA\_\allowbreak SS\_\allowbreak Smile\_\allowbreak DGV} (Proposition~\ref{prop:smile_anchor}); \textbf{Sticky-Moneyness} \texttt{CV\_\allowbreak RBA\_\allowbreak SM\_\allowbreak Smile\_\allowbreak DGV}; exact Lewis--Albrecher \texttt{Exact\_\allowbreak Fourier\_\allowbreak DGV}; and pure-surrogate 13D Bates \texttt{CV\_\allowbreak RBA\_\allowbreak Bates\_\allowbreak DGV} on March 2020.
+  \item \textbf{Risk Metrics and Zero-Hidden-Cell Inference}: Because short-option carry produces $\mathbb{E}[\mathrm{PnL}] \neq 0$, we report centered hedging standard deviation (\textbf{Std}), gross RMSE, signed $95\%$ and $99\%$ Conditional Value-at-Risk of \emph{loss} ($\mathrm{CVaR}_{95}, \mathrm{CVaR}_{99}$ of $-\mathrm{PnL}$), net-of-TC $95\%$ CVaR across a 4-level spread sweep $\{0\%, 25\%, 50\%, 100\%\}$ of half-spread ($+\,\$0.02$ forward ticket), median $\kappa(A)$, cap-clipping rate, and mean absolute option weight/turnover. Statistical significance is evaluated via contract-day Diebold--Mariano $t_{\mathrm{DM}}$, \emph{signed directional} Wilcoxon $Z_{\mathrm{W}}$ ($Z_{\mathrm{W}} < 0$ strictly favors Strategy~A), Newey--West HAC day-clustered $t_{\mathrm{HAC}}$, Rademacher wild cluster bootstrap $p_{\mathrm{WCB}}$ ($B = 2{,}000$), and Hansen--Lunde--Nason Model Confidence Set (MCS) $p$-values ($T_{\max}$ block bootstrap, $B = 1{,}000$).
+\end{enumerate}
+
+\subsection{Main 1-Day Empirical Results Across Market Regimes}
+
+Tables~\ref{tab:emp_main}--\ref{tab:emp_infer} and Figure~\ref{fig:p3_emp} present complete 1-day hedging risk and zero-hidden-cell pairwise inference across all four empirical panels ($6{,}720$ contract-days total).
+
+\begin{table}[htbp]
+\centering
+\caption{Unified forward-unit 1-day empirical S\&P~500 option hedging across four panels ($6{,}720$ market-marked OTM contract-days, USD per SPX index point; CVaR95/99: signed Expected Shortfall of $-\mathrm{PnL}$; Net50 CVaR95: net of $50\%$ half-spread option friction $+\,\$0.02$; Clip: $\%$ hitting $|q_k| = 3$; Turn: mean $|q_1| + |q_2|$; MCS: Hansen--Lunde--Nason $p$-value; best 1-instrument $\Delta$ and best DGV Std bolded per panel).}
+\label{tab:emp_main}
+\small
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccccc}
+\toprule
+Panel ($G$ Days, $N$) & Strategy & \textbf{Std} & Gross RMSE & Signed CVaR95 & Signed CVaR99 & Net50 CVaR95 & $\kappa(A)$ / Clip & Turn & MCS $p$ \\
+\midrule
+\multirow{13}{*}{\shortstack[l]{WRDS Aug 2025\\($G=20, N=800$)\\Calm ($\sqrt{v_0}\approx 12\%$)}}
+ & Unhedged & $\$6.86$ & $\$6.97$ & $\$13.96$ & $\$24.19$ & $\$13.96$ & --- & --- & --- \\
+ & \texttt{BS\_Delta} & $\$1.20$ & $\$1.36$ & $\mathbf{\$1.35}$ & $\mathbf{\$2.12}$ & $\mathbf{\$1.37}$ & --- & --- & $0.159$ \\
+ & \textbf{\texttt{HW\_P\_MV\_Delta}} (2017) & $\mathbf{\$1.15}$ & $\mathbf{\$1.24}$ & $\$2.05$ & $\$3.20$ & $\$2.07$ & --- & --- & $0.159$ \\
+ & \texttt{RufWang\_Stat\_Delta} (2022) & $\$1.18$ & $\$1.24$ & $\$2.18$ & $\$3.25$ & $\$2.20$ & --- & --- & $0.159$ \\
+ & \texttt{CV\_RBA\_Q\_MV\_Delta} & $\$4.04$ & $\$4.04$ & $\$11.34$ & $\$15.09$ & $\$11.36$ & --- & --- & $0.001$ \\
+ & \texttt{CV\_RBA\_P\_MV\_Delta} & $\$1.57$ & $\$1.68$ & $\$3.19$ & $\$5.25$ & $\$3.21$ & --- & --- & $0.006$ \\
+ & \texttt{B0\_PINN\_DGV} (baseline) & $\$5.52$ & $\$5.53$ & $\$11.39$ & $\$15.67$ & $\$11.56$ & $3.07$ / $0.0\%$ & $0.81$ & $0.001$ \\
+ & \textbf{\texttt{BS\_DGV}} (per-quote IV) & $\mathbf{\$0.70}$ & $\mathbf{\$0.76}$ & $\mathbf{\$1.18}$ & $\mathbf{\$1.65}$ & $\mathbf{\$1.44}$ & $3.17$ / $0.0\%$ & $0.49$ & $\mathbf{1.000}$ \\
+ & \texttt{SABR\_DGV} (2002) & $\$0.78$ & $\$0.85$ & $\$1.54$ & $\$2.41$ & $\$1.76$ & $3.41$ / $0.0\%$ & $0.52$ & $0.159$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} & $\$1.66$ & $\$1.69$ & $\$4.57$ & $\$6.99$ & $\$5.23$ & $7.02$ / $1.9\%$ & $0.88$ & $0.006$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\$0.95$ & $\$1.01$ & $\$1.88$ & $\$2.77$ & $\$2.22$ & $5.39$ / $\mathbf{0.0\%}$ & $0.70$ & $0.159$ \\
+ & \texttt{CV\_RBA\_SM\_Smile\_DGV} & $\$1.27$ & $\$1.37$ & $\$2.14$ & $\$3.21$ & $\$2.51$ & $5.27$ / $0.1\%$ & $0.74$ & $0.159$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$1.63$ & $\$1.66$ & $\$4.12$ & $\$6.49$ & $\$4.81$ & $6.28$ / $2.6\%$ & $0.91$ & $0.006$ \\
+\midrule
+\multirow{14}{*}{\shortstack[l]{WRDS Mar 2020\\($G=21, N=840$)\\Full COVID Crash\\(All 21/21 Days)}}
+ & Unhedged & $\$46.31$ & $\$47.45$ & $\$144.48$ & $\$173.51$ & $\$144.48$ & --- & --- & --- \\
+ & \texttt{BS\_Delta} & $\$19.79$ & $\$20.61$ & $\$63.43$ & $\$73.26$ & $\$63.45$ & --- & --- & $0.217$ \\
+ & \textbf{\texttt{HW\_P\_MV\_Delta}} (2017) & $\mathbf{\$15.98}$ & $\mathbf{\$16.49}$ & $\mathbf{\$44.35}$ & $\mathbf{\$50.17}$ & $\mathbf{\$44.37}$ & --- & --- & $0.286$ \\
+ & \texttt{RufWang\_Stat\_Delta} (2022) & $\$18.60$ & $\$19.38$ & $\$49.48$ & $\$54.28$ & $\$49.50$ & --- & --- & $0.217$ \\
+ & \texttt{CV\_RBA\_Q\_MV\_Delta} & $\$17.16$ & $\$17.80$ & $\$48.88$ & $\$53.67$ & $\$48.90$ & --- & --- & $0.217$ \\
+ & \texttt{CV\_RBA\_P\_MV\_Delta} & $\$24.52$ & $\$25.60$ & $\$68.55$ & $\$76.45$ & $\$68.57$ & --- & --- & $0.174$ \\
+ & \texttt{B0\_PINN\_DGV} (baseline) & $\$51.28$ & $\$51.41$ & $\$91.43$ & $\$177.32$ & $\$98.35$ & $11.09$ / $26.1\%$ & $3.19$ & $0.217$ \\
+ & \texttt{BS\_DGV} (per-quote IV) & $\$9.45$ & $\$9.48$ & $\$21.23$ & $\$28.29$ & $\$22.81$ & $3.28$ / $0.0\%$ & $0.88$ & $0.286$ \\
+ & \texttt{SABR\_DGV} (2002) & $\$8.40$ & $\$8.45$ & $\mathbf{\$19.88}$ & $\mathbf{\$27.08}$ & $\mathbf{\$21.08}$ & $3.55$ / $0.0\%$ & $0.91$ & $0.848$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} & $\$14.06$ & $\$14.38$ & $\$35.44$ & $\$60.99$ & $\$41.64$ & $8.15$ / $6.2\%$ & $1.84$ & $0.286$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\mathbf{\$8.07}$ & $\mathbf{\$8.36}$ & $\$24.00$ & $\$31.78$ & $\$26.51$ & $6.49$ / $\mathbf{0.0\%}$ & $1.13$ & $\mathbf{1.000}$ \\
+ & \texttt{CV\_RBA\_SM\_Smile\_DGV} & $\$12.62$ & $\$12.94$ & $\$36.24$ & $\$52.71$ & $\$38.55$ & $5.88$ / $0.6\%$ & $1.47$ & $0.286$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$14.39$ & $\$14.60$ & $\$32.79$ & $\$46.17$ & $\$38.40$ & $8.99$ / $7.0\%$ & $1.83$ & $0.286$ \\
+ & \texttt{CV\_RBA\_Bates\_DGV} (13D) & $\$16.80$ & $\$17.16$ & $\$55.21$ & $\$106.74$ & $\$62.83$ & $6.58$ / $7.0\%$ & $1.84$ & $0.286$ \\
+\midrule
+\multirow{11}{*}{\shortstack[l]{WRDS All 9 Eras\\($G=66, N=2{,}640$)\\2000--2025 Pooled}}
+ & Unhedged & $\$28.21$ & $\$28.41$ & $\$93.50$ & $\$156.03$ & $\$93.50$ & --- & --- & --- \\
+ & \texttt{BS\_Delta} & $\$11.92$ & $\$12.08$ & $\$43.41$ & $\$67.40$ & $\$43.43$ & --- & --- & $0.290$ \\
+ & \textbf{\texttt{HW\_P\_MV\_Delta}} (2017) & $\mathbf{\$10.33}$ & $\mathbf{\$10.46}$ & $\mathbf{\$35.85}$ & $\$51.40$ & $\mathbf{\$35.87}$ & --- & --- & $0.290$ \\
+ & \texttt{CV\_RBA\_Q\_MV\_Delta} & $\$10.52$ & $\$10.65$ & $\$36.26$ & $\mathbf{\$50.93}$ & $\$36.28$ & --- & --- & $0.290$ \\
+ & \texttt{RufWang\_Stat\_Delta} (2022) & $\$11.30$ & $\$11.46$ & $\$37.37$ & $\$51.06$ & $\$37.39$ & --- & --- & $0.290$ \\
+ & \texttt{B0\_PINN\_DGV} (baseline) & $\$29.27$ & $\$29.29$ & $\$57.93$ & $\$108.89$ & $\$64.13$ & $3.54$ / $8.5\%$ & $1.73$ & $0.290$ \\
+ & \texttt{BS\_DGV} (per-quote IV) & $\$5.45$ & $\$5.45$ & $\$14.73$ & $\$23.34$ & $\$16.33$ & $3.17$ / $0.0\%$ & $0.69$ & $0.290$ \\
+ & \texttt{SABR\_DGV} (2002) & $\$4.86$ & $\$4.86$ & $\mathbf{\$13.56}$ & $\mathbf{\$22.14}$ & $\mathbf{\$14.70}$ & $3.33$ / $0.0\%$ & $0.72$ & $0.883$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} & $\$8.37$ & $\$8.40$ & $\$23.80$ & $\$40.64$ & $\$27.96$ & $7.20$ / $3.6\%$ & $1.30$ & $0.290$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\mathbf{\$4.79}$ & $\mathbf{\$4.82}$ & $\$15.66$ & $\$26.81$ & $\$17.80$ & $5.59$ / $\mathbf{0.0\%}$ & $0.87$ & $\mathbf{1.000}$ \\
+ & \texttt{CV\_RBA\_SM\_Smile\_DGV} & $\$7.47$ & $\$7.50$ & $\$23.04$ & $\$41.62$ & $\$25.35$ & $5.43$ / $0.3\%$ & $1.04$ & $0.290$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$8.46$ & $\$8.48$ & $\$23.64$ & $\$36.30$ & $\$27.60$ & $6.53$ / $4.4\%$ & $1.32$ & $0.290$ \\
+\midrule
+\multirow{13}{*}{\shortstack[l]{168-Day Archive\\($G=136, N=4{,}080$)\\June 2024--Mar 2025\\Strictly OOS}}
+ & Unhedged & $\$10.91$ & $\$10.92$ & $\$31.79$ & $\$58.32$ & $\$31.79$ & --- & --- & --- \\
+ & \texttt{BS\_Delta} & $\$3.98$ & $\$3.99$ & $\$10.77$ & $\$22.48$ & $\$10.79$ & --- & --- & $0.020$ \\
+ & \textbf{\texttt{HW\_P\_MV\_Delta}} (2017) & $\mathbf{\$3.86}$ & $\mathbf{\$3.87}$ & $\mathbf{\$9.84}$ & $\mathbf{\$21.76}$ & $\mathbf{\$9.86}$ & --- & --- & $0.020$ \\
+ & \texttt{RufWang\_Stat\_Delta} (2022) & $\$4.24$ & $\$4.25$ & $\$10.29$ & $\$22.74$ & $\$10.31$ & --- & --- & $0.020$ \\
+ & \texttt{CV\_RBA\_Q\_MV\_Delta} & $\$5.01$ & $\$5.02$ & $\$13.26$ & $\$25.35$ & $\$13.28$ & --- & --- & $0.020$ \\
+ & \texttt{CV\_RBA\_P\_MV\_Delta} & $\$4.32$ & $\$4.33$ & $\$11.50$ & $\$23.52$ & $\$11.52$ & --- & --- & $0.014$ \\
+ & \texttt{B0\_PINN\_DGV} (baseline) & $\$6.39$ & $\$6.39$ & $\$14.00$ & $\$21.25$ & $\$14.49$ & $4.20$ / $0.1\%$ & $1.17$ & $0.001$ \\
+ & \texttt{BS\_DGV} (per-quote IV) & $\$1.78$ & $\$1.78$ & $\$4.41$ & $\$10.72$ & $\$4.84$ & $3.16$ / $0.0\%$ & $0.55$ & $0.592$ \\
+ & \textbf{\texttt{SABR\_DGV}} (2002) & $\mathbf{\$1.69}$ & $\mathbf{\$1.69}$ & $\mathbf{\$4.19}$ & $\$10.05$ & $\mathbf{\$4.67}$ & $3.31$ / $0.0\%$ & $0.56$ & $\mathbf{1.000}$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} & $\$2.76$ & $\$2.77$ & $\$6.64$ & $\$11.73$ & $\$7.87$ & $7.52$ / $1.3\%$ & $0.92$ & $0.020$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\$1.75$ & $\$1.75$ & $\$4.33$ & $\mathbf{\$8.93}$ & $\$5.03$ & $5.97$ / $\mathbf{0.0\%}$ & $0.75$ & $0.592$ \\
+ & \texttt{CV\_RBA\_SM\_Smile\_DGV} & $\$2.45$ & $\$2.45$ & $\$6.71$ & $\$13.52$ & $\$7.53$ & $5.95$ / $0.25\%$ & $0.80$ & $0.020$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$2.69$ & $\$2.70$ & $\$6.36$ & $\$11.35$ & $\$7.50$ & $6.65$ / $1.6\%$ & $0.94$ & $0.020$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete zero-hidden-cell pairwise statistical inference on squared hedging errors (negative $t_{\mathrm{DM}}$, signed Wilcoxon $Z_{\mathrm{W}}$, and day-clustered Newey--West $t_{\mathrm{HAC}}$ favor Strategy~A over Strategy~B; $p_{\mathrm{WCB}}$: Rademacher wild cluster bootstrap with $B = 2{,}000$; Win: $\%$ of contract-days with $|\mathrm{PnL}_A| < |\mathrm{PnL}_B|$; Track: pathwise tracking RMSE $\sqrt{\mathbb{E}[(\mathrm{PnL}_A - \mathrm{PnL}_B)^2]}$).}
+\label{tab:emp_infer}
+\small
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccccc}
+\toprule
+Panel ($G, N$) & Pairwise Comparison (A vs.\ B) & RMSE A / B & $t_{\mathrm{DM}}$ ($p$) & Signed $Z_{\mathrm{W}}$ ($p$) & $t_{\mathrm{HAC}}$ ($p$) & $p_{\mathrm{WCB}}$ & Win & Track \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{WRDS Aug 2025\\($G=20, N=800$)}}
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{B0\_PINN} & $1.69$ / $5.53$ & $-10.61$ ($1.1\times 10^{-24}$) & $-21.06$ ($1.8\times 10^{-98}$) & $-3.85$ ($0.001$) & $0.0010$ & $84.5\%$ & $\$6.17$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SM\_Smile} & $1.01$ / $1.37$ & $-7.28$ ($7.9\times 10^{-13}$) & $-7.92$ ($2.4\times 10^{-15}$) & $-2.20$ ($0.040$) & $0.0185$ & $61.5\%$ & $\$0.96$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{Exact\_Fourier} & $1.01$ / $1.66$ & $-5.86$ ($7.0\times 10^{-9}$) & $-9.64$ ($5.6\times 10^{-22}$) & $-4.23$ ($<0.001$) & $0.0005$ & $63.8\%$ & $\$1.92$ \\
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{Exact\_Fourier} & $1.69$ / $1.66$ & $+0.48$ ($0.630$) & $-2.11$ ($0.035$) & $+0.72$ ($0.480$) & $0.5487$ & $56.2\%$ & $\$0.67$ \\
+ & \texttt{CV\_RBA\_P\_MV} vs.\ \texttt{CV\_RBA\_Q\_MV} & $1.68$ / $4.04$ & $-12.55$ ($4.4\times 10^{-33}$) & $-21.29$ ($1.3\times 10^{-100}$) & $-4.39$ ($<0.001$) & $0.0010$ & $85.5\%$ & $\$3.31$ \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{WRDS Mar 2020\\($G=21, N=840$)\\Full 21/21 Days}}
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{B0\_PINN} & $14.38$ / $51.41$ & $-8.53$ ($7.0\times 10^{-17}$) & $-19.97$ ($1.0\times 10^{-88}$) & $-1.63$ ($0.118$) & $0.0245$ & $80.5\%$ & $\$54.63$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SM\_Smile} & $8.36$ / $12.94$ & $-9.46$ ($2.9\times 10^{-20}$) & $-14.33$ ($1.5\times 10^{-46}$) & $-1.98$ ($0.061$) & $0.0185$ & $70.1\%$ & $\$7.18$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{Exact\_Fourier} & $8.36$ / $14.60$ & $-6.25$ ($6.4\times 10^{-10}$) & $-7.78$ ($7.3\times 10^{-15}$) & $-2.15$ ($0.044$) & $0.0045$ & $56.8\%$ & $\$11.43$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{BS\_Delta} & $8.36$ / $20.61$ & $-11.95$ ($1.7\times 10^{-30}$) & $-17.36$ ($1.7\times 10^{-67}$) & $-2.15$ ($0.044$) & $0.0120$ & $75.8\%$ & $\$18.81$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SABR\_DGV} & $8.36$ / $8.45$ & $-0.29$ ($0.780$) & $+7.87$ ($3.6\times 10^{-15}$) & $-0.18$ ($0.855$) & $0.9525$ & $38.5\%$ & $\$4.51$ \\
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{Exact\_Fourier} & $14.38$ / $14.60$ & $-0.34$ ($0.730$) & $+1.86$ ($0.063$) & $-0.19$ ($0.848$) & $0.7931$ & $45.4\%$ & $\$7.32$ \\
+ & \texttt{CV\_RBA\_Bates} vs.\ \texttt{Exact\_Fourier} & $17.16$ / $14.60$ & $+1.86$ ($0.063$) & $-1.04$ ($0.300$) & $+0.63$ ($0.533$) & $0.6882$ & $51.0\%$ & $\$13.31$ \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{WRDS All 9 Eras\\($G=66, N=2{,}640$)}}
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{B0\_PINN} & $8.40$ / $29.29$ & $-8.43$ ($5.9\times 10^{-17}$) & $-27.72$ ($3.6\times 10^{-169}$) & $-1.45$ ($0.152$) & $0.0045$ & $74.4\%$ & $\$31.13$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SM\_Smile} & $4.82$ / $7.50$ & $-9.74$ ($4.7\times 10^{-22}$) & $-22.39$ ($4.5\times 10^{-111}$) & $-1.68$ ($0.098$) & $0.0045$ & $68.0\%$ & $\$4.19$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{Exact\_Fourier} & $4.82$ / $8.48$ & $-6.57$ ($6.1\times 10^{-11}$) & $-15.75$ ($6.7\times 10^{-56}$) & $-1.88$ ($0.065$) & $0.0010$ & $63.0\%$ & $\$6.69$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SABR\_DGV} & $4.82$ / $4.86$ & $-0.24$ ($0.810$) & $+8.74$ ($2.3\times 10^{-18}$) & $-0.17$ ($0.869$) & $0.9630$ & $43.5\%$ & $\$2.58$ \\
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{Exact\_Fourier} & $8.40$ / $8.48$ & $-0.21$ ($0.830$) & $+1.71$ ($0.087$) & $-0.13$ ($0.894$) & $0.8556$ & $52.0\%$ & $\$4.20$ \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{168-Day Archive\\($G=136, N=4{,}080$)\\Strictly OOS}}
+ & \texttt{CV\_RBA\_PINN} vs.\ \texttt{B0\_PINN} & $2.77$ / $6.39$ & $-18.71$ ($5.5\times 10^{-75}$) & $-39.25$ ($<10^{-300}$) & $-6.46$ ($<0.001$) & $0.0005$ & $77.9\%$ & $\$7.79$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SM\_Smile} & $1.75$ / $2.45$ & $-10.93$ ($2.0\times 10^{-27}$) & $-23.09$ ($6.4\times 10^{-118}$) & $-2.68$ ($0.008$) & $0.0005$ & $65.2\%$ & $\$1.49$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{Exact\_Fourier} & $1.75$ / $2.70$ & $-8.88$ ($9.7\times 10^{-19}$) & $-18.66$ ($9.9\times 10^{-78}$) & $-3.67$ ($<0.001$) & $0.0005$ & $62.0\%$ & $\$2.68$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{SABR\_DGV} & $1.75$ / $1.69$ & $+1.79$ ($0.074$) & $+6.38$ ($1.8\times 10^{-10}$) & $+1.02$ ($0.308$) & $0.4238$ & $47.1\%$ & $\$0.90$ \\
+ & \texttt{SS\_Smile} vs.\ \texttt{BS\_Delta} & $1.75$ / $3.99$ & $-11.73$ ($2.8\times 10^{-31}$) & $-30.25$ ($5.7\times 10^{-201}$) & $-2.92$ ($0.004$) & $0.0005$ & $70.6\%$ & $\$3.27$ \\
+ & \texttt{CV\_RBA\_P\_MV} vs.\ \texttt{CV\_RBA\_Q\_MV} & $4.33$ / $5.02$ & $-6.56$ ($6.0\times 10^{-11}$) & $-28.68$ ($5.9\times 10^{-181}$) & $-1.62$ ($0.107$) & $0.0565$ & $69.5\%$ & $\$2.53$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_6_empirical_multiregime_and_tail.pdf}
+  \caption{Multi-regime 1-day empirical hedging risk (centered Std and signed $95\%$ CVaR loss) across the continuous $168$-day SPX archive ($136$ OOS days, left), full $21/21$ March 2020 COVID-19 crash (center), and realized March 2020 signed loss density tail showing how Sticky-Strike Smile-Anchored \texttt{CV-PINN} (\texttt{SS-Smile CV-RBA}) eliminates both the \texttt{B0} blowup and Sticky-Moneyness skew dispersion (right).}
+  \label{fig:p3_emp}
+\end{figure}
+
+Five robust empirical findings emerge from Tables~\ref{tab:emp_main}--\ref{tab:emp_infer}:
+\begin{enumerate}
+  \item \textbf{Sticky-Strike Confirms Theorem~\ref{thm:pnl_decomp} Across Every Regime}: Comparing \texttt{CV\_\allowbreak RBA\_\allowbreak SS\_\allowbreak Smile\_\allowbreak DGV} directly against its Sticky-Moneyness twin \texttt{CV\_\allowbreak RBA\_\allowbreak SM\_\allowbreak Smile\_\allowbreak DGV} isolates pure skew-drift double-counting. Sticky-Strike beats Sticky-Moneyness across every single panel: $\$0.95$ vs.\ $\$1.27$ Std in August 2025 ($p_{\mathrm{WCB}} = 0.0185$), $\$8.07$ vs.\ $\$12.62$ in March 2020 ($-36.1\%$ Std, $70.1\%$ win rate, $p_{\mathrm{WCB}} = 0.0185$), $\$4.79$ vs.\ $\$7.47$ across all nine WRDS eras ($-35.9\%$ Std, $p_{\mathrm{WCB}} = 0.0045$), and $\$1.75$ vs.\ $\$2.45$ on the $168$-day archive ($-28.6\%$ Std, $t_{\mathrm{HAC}} = -2.68, p = 0.008$, $p_{\mathrm{WCB}} = 0.0005$).
+  \item \textbf{Outperforming Exact Fourier and Practitioner BS in Crash and Multi-Era Panels}: On full $21/21$ March 2020, \texttt{CV\_\allowbreak RBA\_\allowbreak SS\_\allowbreak Smile\_\allowbreak DGV} ranks \textbf{\#1 overall} across all $14$ strategies ($\$8.07$ Std, $\$8.36$ RMSE, MCS $p = 1.000$), cutting Std by $43.9\%$ relative to exact Heston Fourier ($\$14.39$, $t_{\mathrm{HAC}} = -2.15, p = 0.044, p_{\mathrm{WCB}} = 0.0045$) and by $14.6\%$ relative to Practitioner \texttt{BS\_DGV} ($\$9.45$). Across all nine historical WRDS eras ($2000\text{--}2025$), it again ranks \textbf{\#1 overall} ($\$4.79$ Std, MCS $p = 1.000$) ahead of \texttt{SABR\_DGV} ($\$4.86$, statistically tied at $p_{\mathrm{WCB}} = 0.963$), \texttt{BS\_DGV} ($\$5.45$), and exact Fourier ($\$8.46$, $p_{\mathrm{WCB}} = 0.0010$). On the $168$-day OOS archive, it achieves $\$1.75$ Std and the lowest $99\%$ CVaR of every strategy ($\$8.93$ vs.\ $\$10.72$ \texttt{BS\_DGV} and $\$10.05$ \texttt{SABR\_DGV}), sitting inside the $95\%$ MCS alongside \texttt{SABR\_DGV} ($t_{\mathrm{HAC}} = +1.02, p = 0.308, p_{\mathrm{WCB}} = 0.424$).
+  \item \textbf{Unanchored \texttt{CV-PINN} Eliminates \texttt{B0} Blowups and Tracks Exact Fourier}: Carrier-free \texttt{B0\_PINN\_DGV} explodes to $\$5.52$ Std in August 2025 ($4.6\times$ worse than \texttt{BS\_Delta}) and $\$51.28$ Std in March 2020 (worse than unhedged $\$46.31$, clipping $26.1\%$ of contracts). Unanchored \texttt{CV\_RBA\_PINN\_DGV} eliminates this instability completely ($p_{\mathrm{WCB}} \le 0.0245$ in every panel; $74.4\%\text{--}84.5\%$ win rates) and tracks exact Fourier within $\$0.67$ (Aug 2025) and $\$0.57$ (168d) pathwise RMSE, with statistical parity under day-level clustering across all panels ($p_{\mathrm{WCB}} \in [0.094, 0.856]$). Reporting signed Wilcoxon $Z_{\mathrm{W}}$ also keeps small median differences transparent where RMSEs tie ($\$14.38$ vs.\ $\$14.60$ in March 2020, $Z_{\mathrm{W}} = +1.86$).
+  \item \textbf{Single-Instrument $\mathbb{P}$-Measure vs.\ $\mathbb{Q}$-Measure Leverage Trade-Off}: Among single-instrument hedges, strictly out-of-sample Hull--White~\cite{hull2017optimal} $\mathbb{P}$-measure regression (\texttt{HW\_P\_MV\_Delta}) leads every panel ($\$1.15$ vs.\ $\$1.20$ \texttt{BS\_Delta} in Aug 2025; $\$3.86$ vs.\ $\$3.98$ on 168d; $\$15.98$ vs.\ $\$19.79$ in March 2020, cutting $95\%$ CVaR from $\$63.43$ to $\$44.35$). Risk-neutral \texttt{CV\_RBA\_Q\_MV\_Delta} aids crash hedging ($\$17.16$ in March 2020; $\$10.52$ across 9 eras) but over-hedges calm markets ($\$4.04$ in Aug 2025) due to variance risk premia. Rolling $\mathbb{P}$-scaled \texttt{CV\_RBA\_P\_MV\_Delta} removes $75\%$ of calm over-hedging ($\$4.04 \to \$1.57$, $p_{\mathrm{WCB}} = 0.0010$), yet lags rapid crisis jumps ($\$24.52$ in March 2020) because a backward-looking $60$-day slope in variance $v_0$ adapts slowly when $v_0$ surges tenfold in five days, whereas Hull--White's volatility ($\sigma$) scaling adjusts smoothly.
+  \item \textbf{Local 13D Bates DGV in March 2020}: Pure-surrogate 13D Bates \texttt{CV\_RBA\_Bates\_DGV} records $\$16.80$ Std ($51.0\%$ win rate vs.\ exact Heston Fourier, $t_{\mathrm{HAC}} = +0.63, p = 0.533, p_{\mathrm{WCB}} = 0.688$), confirming Theorem~\ref{thm:pnl_decomp}(c): adding parametric jump parameters to an \emph{unanchored} local two-instrument DGV hedge cannot substitute for static smile anchoring or multi-strike jump-wing hedging during discontinuities.
+\end{enumerate}
+
+\subsection{Multi-Day Rebalancing, Friction Frontiers, Unlisted OTC Strikes, and Buckets}
+
+Tables~\ref{tab:multiday_otc}--\ref{tab:buckets} and Figure~\ref{fig:p3_tc_otc} evaluate sustained $5$-day and $10$-day self-financing cumulative rebalancing, the 4-level spread-friction frontier, held-out unlisted OTC strikes, and Put/Call $\times$ Moneyness $\times$ Maturity disaggregations.
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-day self-financing cumulative dynamic rebalancing ($5$-day and $10$-day horizons on the $168$-day SPX archive with daily cash carry and incremental turnover) and held-out unlisted-strike (OTC) 1-day tests (excluding target liabilities from Day-$t$ smile/SABR fits; USD per SPX point; best strategy per panel bolded).}
+\label{tab:multiday_otc}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccccc}
+\toprule
+Experiment ($G, N$) & Strategy & \textbf{Std} & Gross RMSE & Signed CVaR95 & Signed CVaR99 & Net50 CVaR95 & Net100 CVaR95 & Cum.\ Turn \\
+\midrule
+\multirow{9}{*}{\shortstack[l]{5-Day Cumulative\\Self-Financing\\($33$ Cohorts, $N=660$)}}
+ & Unhedged & $\$29.08$ & $\$29.06$ & $\$90.08$ & $\$117.31$ & $\$90.08$ & $\$90.08$ & $0.00$ \\
+ & \texttt{BS\_Delta} & $\$10.38$ & $\$10.38$ & $\$26.67$ & $\$38.24$ & $\$26.77$ & $\$26.77$ & $0.00$ \\
+ & \texttt{B0\_PINN\_DGV} & $\$13.71$ & $\$13.72$ & $\$28.46$ & $\$36.36$ & $\$33.04$ & $\$38.79$ & $10.79$ \\
+ & \texttt{BS\_DGV} (per-quote IV) & $\$5.30$ & $\$5.33$ & $\$11.62$ & $\$18.79$ & $\$15.17$ & $\$19.61$ & $\mathbf{4.97}$ \\
+ & \texttt{SABR\_DGV} & $\$4.62$ & $\$4.67$ & $\mathbf{\$8.94}$ & $\$15.35$ & $\mathbf{\$13.47}$ & $\mathbf{\$18.60}$ & $5.24$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} & $\$7.15$ & $\$7.24$ & $\$15.92$ & $\$23.10$ & $\$26.81$ & $\$40.72$ & $8.92$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\mathbf{\$4.57}$ & $\mathbf{\$4.60}$ & $\$9.18$ & $\mathbf{\$12.98}$ & $\$15.04$ & $\$22.57$ & $6.70$ \\
+ & \texttt{CV\_RBA\_SM\_Smile\_DGV} & $\$6.25$ & $\$6.28$ & $\$15.09$ & $\$19.48$ & $\$21.49$ & $\$30.57$ & $7.79$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$6.88$ & $\$6.99$ & $\$15.13$ & $\$21.52$ & $\$25.53$ & $\$39.25$ & $9.08$ \\
+\midrule
+\multirow{9}{*}{\shortstack[l]{10-Day Cumulative\\Self-Financing\\($15$ Cohorts, $N=300$)}}
+ & Unhedged & $\$44.15$ & $\$44.10$ & $\$129.02$ & $\$167.13$ & $\$129.02$ & $\$129.02$ & $0.00$ \\
+ & \texttt{BS\_Delta} & $\$11.08$ & $\$11.08$ & $\$28.49$ & $\$38.38$ & $\$28.69$ & $\$28.69$ & $0.00$ \\
+ & \texttt{B0\_PINN\_DGV} & $\$18.12$ & $\$18.37$ & $\$31.54$ & $\$50.40$ & $\$41.72$ & $\$55.53$ & $21.23$ \\
+ & \texttt{BS\_DGV} (per-quote IV) & $\$7.76$ & $\$7.92$ & $\$12.46$ & $\$18.88$ & $\$19.50$ & $\$27.34$ & $\mathbf{9.74}$ \\
+ & \texttt{SABR\_DGV} & $\$7.10$ & $\$7.34$ & $\$9.81$ & $\$17.43$ & $\mathbf{\$17.86}$ & $\mathbf{\$27.14}$ & $10.30$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} & $\$10.38$ & $\$10.54$ & $\$22.04$ & $\$30.47$ & $\$45.22$ & $\$69.24$ & $17.37$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\mathbf{\$6.70}$ & $\mathbf{\$6.93}$ & $\mathbf{\$9.44}$ & $\mathbf{\$12.65}$ & $\$21.46$ & $\$34.27$ & $12.95$ \\
+ & \texttt{CV\_RBA\_SM\_Smile\_DGV} & $\$8.59$ & $\$8.82$ & $\$17.22$ & $\$19.55$ & $\$27.46$ & $\$42.67$ & $15.02$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$9.93$ & $\$10.09$ & $\$20.37$ & $\$29.31$ & $\$43.24$ & $\$67.89$ & $17.65$ \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{OTC Unlisted Strike\\168-Day Archive\\($G=136, N=2{,}720$)}}
+ & \texttt{BS\_ATM\_Flat\_DGV} (no quote IV) & $\$3.49$ & $\$3.49$ & $\$9.20$ & $\$17.62$ & $\$9.42$ & $\$9.66$ & $0.49$ \\
+ & \textbf{\texttt{SABR\_DGV}} (slice-fit) & $\mathbf{\$1.64}$ & $\mathbf{\$1.64}$ & $\mathbf{\$4.07}$ & $\$9.35$ & $\mathbf{\$4.52}$ & $\mathbf{\$5.03}$ & $0.55$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} (unanchored) & $\$2.94$ & $\$2.94$ & $\$6.60$ & $\$11.83$ & $\$7.88$ & $\$9.43$ & $0.91$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\$1.72$ & $\$1.73$ & $\$4.22$ & $\mathbf{\$8.88}$ & $\$4.92$ & $\$5.71$ & $0.74$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$2.85$ & $\$2.85$ & $\$6.29$ & $\$11.34$ & $\$7.49$ & $\$8.96$ & $0.93$ \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{OTC Unlisted Strike\\March 2020 Crash\\($G=21, N=420$)}}
+ & \texttt{BS\_ATM\_Flat\_DGV} (no quote IV) & $\$11.64$ & $\$11.82$ & $\$31.53$ & $\$40.94$ & $\$32.37$ & $\$33.67$ & $0.88$ \\
+ & \texttt{SABR\_DGV} (slice-fit) & $\$8.35$ & $\mathbf{\$8.40}$ & $\mathbf{\$19.64}$ & $\mathbf{\$24.90}$ & $\mathbf{\$20.97}$ & $\mathbf{\$22.54}$ & $0.90$ \\
+ & \texttt{CV\_RBA\_PINN\_DGV} (unanchored) & $\$14.57$ & $\$14.92$ & $\$38.50$ & $\$66.52$ & $\$45.46$ & $\$52.65$ & $1.80$ \\
+ & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & $\mathbf{\$8.11}$ & $\$8.42$ & $\$23.86$ & $\$31.95$ & $\$25.99$ & $\$29.81$ & $1.13$ \\
+ & \texttt{Exact\_Fourier\_DGV} & $\$14.42$ & $\$14.63$ & $\$33.60$ & $\$42.76$ & $\$39.94$ & $\$46.86$ & $1.81$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-sectional bucket disaggregation (centered hedging Std in USD / SPX pt) across Option Type (Put vs.\ Call), Moneyness (Near-ATM $|x| \le 0.08$ vs.\ Deep OTM $|x| > 0.08$), and Maturity (Short $\tau \le 0.10$ vs.\ Medium $\tau > 0.10$) on the $168$-day archive ($N = 4{,}080$) and full $21/21$ March 2020 crash ($N = 840$).}
+\label{tab:buckets}
+\small
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccccc}
+\toprule
+Panel & Bucket ($n$) & \texttt{BS\_Delta} & \texttt{BS\_DGV} & \texttt{SABR\_DGV} & \texttt{CV\_RBA\_DGV} & \textbf{\texttt{SS\_Smile\_DGV}} & \texttt{SM\_Smile\_DGV} & \texttt{Fourier\_DGV} \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{168-Day Archive\\($N=4{,}080$)}}
+ & OTM Put ($2{,}994$) & $\$3.97$ & $\$1.72$ & $\mathbf{\$1.60}$ & $\$2.04$ & $\$1.68$ & $\$2.53$ & $\$1.99$ \\
+ & OTM Call ($1{,}086$) & $\$4.01$ & $\$1.91$ & $\mathbf{\$1.86}$ & $\$4.13$ & $\$1.89$ & $\$2.16$ & $\$4.03$ \\
+ & Near-ATM ($2{,}315$) & $\$4.79$ & $\$1.87$ & $\mathbf{\$1.82}$ & $\$3.37$ & $\$1.89$ & $\$2.74$ & $\$3.30$ \\
+ & Deep OTM ($1{,}765$) & $\$2.55$ & $\$1.64$ & $\mathbf{\$1.48}$ & $\$1.65$ & $\$1.54$ & $\$1.98$ & $\$1.59$ \\
+ & Short $\tau$ ($1{,}970$) & $\$3.62$ & $\$1.75$ & $\$1.74$ & $\$2.70$ & $\mathbf{\$1.70}$ & $\$2.32$ & $\$2.65$ \\
+ & Medium $\tau$ ($2{,}110$) & $\$4.29$ & $\$1.81$ & $\mathbf{\$1.63}$ & $\$2.81$ & $\$1.80$ & $\$2.56$ & $\$2.74$ \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{March 2020\\Full 21/21\\($N=840$)}}
+ & OTM Put ($374$) & $\$23.73$ & $\$7.77$ & $\mathbf{\$7.49}$ & $\$8.08$ & $\$8.61$ & $\$13.17$ & $\$8.40$ \\
+ & OTM Call ($466$) & $\$15.29$ & $\$10.36$ & $\$8.85$ & $\$17.44$ & $\mathbf{\$7.36}$ & $\$11.76$ & $\$17.75$ \\
+ & Near-ATM ($290$) & $\$23.58$ & $\$9.76$ & $\$8.99$ & $\$11.99$ & $\mathbf{\$6.81}$ & $\$10.65$ & $\$9.43$ \\
+ & Deep OTM ($550$) & $\$17.28$ & $\$9.14$ & $\mathbf{\$7.97}$ & $\$15.05$ & $\$8.64$ & $\$13.54$ & $\$16.42$ \\
+ & Short $\tau$ ($417$) & $\$18.26$ & $\$10.04$ & $\$8.99$ & $\$13.60$ & $\mathbf{\$7.62}$ & $\$12.24$ & $\$11.18$ \\
+ & Medium $\tau$ ($423$) & $\$21.12$ & $\$8.83$ & $\mathbf{\$7.79}$ & $\$13.77$ & $\$8.36$ & $\$12.67$ & $\$16.27$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_p2e_7_tc_frontier_multiday_otc.pdf}
+  \caption{Transaction-cost risk-cost frontiers (net-of-TC signed $95\%$ CVaR loss across $0\%\text{--}100\%$ of option half-spread) over 1-day ($136$ OOS days, left) and $5$-day cumulative self-financing rebalancing (center), plus the held-out unlisted-strike (OTC) DGV test showing Sticky-Strike Smile-Anchored \texttt{CV-PINN} (\texttt{SS-Smile CV-RBA}) outperforming flat-IV Black--Scholes by $50.7\%$ ($168$-day archive) and $30.3\%$ (March 2020, right).}
+  \label{fig:p3_tc_otc}
+\end{figure}
+
+Three strategic results stand out from Tables~\ref{tab:multiday_otc}--\ref{tab:buckets} and Figure~\ref{fig:p3_tc_otc}:
+\begin{enumerate}
+  \item \textbf{Multi-Day Cumulative Rebalancing Reverses Practitioner BS Dominance}: Over $5$-day ($N=660$) and $10$-day ($N=300$) self-financing dynamic rebalancing, \texttt{CV\_RBA\_SS\_Smile\_DGV} attains the lowest gross hedging risk of \emph{every} strategy: $\$4.57$ Std / $\$12.98$ $99\%$ CVaR at $5$ days (vs.\ $\$5.30$ / $\$18.79$ for Practitioner \texttt{BS\_DGV} and $\$6.88$ / $\$21.52$ for exact Fourier; $t_{\mathrm{HAC}} = -4.45, p_{\mathrm{WCB}} = 0.0005$) and $\$6.70$ Std / $\$9.44$ $95\%$ CVaR / $\$12.65$ $99\%$ CVaR at $10$ days (vs.\ $\$7.76$ / $\$12.46$ / $\$18.88$ for \texttt{BS\_DGV}, $\$7.10$ / $\$9.81$ / $\$17.43$ for \texttt{SABR\_DGV}, and $\$9.93$ / $\$20.37$ / $\$29.31$ for exact Fourier; $t_{\mathrm{HAC}} = -5.75, p_{\mathrm{WCB}} = 0.0070$). Meanwhile, the transaction-cost frontier (Figure~\ref{fig:p3_tc_otc}, center) maps exact friction break-evens: unanchored \texttt{CV\_RBA\_PINN\_DGV} and \texttt{Exact\_Fourier\_DGV} accumulate $8.9\text{--}17.7$ option turnover units over $5\text{--}10$ days, causing net $95\%$ CVaR to cross above simple \texttt{BS\_Delta} once execution costs exceed $\approx 50\%$ of half-spread. Sticky-Strike Smile Anchoring trims turnover by $25\%\text{--}26\%$ ($6.70$ over $5$ days, $12.95$ over $10$ days) and stays strictly below \texttt{BS\_Delta} through $100\%$ half-spread crossing at $5$ days ($\$22.57$ vs.\ $\$26.77$), while \texttt{SABR\_DGV} records the tightest net-of-full-spread CVaR ($5.24$ / $10.30$ turnover) owing to lower benchmark rebalancing volume.
+  \item \textbf{Unlisted OTC Strikes Expose Practitioner BS Vulnerability}: Withholding target liabilities from Day-$t$ quote tables strips Practitioner Black--Scholes of per-quote IV inversion and forces fallback to expiry ATM flat IV (\texttt{BS\_ATM\_Flat\_DGV}), inflating Std to $\$3.49$ ($168$-day archive) and $\$11.64$ (March 2020). Fitted strictly to the remaining listed strikes, \texttt{CV\_RBA\_SS\_Smile\_DGV} achieves $\$1.72$ Std ($-50.7\%$ vs.\ flat-IV BS; $t_{\mathrm{HAC}} = -3.52, p = 0.001, p_{\mathrm{WCB}} = 0.0005, 72.6\%$ win rate) and $\$8.11$ Std in March 2020 ($-30.3\%$ vs.\ flat-IV BS; $t_{\mathrm{HAC}} = -5.74, p < 0.001, p_{\mathrm{WCB}} = 0.0005$, MCS $p = 0.980$), matching \texttt{SABR\_DGV} closely while preserving a globally coherent PDE backbone across expiries.
+  \item \textbf{Cross-Sectional Sources of Smile-Anchoring Gains}: Table~\ref{tab:buckets} isolates where unanchored Heston (\texttt{CV\_RBA\_DGV} and \texttt{Fourier\_DGV}) breaks down most acutely: March 2020 OTM calls ($\$17.44\text{--}\$17.75$ Std, where 5-parameter Heston overshoots call-wing curvature) and short-dated near-ATM contracts. Sticky-Strike Smile Anchoring cuts March 2020 OTM call Std by $58.5\%$ ($\$17.75 \to \$7.36$), Near-ATM Std to $\$6.81$ (vs.\ $\$9.76$ \texttt{BS\_DGV} and $\$8.99$ \texttt{SABR\_DGV}), and short-maturity Std to $\$7.62$ (best across all strategies in both panels).
+\end{enumerate}
+
+% ==============================================================================
+\section{Practitioner Model Selection, Scope Boundaries, and Conclusion}
+\label{sec:conclusion}
+
+Table~\ref{tab:desk_guide} synthesizes our unified calibration and hedging findings into a single operational model-selection matrix for institutional equity-derivatives desks.
+
+\begin{table}[htbp]
+\centering
+\caption{Unified practitioner selection guide for S\&P~500 option calibration and dynamic hedging synthesized from $248$ trading days ($5.43\mathrm{M}$ raw quotes), $6{,}720$ 1-day hedging contract-days, $960$ multi-day trajectories, and $30{,}000$ controlled paths.}
+\label{tab:desk_guide}
+\small
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llll}
+\toprule
+Desk Mandate / Operating Regime & Recommended Engine & Core Mechanism & Verified Empirical Evidence \\
+\midrule
+Once-daily affine Heston EOD fit & Warm 1-Start Fast-FL / \texttt{Hybrid 2-Stage} & Zero offline cost vs.\ $4\times$ fewer wall hits & Tables~\ref{tab:rolling168} \&~\ref{tab:breakeven} ($3.15\,\mathrm{s}$ vs.\ $2.00\,\mathrm{s}$, $1.8\%$ vs.\ $7.1\%$) \\
+Intraday / multi-book Heston refresh & \textbf{\texttt{Neural-10D}} / \textbf{\texttt{Hybrid 2-Stage}} & Break-even $226\text{--}243$ calibs ($1\text{--}4$ weeks) & Tables~\ref{tab:factorial} \&~\ref{tab:breakeven} ($1.47\text{--}2.68\,\mathrm{s}$, $p_{\mathrm{HAC}} = 0.51\text{--}0.62$) \\
+Crisis SVJ calibration & \textbf{\texttt{Bates-13D Hybrid}} & Organic jump activation ($\lambda^* \to 1.84$) & Fig.~\ref{fig:crisis_sup}(a) \& Table~\ref{tab:breakeven} ($-29.4\%$ Mar 2020 IV RMSE) \\
+1-day listed calm Cash-$\Gamma$ hedge & Practitioner \texttt{BS\_DGV} / \texttt{SABR\_DGV} & Zero static error + minimal turnover & Table~\ref{tab:emp_main} (Aug 2025: $\$0.70\text{--}\$0.78$ Std) \\
+Single-instrument underlying hedge & \texttt{HW\_P\_MV\_Delta}~\cite{hull2017optimal} & $\mathbb{P}$-measure $\Delta\sigma$ avoids VRP bias & Table~\ref{tab:emp_main} (Mar 2020: $\$15.98$ vs.\ $\$19.79$) \\
+Multi-day or crisis DGV book & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} & Exact static smile $+$ PDE $\beta(\tau)$ Vega, $\psi=0$ & Tables~\ref{tab:emp_main}--\ref{tab:multiday_otc} (\#1 Mar 2020, 9-Era, 5d/10d) \\
+Unlisted / OTC strike risk book & \textbf{\texttt{CV\_RBA\_SS\_Smile\_DGV}} / \texttt{SABR} & Continuous smile $+$ PDE Vega across strikes & Table~\ref{tab:multiday_otc} ($-50.7\%$ / $-30.3\%$ vs.\ flat BS) \\
+High-friction ($>50\%$ half-spread) 10d & \texttt{SABR\_DGV} / band-throttled \texttt{SS\_Smile} & Lower cumulative benchmark turnover & Table~\ref{tab:multiday_otc} \& Fig.~\ref{fig:p3_tc_otc} (center) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Five structural boundaries motivate future extensions:
+\begin{enumerate}
+  \item \textbf{Ultra-Short 0DTE Contracts ($\tau < 0.02$) and Multi-Strike Jump Wings}: Our empirical panel excludes maturities below five calendar days, which now account for a large share of SPXW volume~\cite{sakuma2026dml}. At intraday horizons, scheduled macro releases require variance-adaptive split-interval jump quadrature for calibration, and neutralizing large discontinuous jump gaps (Theorem~\ref{thm:pnl_decomp}(c)) requires adding deep-OTM put wings as a third hedging instrument beyond two-instrument calendar DGV.
+  \item \textbf{Turnover Throttling Under Full-Spread Execution}: Although Sticky-Strike Smile-Anchored \texttt{CV-PINN} wins gross Std and $99\%$ tail risk over $5$-day and $10$-day horizons, crossing $100\%$ of option half-spread daily incurs $\$12\text{--}\$25$ of cumulative friction over $10$ days (Table~\ref{tab:multiday_otc}). Combining our neural sensitivity engine with no-trade rebalance bands or deep-hedging turnover penalties~\cite{buehler2019deep} directly targets net-of-full-spread execution.
+  \item \textbf{Regime-Conditioned Physical MV-$\Delta$}: Single-instrument \texttt{CV\_\allowbreak RBA\_\allowbreak P\_\allowbreak MV\_\allowbreak Delta} eliminates $75\%$ of calm-market VRP over-hedging relative to $\mathbb{Q}$-measure scaling but lags sudden variance jumps under a fixed $60$-day window; modeling physical spot--volatility elasticity in implied-volatility ($\sigma$) units or conditioning on intraday VIX shocks would reconcile single-instrument calm and crisis performance.
+  \item \textbf{American Early-Exercise Options}: Exact $(K, r, q)$-free forward normalization and linear put--call parity apply strictly to European index options; extending label-free amortization and smile-anchored hedging to American single-stock options~\cite{sirignano2018dgm,salvador2021financial} requires pairing expected-variance carriers with moving free-boundary complementarity constraints.
+  \item \textbf{Multi-Factor and Rough Volatility ($H \approx 0.1$)}: Universal Feller violation across all $248/248$ S\&P~500 trading days reflects single-factor CIR variance straining to match steep short-dated power-law skew~\cite{christoffersen2009shape,gatheral2018volatility,horvath2021deep}. Scaling label-free operator cancellation to multi-factor Markovian rough-volatility approximations will require stochastic Hessian estimators to control quadratic second-derivative complexity.
+\end{enumerate}
+
+In conclusion, subtracting exact expected-variance Black--Scholes and Merton carriers directly inside normalized pricing PDEs and PIDEs yields label-free 10D Heston and 13D Bates neural surrogates that remain smooth down to degenerate $v = 0$ under severe Feller violation ($248/248$ empirical trading days). Paired with spread-tempered weighting, $\mathrm{bps}^2$-scaled L-BFGS, observable boundary-triggered routing, and two-stage hybrid Fourier polishing, the calibration engine achieves statistical accuracy parity with fast precomputed-phase Fourier solvers at $2.6\times$--$14.9\times$ higher speed on dense Heston and Bates surfaces, cuts box-wall saturation fourfold, outperforms matched $50{,}000$-label supervised MLPs by $4.5\times$--$16.9\times$ without a single offline price label, and reduces March 2020 daily implied-volatility RMSE by $29.4\%$ via organic Bates jump activation. Coupled with our local-PnL variance decomposition (Theorem~\ref{thm:pnl_decomp}) and Sticky-Strike Smile-Anchored construction (Proposition~\ref{prop:smile_anchor}), the same operator-subtracted \texttt{autograd} sensitivities eliminate standard PINN hedging blowups, strictly beat Sticky-Moneyness anchoring in every market regime ($p_{\mathrm{WCB}} \le 0.0185$) with $0.0\%$ weight-cap clipping, rank first overall across all $21/21$ March 2020 COVID-19 transitions ($\$8.07$ Std, MCS $p = 1.000$), all nine WRDS eras ($\$4.79$, MCS $p = 1.000$), and $5$-day and $10$-day cumulative self-financing rebalancing, and cut unlisted OTC strike hedging risk by $50.7\%$ relative to flat-IV Black--Scholes.
+
+\subsection*{Data and Code Availability}
+\ifanonymous
+All double-precision PyTorch (\texttt{torch.float64}) manifold surrogates, differentiable calibration and two-stage hybrid pipelines, dynamic hedging backtests, econometric audit scripts, and trained checkpoints will be made publicly available in an open repository upon publication. Historical S\&P~500 option panels are obtained from Wharton Research Data Services (WRDS) OptionMetrics IvyDB US under institutional license.
+\else
+All double-precision PyTorch (\texttt{torch.float64}) manifold surrogates, differentiable calibration and two-stage hybrid pipelines, dynamic hedging engines, econometric study drivers under \texttt{scripts/studies/} (\texttt{paper2\_\allowbreak jef\_\allowbreak calibration\_\allowbreak study.py} and \texttt{paper3\_\allowbreak jbf\_\allowbreak hedging\_\allowbreak study.py}), core modules under \texttt{src/} (\texttt{cvpinn\_\allowbreak param.py}, \texttt{cvpinn\_\allowbreak param\_\allowbreak bates.py}, and \texttt{hedging\_\allowbreak backtest.py}), trained checkpoints, and unit tests are publicly available at \url{https://github.com/dolong2110/CV-RBA-PINN}. Historical S\&P~500 option panels are obtained from Wharton Research Data Services (WRDS) OptionMetrics IvyDB US under institutional license.
+\fi
+
+
+\subsection*{Declaration of Competing Interest}
+The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\subsection*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs_paper2_empirical}
+
+\end{document}

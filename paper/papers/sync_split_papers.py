@@ -1,4 +1,4 @@
-"""Synchronize Elsevier elsarticle versions for all 3 standalone companion papers."""
+"""Synchronize Elsevier elsarticle versions for both standalone companion papers."""
 
 from __future__ import annotations
 
@@ -43,45 +43,24 @@ SPECS: tuple[PaperSpec, ...] = (
         ),
     ),
     PaperSpec(
-        stem="paper2_spx_calibration",
+        stem="paper2_spx_calibration_hedging",
         journal="Journal of Empirical Finance",
         keywords_els=(
-            "Differentiable option calibration \\sep Amortized physics-informed neural networks "
-            "\\sep S\\&P~500 option chains \\sep Heston stochastic volatility "
-            "\\sep Bates jump-diffusion PIDE \\sep Feller violation "
-            "\\sep Two-stage hybrid calibration \\sep Empirical finance"
+            "Differentiable option calibration \\sep Dynamic Delta--Gamma--Vega hedging "
+            "\\sep Sticky-strike smile anchoring \\sep Amortized physics-informed neural networks "
+            "\\sep S\\&P~500 options \\sep Heston and Bates SVJ "
+            "\\sep Feller violation \\sep Empirical finance"
         ),
         class_code_macro="\\JEL",
         class_code_val="G12 \\sep G13 \\sep C45 \\sep C58",
-        bib_stem="refs_paper2",
-        fig_subdir="figs_p2/",
+        bib_stem="refs_paper2_empirical",
+        fig_subdir="figs_p2_empirical/",
         highlights=(
-            "Label-free 10D Heston and 13D Bates surrogates beat 50k-label MLPs 4.5x--17x.",
+            "Label-free 10D/13D CV-PINNs beat 50k-label MLPs 4.5x--16.9x on prices/Greeks.",
             "All 248 S\\&P 500 days (5.43M quotes, 2000--2026) violate the Feller condition.",
-            "Clean 2x2 factorial separates spread-tempered weighting from surrogate speed.",
-            "Hybrid 2-stage matches fast Fourier accuracy with 4x fewer box-wall hits.",
-            "Hybrid 13D Bates cuts daily March 2020 COVID-19 IV RMSE by 29.4\\% (4.01 vp).",
-        ),
-    ),
-    PaperSpec(
-        stem="paper3_dynamic_hedging",
-        journal="Journal of Banking \\& Finance",
-        keywords_els=(
-            "Dynamic option hedging \\sep Delta--Gamma--Vega hedging "
-            "\\sep Sticky-strike smile anchoring \\sep Minimum-variance Delta "
-            "\\sep Physics-informed neural networks \\sep Control variates "
-            "\\sep Stochastic volatility \\sep S\\&P~500 options"
-        ),
-        class_code_macro="\\JEL",
-        class_code_val="G12 \\sep G13 \\sep C45 \\sep C58",
-        bib_stem="refs_paper3",
-        fig_subdir="figs_p3/",
-        highlights=(
-            "Operator-subtracted PINNs eliminate neural DGV blowups across 6,720 SPX quotes.",
-            "Sticky-Strike Smile-Anchored CV-RBA avoids skew double-counting inside DGV hedges.",
-            "Beats Practitioner BS and Fourier DGV across all 21 March 2020 crash transitions.",
-            "Ranks \\#1 across 5- and 10-day self-financing SPX rebalancing with zero weight caps.",
-            "Cuts unlisted OTC strike hedging Std by 50.7\\% vs. flat-IV Black--Scholes DGV.",
+            "2x2 factorial isolates spread-tempered weighting; Hybrid cuts wall hits 4x.",
+            "Sticky-Strike Smile-Anchored DGV prevents skew double-counting (p<=0.019).",
+            "Ranks first in Mar 2020 (\\$8.07), 9 eras (\\$4.79), 5d/10d, and -50.7\\% OTC.",
         ),
     ),
 )

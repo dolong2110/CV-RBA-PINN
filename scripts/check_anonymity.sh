@@ -4,7 +4,7 @@ set -euo pipefail
 # Double-blind submission & hygiene audit for paper/ and paper/papers/.
 # Default: audits all .tex/.bib files for local paths, usernames, internal .docx/Drive links,
 #          and verifies every companion paper provides the \ifanonymous double-blind toggle.
-# Optional: --build-blind compiles Papers 1-3 under \anonymoustrue into /tmp/ and confirms
+# Optional: --build-blind compiles Papers 1-2 under \anonymoustrue into /tmp/ and confirms
 #          zero author/email/GitHub leaks in rendered blind submission sources & PDF metadata.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,8 +41,8 @@ for f in "${TARGETS[@]}"; do
   fi
 done
 
-# 2. Verify all 3 standalone companion papers (standard + elsarticle) support \ifanonymous
-for stem in paper1_pde_greeks paper2_spx_calibration paper3_dynamic_hedging; do
+# 2. Verify both standalone flagship companion papers (standard + elsarticle) support \ifanonymous
+for stem in paper1_pde_greeks paper2_spx_calibration_hedging; do
   for suffix in "" "_elsarticle"; do
     tex="${PAPER_DIR}/papers/${stem}${suffix}.tex"
     if [ ! -f "$tex" ]; then
@@ -81,7 +81,7 @@ if [ "$BUILD_BLIND" -eq 1 ]; then
   rm -rf "$TMP_BLIND"
   mkdir -p "$TMP_BLIND"
   cp -R "${PAPER_DIR}/papers/." "$TMP_BLIND/"
-  for stem in paper1_pde_greeks paper2_spx_calibration paper3_dynamic_hedging; do
+  for stem in paper1_pde_greeks paper2_spx_calibration_hedging; do
     tex="${TMP_BLIND}/${stem}.tex"
     sed -i.bak 's/\\anonymousfalse/\\anonymoustrue/g' "$tex"
     rm -f "${tex}.bak"
