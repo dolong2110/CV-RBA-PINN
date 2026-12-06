@@ -3,9 +3,9 @@
 [![Unit Tests](https://img.shields.io/badge/tests-24%2F24%20passing-brightgreen)](https://github.com/dolong2110/CV-RBA-PINN/tree/master/tests)
 [![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)](https://github.com/dolong2110/CV-RBA-PINN/blob/master/pyproject.toml)
 [![PyTorch float64](https://img.shields.io/badge/PyTorch-float64-EE4C2C)](https://github.com/dolong2110/CV-RBA-PINN/blob/master/src/cvpinn.py)
-[![Manuscript Suite](https://img.shields.io/badge/manuscripts-Monograph%20%2B%203%20Journal%20Papers-success)](https://github.com/dolong2110/CV-RBA-PINN/tree/master/paper)
+[![Manuscript Suite](https://img.shields.io/badge/manuscripts-Monograph%20%2B%202%20Journal%20Papers-success)](https://github.com/dolong2110/CV-RBA-PINN/tree/master/paper)
 
-This repository contains the modular double-precision (`torch.float64`) PyTorch library (`src/`), reproducible verification & study drivers (`scripts/`), SHA-256-verified reference oracles and telemetry logs (`runs/`), citation & anonymity audits (`citations/`, `scripts/check_anonymity.sh`), and compiled standard + Elsevier `elsarticle` LaTeX manuscripts (`paper/main.pdf` plus three standalone companion journal manuscripts in `paper/papers/`) for **CV-RBA-PINN**.
+This repository contains the modular double-precision (`torch.float64`) PyTorch library (`src/`), reproducible verification & study drivers (`scripts/`), SHA-256-verified reference oracles and telemetry logs (`runs/`), citation & anonymity audits (`citations/`, `scripts/check_anonymity.sh`), and compiled standard + Elsevier `elsarticle` LaTeX manuscripts (`paper/main.pdf` plus two standalone flagship journal manuscripts in `paper/papers/`) for **CV-RBA-PINN**.
 
 ![CV-RBA-PINN Graphical Abstract & Multi-Resolution Architecture](paper/fig0_graphical_abstract.png)
 
@@ -39,8 +39,8 @@ where $b(x, w_{\mathrm{exp}})$ is the exact Black–Scholes (or Merton jump-diff
 | `scripts/verify_all.sh`, `scripts/run_smoke_test.py`, `scripts/check_anonymity.sh`, `scripts/versioning.py`, `scripts/setup_env.sh` | Reproducibility, CI & submission gates | Single-command 6-stage verification gate (`verify_all.sh`), `<5s` Gate G2/G3 smoke test, double-blind `.tex`/`.bib`/PDF anonymity linter (`--build-blind` compiles `\anonymoustrue` checks), SemVer & SHA-256 manifest manager, and venv bootstrap. |
 | `runs/manifest_sha256.json` & `runs/results_manifest.json` | Frozen artifact checksums & index | Cryptographic SHA-256 hashes covering all `runs/ref_grids/*.npz` oracles and headline JSON reports (`runs/paper{1,2,3}_*_report.json`, `runs/final_report_log.json`, etc.) plus manuscript-to-artifact provenance map. |
 | `paper/` *(untouched monograph)* | Comprehensive monograph | `paper/main.tex`, `paper/main_elsarticle.tex`, `paper/main.pdf` (`38p`), `paper/main_elsarticle.pdf` (`56p`), `paper/references.bib` (`55/55` cited), `paper/fig0..fig21*.png`, `paper/sync_elsarticle.py`, and `paper/verify_manuscripts.py`. |
-| `paper/papers/` *(2 flagship papers)* | Standalone companion manuscripts | **Paper 1 (JCP — Methods & PDE Greeks)**: `paper1_pde_greeks{,_elsarticle}.pdf` (`33p`/`48p`, `74/74` `refs_paper1.bib`, `6` PDFs in `figs_p1/`, `arxiv_paper1_cv_pinn.tar.gz`); **Paper 2 (JEF — Empirical S&P 500 Calibration & Hedging)**: `paper2_spx_calibration_hedging{,_elsarticle}.pdf` (`32p`/`49p`, `60/60` `refs_paper2_empirical.bib`, `7` PDFs in `figs_p2_empirical/`, `arxiv_paper2_spx_empirical.tar.gz`); automated via `sync_split_papers.py` & `verify_split_papers.py` (`0%` shared figures, `<0.5%` 8-gram overlap). |
-| `citations/CITATION_AUDIT.md` | Cross-manuscript BibTeX audit | Automated audit of all `55` monograph and `129` standalone BibTeX entries (`100%` cited, `0` undefined, `0` uncited). |
+| `paper/papers/` *(2 flagship papers)* | Standalone companion manuscripts | **Paper 1 (JCP — Methods & PDE Greeks)**: `paper1_pde_greeks{,_elsarticle}.pdf` (`34p`/`50p`, `74/74` `refs_paper1.bib`, `6` PDFs in `figs_p1/`, `arxiv_paper1_cv_pinn.tar.gz`); **Paper 2 (JEF — Empirical S&P 500 Calibration & Hedging)**: `paper2_spx_calibration_hedging{,_elsarticle}.pdf` (`32p`/`50p`, `60/60` `refs_paper2_empirical.bib`, `7` PDFs in `figs_p2_empirical/`, `arxiv_paper2_spx_empirical.tar.gz`); automated via `sync_split_papers.py` & `verify_split_papers.py` (`0%` shared figures, `<0.5%` 8-gram overlap). |
+| `citations/CITATION_AUDIT.md` | Cross-manuscript BibTeX audit | Automated audit of all `55` monograph and `134` standalone BibTeX entries (`100%` cited, `0` undefined, `0` uncited). |
 | `tests/` & `.github/workflows/ci.yml` | Deterministic offline verification | `24/24` CPU unit tests covering analytic PDE/PIDE gates, ADI/Fourier parity, CIR martingales, Cboe/WRDS parsing, and CLI calibration, runnable locally via `bash scripts/verify_all.sh` or manually on Python 3.10 & 3.11 via `workflow_dispatch`. |
 
 ---
@@ -53,7 +53,7 @@ where $b(x, w_{\mathrm{exp}})$ is the exact Black–Scholes (or Merton jump-diff
 | **Time-Dependent Heston (`TD`, 6-output `800×400` ADI)** | `5`-seed: Gamma `78.5% ± 2.0%`, Vanna `99.6%`, Vega `71.5%` | **`M3_rar_80`** (`3.55% ± 1.32%` $\Gamma$, `2.97%` Vega) & **`M3_sech_80`** (`3.81% ± 1.06%` $\Gamma$, `3.61%` Vega, `0.3` core cal. viol.) | **`22×–38×` lower Gamma error** via 65-node Chebyshev $w_{\mathrm{td}}$ |
 | **Non-Affine 2D `Heston-SLV`** (`800×400` ADI, 3 seeds) | `B0_slv`: `76.8%` ($L_0=1$); `B0_slv_gen`: `80.9%` ($L_0(\tau)\neq 1$) | **`M3_slv`**: **Gamma `2.01% ± 0.41%`**, Vanna `4.27%`, Vega `1.48%`; **`M3_slv_gen`** ($L_0(\tau)\neq 1$): **Gamma `3.64% ± 0.96%`** | **`22.2×–38.2×` lower Gamma error** with generalized arbitrary ATM leverage |
 | **Nonlocal 2D & 13D `Bates SVJ` PIDE** | `B0_bates` (`3` seeds): Gamma `82.6% ± 3.1%`, Vega `76.7%` | **`M3_bates`** (`3` seeds): Price `0.06%`, **Gamma `5.19% ± 0.69%`** (**`1.62% ± 0.38%`** active short-mat.), Vega `3.30%`, `0` core neg. $\Gamma$; `Split-GL-32` cuts raw aliasing **`285×`** | **`15.9×–37.9×` lower Greek error** + amortized 10D/13D PIDE manifolds (`d_param >= 2` Pareto win) |
-| **Dynamic SPX Hedging (Paper 3 — JBF)** (`15k` CIR paths + `1,200` WRDS contract-days) | `B0` blows up (`$5.18` Aug-25, `$24.30` COVID-20, $p < 10^{-20}$) | **Synthetic**: `M3` `$0.0515` vs. Exact `$0.0509`; **WRDS COVID-20**: **`$9.46`** (Skew MV-$\Delta$, `-27.2%` vs. BS $\Delta$) & **`$10.22`** (Smile `CV-RBA` vs. Exact `$10.97`), audited w/ bid-ask costs & clustered tests | Statistically verified parity or superiority vs. Exact Fourier & BS on **market-marked SPX options** |
+| **Dynamic SPX Hedging (Paper 2 — JEF)** (`15k` CIR paths + `1,200` WRDS contract-days) | `B0` blows up (`$5.18` Aug-25, `$24.30` COVID-20, $p < 10^{-20}$) | **Synthetic**: `M3` `$0.0515` vs. Exact `$0.0509`; **WRDS COVID-20**: **`$9.46`** (Skew MV-$\Delta$, `-27.2%` vs. BS $\Delta$) & **`$10.22`** (Smile `CV-RBA` vs. Exact `$10.97`), audited w/ bid-ask costs & clustered tests | Statistically verified parity or superiority vs. Exact Fourier & BS on **market-marked SPX options** |
 | **248-Day S&P 500 Calibration (Paper 2 — JEF)** (`5.44M+` quotes, 2000–2026) | DE+Fourier: up to `343.4 s`/day; `B0`: `71–316 bps` on crashes | **Multi-Res `5×192` 10D Heston + 13D Bates**: **`9.3×–130.1×` faster** & **beats DE+Fourier OOS on `7/9` WRDS eras** (`31.57` vs. `38.63` GFC, `19.71` vs. `26.17` Volmageddon, `43.72` vs. `53.46` COVID, `8.29` vs. `9.04 bps` 2025) | **`248/248` (`100%`) real SPX days violate Feller**; `6–16`-day amortization break-even |
 
 ---
@@ -66,10 +66,10 @@ where $b(x, w_{\mathrm{exp}})$ is the exact Black–Scholes (or Merton jump-diff
 bash scripts/setup_env.sh
 
 # Run the complete 6-stage verification gate (smoke test, SHA-256 manifest, 24/24 unit tests,
-# main monograph audit, 3-paper companion suite audit, and double-blind anonymity check):
+# main monograph audit, 2-paper flagship suite audit, and double-blind anonymity check):
 bash scripts/verify_all.sh
 
-# Optional: compile all 3 companion papers with \anonymoustrue in /tmp/ and verify zero PDF leaks:
+# Optional: compile both flagship papers with \anonymoustrue in /tmp/ and verify zero PDF leaks:
 bash scripts/check_anonymity.sh --build-blind
 ```
 
@@ -85,14 +85,14 @@ bash scripts/check_anonymity.sh --build-blind
 .venv/bin/python scripts/studies/paper3_jbf_hedging_study.py
 ```
 
-### 3. Syncing & Compiling Manuscripts (Monograph + 3 Companion Papers)
+### 3. Syncing & Compiling Manuscripts (Monograph + 2 Flagship Papers)
 ```bash
 # Main comprehensive monograph (kept 100% intact):
 .venv/bin/python paper/sync_elsarticle.py
 tectonic -X compile paper/main.tex && tectonic -X compile paper/main_elsarticle.tex
 .venv/bin/python paper/verify_manuscripts.py
 
-# Three standalone companion papers (6 PDFs: standard + Elsevier elsarticle):
+# Two standalone flagship papers (4 PDFs: standard + Elsevier elsarticle):
 .venv/bin/python paper/papers/sync_split_papers.py
 for f in paper/papers/paper*.tex; do tectonic -X compile "$f"; done
 .venv/bin/python paper/papers/verify_split_papers.py
