@@ -6,7 +6,7 @@
   "runs/gates_report.json": "68d93782d301e8b05cea1402ca77e7d2737cbc7421331e121c43f3006075c567",
   "runs/hedging_report.json": "4c932dbc4ead38dd63689267cd68c7d40437b44efd79db033c36b77e8c3c992f",
   "runs/paper1_jcp_pde_report.json": "741100788e866994db3b746086f6f8deb3e008d2ef94a568fcbd5314d45761a9",
-  "runs/paper2_jef_calibration_report.json": "9603fa212eec0839ff405a04689dd84ccc1bf40aaa54ae3732feca723ac53f43",
+  "runs/paper2_jef_calibration_report.json": "19fe5e3594755fcd954dfd9c984aac3d83f7a5b0abbb6f84624c10e65a22a7ef",
   "runs/paper3_jbf_hedging_report.json": "20433f7161902ff78f6001f9cc30b14f160d0599304361bf86aabc5b6d8cc762",
   "runs/priority4_multiseed_and_alpha_report.json": "4254b3e723779ec811d6d0d26bd28104fdc3fc715f0c1d6ba2da89be9be4cebf",
   "runs/real_data_accuracy_upgrade_summary.json": "e775e22b40c1fdc3e8de431d2f678a320ff8f84a3d42f43cc762e237b56103b7",

@@ -1163,7 +1163,7 @@ def run_stage1_attrition() -> dict[str, Any]:
     live_sl, live_q_all = spx_w8.process_chain_parity_and_quotes(live_r)
     live_q_cal = [q for q in live_q_all if abs(q[1]) <= 0.80]
     with open(CBOE_LIVE_CSV) as f:
-        live_raw_lines = max(sum(1 for _ in f) - 4, 0) * 2  # calls+puts per strike row
+        live_raw_lines = max(sum(1 for _ in f) - 3, 0) * 2  # 3 header lines; calls+puts per strike row
 
     total_raw_all = tot_wrds_raw + raw_168 + ds_raw + live_raw_lines
     total_days_all = tot_wrds_days + len(files_168) + (1 if ds_q else 0) + 1
