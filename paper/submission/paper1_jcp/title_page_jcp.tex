@@ -1,0 +1,53 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[colorlinks=true,urlcolor=blue!65!black]{hyperref}
+\hypersetup{
+  pdftitle={Title Page - Operator-Level Expected-Variance Control Variates for Option Greeks},
+  pdfauthor={Long Chau Do}
+}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+{\Large\textbf{Operator-Level Expected-Variance Control Variates, Conditioning Analysis, and Corner-Aware RAR-L-BFGS for Second-Order Option Greeks in Singular Stochastic, Stochastic-Local, and Jump-Diffusion PDEs and PIDEs}}\\[1.2em]
+{\large Long Chau Do\textsuperscript{*}}\\[0.4em]
+Independent Researcher, United States\\
+\texttt{dolong211098@gmail.com}\\[0.3em]
+{\small \textsuperscript{*}Corresponding author.}\\
+\vspace{0.3em}
+{\small December 2026}
+\end{center}
+
+\vspace{0.8em}
+\hrule
+\vspace{0.8em}
+
+\textbf{Target Journal:} \emph{Journal of Computational Physics} (Full-length Research Article)
+
+\textbf{Keywords:} Physics-informed neural networks; Option Greeks (Gamma, Vanna, Volga); Control variates; Heston stochastic volatility; Stochastic-local volatility; Bates jump-diffusion PIDE; Degenerate boundary conditions; Neural Tangent Kernel conditioning; Residual-adaptive L-BFGS.
+
+\textbf{MSC 2020:} 65M70; 65N35; 91G60.
+
+\section*{CRediT Authorship Contribution Statement}
+\textbf{Long Chau Do:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization.
+
+\section*{Declaration of Competing Interest}
+The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Data and Code Availability}
+{\raggedright All double-precision PyTorch (\texttt{torch.float64}) solvers, 2D ADI and Fourier reference oracles, trained checkpoints, benchmark drivers under \texttt{scripts/studies/} (\texttt{paper1\_\allowbreak jcp\_\allowbreak pde\_\allowbreak study.py}), core modules under \texttt{src/}, SHA-256 verification manifests, and automated offline unit tests are publicly available at \url{https://github.com/dolong2110/CV-RBA-PINN}.\par}
+
+\section*{Companion Manuscript Disclosure}
+A separate empirical finance companion manuscript investigating 25 years of S\&P~500 option calibration and sticky-strike smile-anchored dynamic hedging on WRDS OptionMetrics data is prepared independently for the \emph{Journal of Empirical Finance}. The two manuscripts share zero figures ($0\%$) and have programmatically verified 8-gram prose overlap of $0.451\%$.
+
+\end{document}

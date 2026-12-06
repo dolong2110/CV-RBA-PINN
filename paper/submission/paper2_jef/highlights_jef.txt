@@ -1,0 +1,7 @@
+Highlights
+
+- Label-free 10D/13D CV-PINNs beat 50k-label MLPs 4.5x-16.9x on prices/Greeks.
+- All 248 S&P 500 days (5.43M quotes, 2000-2026) violate the Feller condition.
+- 2x2 factorial isolates spread-tempered weighting; Hybrid cuts wall hits 4x.
+- Sticky-Strike Smile-Anchored DGV prevents skew double-counting (p<=0.019).
+- Ranks first in Mar 2020 ($8.07), 9 eras ($4.79), 5d/10d, and -50.7% OTC.

@@ -30,7 +30,7 @@ PYTHONPATH="${ROOT_DIR}/src:${ROOT_DIR}/scripts/experiments:${ROOT_DIR}/scripts/
 echo "[4/6] Main comprehensive monograph verification (paper/main.tex)..."
 "$PY" paper/verify_manuscripts.py
 
-echo "[5/6] Standalone 3-paper companion suite audit (JCP, JEF, JBF)..."
+echo "[5/6] Standalone 2-paper flagship suite audit (JCP, JEF)..."
 "$PY" paper/papers/verify_split_papers.py
 
 echo "[6/6] Double-blind & hygiene audit (paper/ and paper/papers/)..."
