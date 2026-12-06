@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,10 +36,10 @@ SPECS: tuple[PaperSpec, ...] = (
         fig_subdir="figs_p1/",
         highlights=(
             "Expected-variance carrier cancels payoff kink, drift, and jumps down to v=0.",
-            "Smooth BS carrier cuts 5-batch NTK cond 28x--157x and lowers Gamma to 1.66\\%.",
-            "Corner feature cuts 10-seed Gamma to 3.51\\% vs 6.44\\% (p=0.002) and RBA.",
+            "Smooth BS carrier cuts NTK cond 27x--56x; corner feature eta adds 2.1x relief.",
+            "Corner feature cuts 10-seed Gamma to 3.51\\% vs 6.44\\% (Holm p=0.012; -48\\% low-v).",
             "Generalizes to non-unit ATM SLV (3.64\\%) and 2D Bates PIDEs (5.19\\% Gamma).",
-            "4D Chebyshev beats 7D affine PINNs; neural amortization targets non-affine PDEs.",
+            "Carrier-subtracted 4D Cheb (0.44\\%) beats 7D PINN on grid; PINN wins off-grid.",
         ),
     ),
     PaperSpec(
@@ -124,7 +125,7 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 \\newif\\ifanonymous
 \\anonymousfalse % Set \\anonymoustrue for double-blind journal submission
 
-\\usepackage[utf8]{{inputenc}}
+\\ifdefined\\XeTeXrevision\\else\\usepackage[utf8]{{inputenc}}\\fi
 \\usepackage[T1]{{fontenc}}
 \\usepackage{{amsmath,amssymb,amsthm,mathtools}}
 \\usepackage{{booktabs,multirow,tabularx}}
@@ -132,9 +133,31 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 \\graphicspath{{{{{spec.fig_subdir}}}}}
 \\usepackage{{xcolor}}
 \\usepackage{{microtype}}
-\\emergencystretch=2em
 \\usepackage[section]{{placeins}}
 \\usepackage[hypertexnames=false,colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{{hyperref}}
+
+\\fussy
+\\tolerance=450
+\\emergencystretch=0.8em
+\\hfuzz=0.1pt
+\\hbadness=300
+\\binoppenalty=7000
+\\relpenalty=7000
+\\AtBeginDocument{{%
+  \\thinmuskip=3mu
+  \\medmuskip=3.5mu plus 1mu minus 1mu
+  \\thickmuskip=4.5mu plus 1.5mu minus 1mu
+}}
+\\clubpenalty=10000
+\\widowpenalty=10000
+\\displaywidowpenalty=10000
+\\raggedbottom
+
+\\ifanonymous
+  \\hypersetup{{pdftitle={{{title_text}}}, pdfauthor={{Anonymous Author(s)}}}}
+\\else
+  \\hypersetup{{pdftitle={{{title_text}}}, pdfauthor={{Long Chau Do}}}}
+\\fi
 
 \\newtheorem{{theorem}}{{Theorem}}
 \\newtheorem{{proposition}}{{Proposition}}
@@ -195,8 +218,19 @@ This research did not receive any specific grant from funding agencies in the pu
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Synchronize elsarticle versions for split papers.")
+    parser.add_argument(
+        "--only",
+        action="append",
+        default=[],
+        help="Optional paper stem(s) to sync (default: all).",
+    )
+    args = parser.parse_args()
     papers_dir = Path(__file__).resolve().parent
+    selected = set(args.only)
     for spec in SPECS:
+        if selected and spec.stem not in selected:
+            continue
         sync_one(papers_dir, spec)
 
 
