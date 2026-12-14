@@ -99,7 +99,7 @@ for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
     except Exception:
         pass
 blob = b"\n".join(chunks).lower()
-for bad in (b"dolong2110", b"long chau do", b"gmail.com"):
+for bad in (b"dolong2110", b"long chau do", b"chau tuan do", b"gmail.com", b"google", b"texas at austin", b"dauphine"):
     if bad in blob:
         print(f"[FAIL] Blind PDF {sys.argv[1]} leaked token: {bad!r}", file=sys.stderr)
         sys.exit(1)

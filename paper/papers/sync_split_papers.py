@@ -135,7 +135,7 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 \\ifanonymous
   \\hypersetup{{pdftitle={{{title_text}}}, pdfauthor={{Anonymous Author(s)}}}}
 \\else
-  \\hypersetup{{pdftitle={{{title_text}}}, pdfauthor={{Long Chau Do}}}}
+  \\hypersetup{{pdftitle={{{title_text}}}, pdfauthor={{Long Chau Do, Chau Tuan Do}}}}
 \\fi
 
 \\newtheorem{{theorem}}{{Theorem}}
@@ -153,10 +153,13 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 \\ifanonymous
 \\author{{Anonymous Author(s)}}
 \\else
-\\author[inst1]{{Long Chau Do\\corref{{cor1}}}}
+\\author[inst1,inst2]{{Long Chau Do\\corref{{cor1}}}}
 \\ead{{dolong211098@gmail.com}}
 \\cortext[cor1]{{Corresponding author.}}
-\\address[inst1]{{Independent Researcher, United States}}
+\\author[inst3]{{Chau Tuan Do}}
+\\address[inst1]{{Google}}
+\\address[inst2]{{The University of Texas at Austin}}
+\\address[inst3]{{Universit\\'e Paris-Dauphine--PSL}}
 \\fi
 
 \\begin{{abstract}}
@@ -180,7 +183,7 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 
 
 \\subsection*{{Declaration of Competing Interest}}
-The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \\subsection*{{Funding}}
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.

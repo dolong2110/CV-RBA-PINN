@@ -67,10 +67,13 @@ def main() -> None:
 
 \\title{{Control-Variate Physics-Informed Neural Networks with Multi-Round Residual-Adaptive L-BFGS for Stochastic, Stochastic-Local, and Jump-Diffusion Volatility Greeks, Hedging, and Differentiable Calibration}}
 
-\\author[inst1]{{Long Chau Do\\corref{{cor1}}}}
+\\author[inst1,inst2]{{Long Chau Do\\corref{{cor1}}}}
 \\ead{{dolong211098@gmail.com}}
 \\cortext[cor1]{{Corresponding author.}}
-\\address[inst1]{{Independent Researcher, United States}}
+\\author[inst3]{{Chau Tuan Do}}
+\\address[inst1]{{Google}}
+\\address[inst2]{{The University of Texas at Austin}}
+\\address[inst3]{{Universit\\'e Paris-Dauphine--PSL}}
 
 \\begin{{abstract}}
 {abstract_body}
@@ -98,7 +101,7 @@ Physics-informed neural networks \\sep Heston stochastic volatility \\sep Stocha
 
 
 \\subsection*{{Declaration of Competing Interest}}
-The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \\subsection*{{Funding}}
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.

@@ -11,7 +11,7 @@
 
 | Editorial Manager File Type | Exact Local File to Upload | Notes |
 | :--- | :--- | :--- |
-| **Cover Letter** | `paper/submission/paper1_jcp/cover_letter_jcp.pdf` (or paste `cover_letter_jcp.md`) | Editor-only; includes companion-paper disclosure (`0%` shared figs, `0.451%` overlap). |
+| **Cover Letter** | `paper/submission/paper1_jcp/cover_letter_jcp.pdf` (or paste `cover_letter_jcp.md`) | Editor-only; includes companion-paper disclosure (`0%` shared figs, `0.450%` overlap). |
 | **Highlights** | `paper/submission/paper1_jcp/highlights_jcp.txt` (or `highlights_jcp.pdf`) | 5 bullets; every bullet verified `<= 85` characters including spaces. |
 | **Title Page** | `paper/submission/paper1_jcp/title_page_jcp.pdf` | Contains author metadata, MSC 2020, CRediT, COI, Funding, and Code URL. |
 | **Manuscript (Single-Blind Elsevier Preprint)** | `paper/papers/paper1_pde_greeks_elsarticle.pdf` | `50p`, `elsarticle` `12pt` preprint with built-in Highlights, MSC, COI, and Funding. |
@@ -27,7 +27,7 @@
 - [x] **Highlights character limit**: All 5 bullets programmatically verified `<= 85` characters (including spaces).
 - [x] **Bibliography integrity**: `74/74` entries in `refs_paper1.bib` cited (`0` undefined, `0` uncited); all 2025–2026 citations verified online.
 - [x] **Notation disambiguation**: Zero symbol collisions across PDE operators, proofs (`(\nu_x, \nu_v)` vs. vol-of-vol $\xi$), and tables.
-- [x] **Double-blind hygiene**: `paper1_jcp_blind_manuscript.pdf` verified free of author name, email, GitHub handle, and local paths.
+- [x] **Double-blind hygiene**: `paper1_jcp_blind_manuscript.pdf` verified free of author names (`Long Chau Do`, `Chau Tuan Do`), affiliations (`Google`, `The University of Texas at Austin`, `Université Paris-Dauphine--PSL`), email, GitHub handle, and local paths.
 - [x] **Classical baseline honesty**: Equal-hardware Apple M5 CPU comparison against converged 2D ADI + bicubic spline and carrier-subtracted 4D Chebyshev interpolation included in Section 7.
 - [x] **Reproducibility**: All 23 frozen reference-grid / report checksums verified via `scripts/versioning.py verify-manifest` and `24/24` CPU unit tests passing.
 

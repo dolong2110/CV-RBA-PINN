@@ -8,7 +8,7 @@
 \usepackage[colorlinks=true,urlcolor=blue!65!black]{hyperref}
 \hypersetup{
   pdftitle={Cover Letter - Journal of Empirical Finance},
-  pdfauthor={Long Chau Do}
+  pdfauthor={Long Chau Do, Chau Tuan Do}
 }
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.55em}
@@ -17,10 +17,9 @@
 
 \begin{document}
 
-\textbf{Long Chau Do}\\
-Independent Researcher, United States\\
-Email: \texttt{dolong211098@gmail.com}\\
-Date: December 2026
+\textbf{Long Chau Do} (Google; The University of Texas at Austin)\\
+\textbf{Chau Tuan Do} (Universit\'e Paris-Dauphine--PSL)\\
+Corresponding Author Email: \texttt{dolong211098@gmail.com} \quad | \quad Date: December 2026
 
 \vspace{0.4em}
 \textbf{To:} Editors, \emph{Journal of Empirical Finance}\\
@@ -30,20 +29,21 @@ Date: December 2026
 \vspace{0.4em}
 Dear Editors,
 
-I am pleased to submit the original empirical research article entitled \emph{``Label-Free Amortized Control-Variate Neural Calibration and Sticky-Strike Smile-Anchored Dynamic Hedging Across Twenty-Five Years of S\&P~500 Option Regimes''} for consideration for publication in the \emph{Journal of Empirical Finance}.
+We are pleased to submit the original empirical research article entitled \emph{``Label-Free Amortized Control-Variate Neural Calibration and Sticky-Strike Smile-Anchored Dynamic Hedging Across Twenty-Five Years of S\&P~500 Option Regimes''} for consideration for publication in the \emph{Journal of Empirical Finance}.
 
 Institutional equity-index derivatives desks face two coupled empirical challenges: calibrating stochastic-volatility (Heston) and jump-diffusion (Bates SVJ) models rapidly across dense S\&P~500 chains over shifting volatility regimes, and exporting smooth, sign-accurate second-order sensitivities (Gamma, Vega, Vanna) for multi-instrument Delta--Gamma--Vega (DGV) hedging without weight explosions or static-smile mismatch. Across $248$ S\&P~500 trading days spanning 2000--2026 ($5{,}426{,}707$ raw WRDS OptionMetrics IvyDB US and Cboe quotes), we find that $248/248$ ($100\%$) of real S\&P~500 surfaces violate the Feller boundary ($2\kappa\theta < \xi^2$), typically by factors of $4\times$--$7\times$. We develop a unified empirical finance framework pairing label-free amortized Control-Variate PINN (\texttt{CV-PINN}) surrogates (10D Heston and 13D Bates SVJ) with spread-tempered two-stage hybrid calibration and \emph{Sticky-Strike Smile-Anchored} dynamic DGV hedging.
 
 Against matched $50{,}000$-label supervised MLPs of identical parameter count ($51{,}073$), label-free PDE training cuts zero-shot price error $4.5\times$--$10.2\times$ and Vega error $5.0\times$--$16.9\times$ using zero offline labels. Across nine WRDS historical eras ($113{,}063$ OOS quotes) plus August 2024 Yen-carry unwind, a confound-free $2\times 2$ factorial evaluated via Newey--West HAC Diebold--Mariano, Rademacher Wild Cluster Bootstrap, and Giacomini--White tests isolates weighting from optimization: spread-tempered liquidity weighting drives the primary OOS accuracy lift ($t_{\mathrm{HAC}} = -2.34$, $p_{\mathrm{WCB}} = 0.001$, $p_{\mathrm{GW}} = 0.00015$), while neural autograd and two-stage hybrid polishing match fast exact Fourier accuracy ($p_{\mathrm{HAC}} = 0.51\text{--}0.62$) at $2.6\times$--$11.3\times$ higher speed on dense Heston chains ($1.47\text{--}2.68\,\mathrm{s}$/day), cut box-wall saturation $4\times$ over a continuous $168$-day panel, and reduce March 2020 COVID-19 implied-volatility RMSE by $29.4\%$ ($5.68 \to 4.01$ vol pts) via organic 13D Bates jump activation. For dynamic hedging, we prove a local-PnL variance decomposition explaining why Sticky-Strike carrier anchoring eliminates static smile bias without Sticky-Moneyness skew double-counting ($\psi = 0$). Across $30{,}000$ controlled CIR/Bates paths and $6{,}720$ unified-forward S\&P~500 contract-days---spanning all $21/21$ March 2020 crash transitions, nine WRDS eras, $960$ multi-day ($5$-day/$10$-day) self-financing trajectories, transaction-cost frontiers, and held-out unlisted OTC strikes---Sticky-Strike Smile-Anchored \texttt{CV-PINN} outperforms Sticky-Moneyness in every regime ($p_{\mathrm{WCB}} \le 0.0185$) with $0.0\%$ weight clipping, ranks first in March 2020 ($\$8.07$ Std, MCS $p = 1.000$), across nine eras ($\$4.79$, MCS $p = 1.000$), and over $5$-day ($\$4.57$) and $10$-day ($\$6.70$) cumulative rebalancing (with persistent semi-static benchmark execution cutting turnover $73\%$--$83\%$ to achieve the lowest $10$-day net-of-full-spread CVaR at $\$18.47$), while lowering unlisted OTC hedging Std by $50.7\%$ relative to flat-IV Black--Scholes.
 
-I confirm that this manuscript is original, has not been published previously, and is not under consideration elsewhere. In full compliance with the \emph{Journal of Empirical Finance}'s double-anonymized peer-review policy, all author details, declarations, and repository URLs appear exclusively on the separate Title Page and have been removed from the anonymized manuscript and its PDF metadata. For editorial transparency, a separate companion computational PDE methods paper studying single-surface regularity, NTK conditioning, and ADI/Chebyshev benchmarks is being prepared for the \emph{Journal of Computational Physics}; the two manuscripts share zero figures ($0\%$) and have programmatically verified 8-gram prose overlap of $0.451\%$. Historical S\&P~500 option panels were obtained from WRDS OptionMetrics IvyDB US under institutional license, and all double-precision code and verification tests are archived at \url{https://github.com/dolong2110/CV-RBA-PINN} (withheld from the anonymized manuscript). The author declares no competing financial or personal interests.
+We confirm that this manuscript is original, has not been published previously, is not under consideration elsewhere, and has been approved by all co-authors. In full compliance with the \emph{Journal of Empirical Finance}'s double-anonymized peer-review policy, all author details, declarations, and repository URLs appear exclusively on the separate Title Page and have been removed from the anonymized manuscript and its PDF metadata. For editorial transparency, a separate companion computational PDE methods paper studying single-surface regularity, NTK conditioning, and ADI/Chebyshev benchmarks is being prepared for the \emph{Journal of Computational Physics}; the two manuscripts share zero figures ($0\%$) and have programmatically verified 8-gram prose overlap of $0.450\%$. Historical S\&P~500 option panels were obtained from WRDS OptionMetrics IvyDB US under institutional license, and all double-precision code and verification tests are archived at \url{https://github.com/dolong2110/CV-RBA-PINN} (withheld from the anonymized manuscript). The authors declare no competing financial or personal interests.
 
 Thank you for your consideration.
 
-\vspace{0.4em}
-Sincerely,\\[0.7em]
-\textbf{Long Chau Do}\\
-Independent Researcher, United States\\
-\texttt{dolong211098@gmail.com}
+\vspace{0.35em}
+Sincerely,\\[0.5em]
+\textbf{Long Chau Do} (Corresponding Author)\\
+Google; The University of Texas at Austin (\texttt{dolong211098@gmail.com})\\[0.3em]
+\textbf{Chau Tuan Do}\\
+Universit\'e Paris-Dauphine--PSL
 
 \end{document}

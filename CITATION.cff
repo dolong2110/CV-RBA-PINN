@@ -11,7 +11,10 @@ authors:
   - family-names: "Do"
     given-names: "Long Chau"
     email: "dolong211098@gmail.com"
-    affiliation: "Independent Researcher"
+    affiliation: "Google; The University of Texas at Austin"
+  - family-names: "Do"
+    given-names: "Chau Tuan"
+    affiliation: "Université Paris-Dauphine–PSL"
 keywords:
   - physics-informed neural networks
   - option Greeks
@@ -29,6 +32,10 @@ preferred-citation:
     - family-names: "Do"
       given-names: "Long Chau"
       email: "dolong211098@gmail.com"
+      affiliation: "Google; The University of Texas at Austin"
+    - family-names: "Do"
+      given-names: "Chau Tuan"
+      affiliation: "Université Paris-Dauphine–PSL"
   year: 2026
   journal: "Journal of Computational Physics (submitted)"
 references:
@@ -38,5 +45,9 @@ references:
       - family-names: "Do"
         given-names: "Long Chau"
         email: "dolong211098@gmail.com"
+        affiliation: "Google; The University of Texas at Austin"
+      - family-names: "Do"
+        given-names: "Chau Tuan"
+        affiliation: "Université Paris-Dauphine–PSL"
     year: 2026
     journal: "Journal of Empirical Finance (submitted)"

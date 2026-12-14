@@ -22,10 +22,13 @@
 
 \title{Control-Variate Physics-Informed Neural Networks with Multi-Round Residual-Adaptive L-BFGS for Stochastic, Stochastic-Local, and Jump-Diffusion Volatility Greeks, Hedging, and Differentiable Calibration}
 
-\author[inst1]{Long Chau Do\corref{cor1}}
+\author[inst1,inst2]{Long Chau Do\corref{cor1}}
 \ead{dolong211098@gmail.com}
 \cortext[cor1]{Corresponding author.}
-\address[inst1]{Independent Researcher, United States}
+\author[inst3]{Chau Tuan Do}
+\address[inst1]{Google}
+\address[inst2]{The University of Texas at Austin}
+\address[inst3]{Universit\'e Paris-Dauphine--PSL}
 
 \begin{abstract}
 Unsupervised physics-informed neural networks (PINNs) for option pricing partial differential equations (PDEs) often attain small value residuals yet fail on second-order sensitivities: Gamma ($\Gamma_{\mathrm{norm}} = c_{xx} - c_x$), Vanna ($c_{xv}$), and Volga ($c_{vv}$). Two analytical singularities cause this breakdown: as maturity $\tau \to 0^+$, the call payoff kink at forward log-moneyness $x = 0$ creates an $O(\tau^{-1/2})$ curvature spike inside an $O(\sqrt{w_{\mathrm{exp}}})$ diffusive boundary layer, while small variance and maturity produce an $O(\tau^{-1})$ transverse ridge along $v \propto \kappa\theta\tau$ extending to $v = 0$ under Feller-violating parameters ($2\kappa\theta < \xi^2$). We introduce an operator-level expected-variance control-variate PINN (CV-RBA-PINN / \texttt{CV-PINN}) decomposing normalized prices as $c(x,v,\tau) = b(x, w_{\mathrm{exp}}(v,\tau)) + \tau\,\mathcal{E}(z;\omega_z)\,N_\phi(\cdot)$, where $b(x, w_{\mathrm{exp}})$ is the closed-form Black--Scholes or Merton jump-diffusion call at expected integrated variance $w_{\mathrm{exp}}(v,\tau) = \theta(\tau - \beta(\tau)) + v\beta(\tau)$ with $\beta(\tau) = (1 - e^{-\kappa\tau})/\kappa$ and $z = x/\sqrt{w_{\mathrm{exp}}}$. Substituting this ansatz cancels the terminal kink and mean-reversion drift analytically, leaves a smooth source vanishing on $v = 0$ under the Ekstr\"om--Tysk transport condition, establishes interior parabolic $W^{2,1}_2$ Greek control, and compresses 5-batch initialization NTK condition ratios $28{\times}\text{--}157{\times}$ beyond terminal-row removal. In a paired 10-seed compute- and width-matched $4\times 80$ shootout on Feller-violated Heston, adding the corner coordinate $\eta = \tanh(v/(\kappa\theta\tau + 10^{-4}))$ lowers Gamma error to $3.51\% \pm 1.39\%$ vs.\ $6.44\% \pm 1.56\%$ baseline ($p = 0.0020$) and $5.04\% \pm 1.06\%$ RBA ($p = 0.0488$), outperforming RAD, gPINN, Fourier-feature Modified-MLPs, and soft arbitrage penalties across both Feller-violated and Feller-satisfied regimes. At full multi-round RAR-L-BFGS budget with Lee-moment $\operatorname{sech}(0.35z)$ decay, the solver reaches $1.66\% \pm 0.10\%$ validation Gamma ($1.84\%$ off-grid, $2.27\%$ fixed-strike, rising to $11.78\%$ inside the true $(v,\tau)\to(0,0)$ corner) with zero liquid-core ($|z|\le 2$) convexity violations, and extends to spectral time-dependent Heston, non-affine 2D Heston-SLV ($2.01\% \pm 0.41\%$; $3.64\% \pm 0.96\%$ for non-unit ATM leverage $L_0(\tau)\neq 1$), and nonlocal 2D ($5.19\% \pm 0.69\%$) and 13D Bates PIDEs. Across $248$ empirical S\&P~500 trading days ($5.44\text{M}+$ WRDS OptionMetrics and live Cboe quotes, 2000--2026; $100\%$ Feller-violating), amortized 10D/13D surrogates speed up daily calibration $9\times\text{--}130\times$ vs.\ legacy Differential Evolution, beat global DE out-of-sample in $7/9$ eras, track exact Fourier hedging within $\$0.13$ RMSE ($\$0.64$ contract-day PnL) in calm markets, and cut March 2020 crash single-instrument hedging RMSE by $27.2\%$ vs.\ Black--Scholes Delta ($p = 6.7\times 10^{-12}$).
@@ -1090,7 +1093,7 @@ All double-precision PyTorch (\texttt{torch.float64}) source code is publicly av
 
 
 \subsection*{Declaration of Competing Interest}
-The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
 \subsection*{Funding}
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.

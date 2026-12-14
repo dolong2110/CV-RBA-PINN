@@ -26,7 +26,7 @@
 
 ## 2. Pre-Submission Quality & Double-Blind Compliance Checks
 
-- [x] **Double-anonymized manuscript audit**: `paper2_jef_blind_manuscript.pdf` verified programmatically via uncompressed PDF stream scan for zero occurrences of author name (`Long Chau Do`), email (`gmail.com`), GitHub handle (`dolong2110`), first-person companion references (`our companion`), and host paths (`/Users/`).
+- [x] **Double-anonymized manuscript audit**: `paper2_jef_blind_manuscript.pdf` verified programmatically via uncompressed PDF stream scan for zero occurrences of author names (`Long Chau Do`, `Chau Tuan Do`), affiliations (`Google`, `The University of Texas at Austin`, `Université Paris-Dauphine--PSL`), email (`gmail.com`), GitHub handle (`dolong2110`), first-person companion references (`our companion`), and host paths (`/Users/`).
 - [x] **Line numbers enabled**: Continuous line numbering (`lineno`) active throughout `paper2_jef_blind_manuscript.pdf` for reviewer convenience.
 - [x] **Abstract & Page 1**: Title, Abstract, Keywords, and JEL Classification fit cleanly on Page 1 of the standard preprint.
 - [x] **Highlights character limit**: All 5 bullets programmatically verified `<= 85` characters (including spaces).
