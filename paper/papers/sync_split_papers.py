@@ -117,7 +117,7 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 
 \\fussy
 \\tolerance=450
-\\emergencystretch=0.8em
+\\emergencystretch=1.2em
 \\hfuzz=0.1pt
 \\hbadness=300
 \\binoppenalty=7000

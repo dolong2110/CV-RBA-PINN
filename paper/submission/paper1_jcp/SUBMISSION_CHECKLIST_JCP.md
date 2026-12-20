@@ -11,13 +11,13 @@
 
 | Editorial Manager File Type | Exact Local File to Upload | Notes |
 | :--- | :--- | :--- |
-| **Cover Letter** | `paper/submission/paper1_jcp/cover_letter_jcp.pdf` (or paste `cover_letter_jcp.md`) | Editor-only; includes companion-paper disclosure (`0%` shared figs, `0.450%` overlap). |
+| **Cover Letter** | `paper/submission/paper1_jcp/cover_letter_jcp.pdf` (or paste `cover_letter_jcp.md`) | Editor-only; includes companion-paper disclosure (`0%` shared figs, `0.449%` overlap). |
 | **Highlights** | `paper/submission/paper1_jcp/highlights_jcp.txt` (or `highlights_jcp.pdf`) | 5 bullets; every bullet verified `<= 85` characters including spaces. |
 | **Title Page** | `paper/submission/paper1_jcp/title_page_jcp.pdf` | Contains author metadata, MSC 2020, CRediT, COI, Funding, and Code URL. |
 | **Manuscript (Single-Blind Elsevier Preprint)** | `paper/papers/paper1_pde_greeks_elsarticle.pdf` | `50p`, `elsarticle` `12pt` preprint with built-in Highlights, MSC, COI, and Funding. |
 | **Manuscript (Optional Double-Blind w/ Line Numbers)** | `paper/submission/paper1_jcp/paper1_jcp_blind_manuscript.pdf` | Compiled with `\anonymoustrue` + `lineno`; programmatically verified 0 author/email/GitHub leaks. |
 | **Graphical Abstract (Optional)** | `paper/fig0_graphical_abstract.png` | High-resolution architecture overview (optional for JCP initial submission). |
-| **Local arXiv Source Tarball (Do NOT upload to arXiv unless desired)** | `paper/papers/arxiv_paper1_cv_pinn.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 6 vector PDFs (`34p`, 0 warnings/overfulls). |
+| **Local arXiv Source Tarball (Do NOT upload to arXiv unless desired)** | `paper/papers/arxiv_paper1_cv_pinn.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 6 vector PDFs (`33p`, 0 warnings/overfulls). |
 
 ---
 
