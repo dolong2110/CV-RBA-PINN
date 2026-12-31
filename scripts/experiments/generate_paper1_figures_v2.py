@@ -90,6 +90,7 @@ def generate_all() -> None:
     rev3 = json.loads((ROOT / "runs/cs54539_revision_r3.json").read_text())
     fast = json.loads((ROOT / "runs/paper1_review_audit_fast.json").read_text())
     comp = json.loads((ROOT / "runs/paper1_review_compiled_tables.json").read_text())
+    r2_sum = json.loads((ROOT / "runs/paper1_round2_summary.json").read_text())
 
     s1, s2, s3, s4, s5 = p1["stage1"], p1["stage2"], p1["stage3"], p1["stage4"], p1["stage5"]
     ph1, ph2 = rev["phase1"], rev["phase2"]
@@ -116,13 +117,13 @@ def generate_all() -> None:
     m256 = fast["section2_ntk_invariance"]["M256"]["arms"]
     idx = np.arange(1, 101)
     ntk_styles = [
-        ("B0_pde_z", "B0 PDE+$\\tanh(z/2)$ (ungated)", "#8e44ad", "-."),
-        ("B0_full", "B0 (PDE+100$\\times$term)", C_RED, "-"),
-        ("A0_intr", "A0_intr ($=$ M1_noz)", C_ORANGE, "--"),
-        ("M1_noz", "M1_noz (raw inputs)", "#f39c12", ":"),
-        ("B0_pde_only", "B0 (PDE-only)", "#e74c3c", ":"),
+        ("B0_pde_z", "B0-pde-z ($+\\tanh$, ungated)", "#8e44ad", "-."),
+        ("B0_full", "B0-full (PDE+100$\\times$term)", C_RED, "-"),
+        ("A0_intr", "A0-intr ($=$ M1-noz-80)", C_ORANGE, "--"),
+        ("M1_noz", "M1-noz-80 (raw inputs)", "#f39c12", ":"),
+        ("B0_pde_only", "B0-pde-only", "#e74c3c", ":"),
         ("A1_spot", "A1 (spot BS)", C_BROWN, "-."),
-        ("M1_exp", "M1 (exp BS, $+$z)", C_TEAL, "--"),
+        ("M1_exp", "M1 (exp BS, $+z$)", C_TEAL, "--"),
         ("CV_Base_wt", "CV-Base (weighted)", C_NAVY, "-"),
         ("CV_Corner_wt", "CV+Corner ($+\\eta$, wt.)", C_GREEN, "-"),
     ]
@@ -186,7 +187,7 @@ def generate_all() -> None:
               "D", color=C_ORANGE, ms=5.6, alpha=0.85, label=r"Converged carrier arms ($\Gamma$)")
     if pts_a0:
         ax.loglog([pts_a0[0]["weighted_pde_res_l2"]], [pts_a0[0]["gam_rel"] * 100.0],
-                  "X", color=C_RED, ms=8.5, label=r"A0_intr (10k+500; misses $\delta$)")
+                  "X", color=C_RED, ms=8.5, label=r"A0-intr (10k+500; misses $\delta$)")
     ax.annotate("Adam 100", (tx[0], tg[0]), xytext=(-8, -28), textcoords="offset points",
                 fontsize=8.0, color=C_NAVY, ha="center", arrowprops=dict(arrowstyle="->", color=C_NAVY, lw=0.8))
     ax.annotate("L-BFGS end", (tx[-1], tg[-1]), xytext=(8, -6), textcoords="offset points", fontsize=8.0, color=C_NAVY)
@@ -217,18 +218,18 @@ def generate_all() -> None:
         return (lbl, gm, gs_, vm, vs_, seeds_g, seeds_v)
 
     grp_nonbs = [
-        _row("A0_intr80 (n=3)", sh["A0_intr_rar80"]["overall_mean"]["gam"] * 100, sh["A0_intr_rar80"]["overall_sd"]["gam"] * 100,
+        _row("A0-intr80 (n=3)", sh["A0_intr_rar80"]["overall_mean"]["gam"] * 100, sh["A0_intr_rar80"]["overall_sd"]["gam"] * 100,
              sh["A0_intr_rar80"]["overall_mean"]["cxv"] * 100, sh["A0_intr_rar80"]["overall_sd"]["cxv"] * 100),
-        _row("B0_rar80 (n=3)", sh["B0_rar80"]["overall_mean"]["gam"] * 100, sh["B0_rar80"]["overall_sd"]["gam"] * 100,
+        _row("B0-rar80 (n=3)", sh["B0_rar80"]["overall_mean"]["gam"] * 100, sh["B0_rar80"]["overall_sd"]["gam"] * 100,
              sh["B0_rar80"]["overall_mean"]["cxv"] * 100, sh["B0_rar80"]["overall_sd"]["cxv"] * 100),
-        _row("A0_smooth 6-in (n=3)", na["A0_smooth_6in_m"]["val"]["gam"]["mean"], na["A0_smooth_6in_m"]["val"]["gam"]["sd"],
+        _row("A0-smooth-6in (n=3)", na["A0_smooth_6in_m"]["val"]["gam"]["mean"], na["A0_smooth_6in_m"]["val"]["gam"]["sd"],
              na["A0_smooth_6in_m"]["val"]["cxv"]["mean"], na["A0_smooth_6in_m"]["val"]["cxv"]["sd"]),
-        _row("A0_smooth 3-in (n=3)", abl["A0_smooth_m"]["overall_mean"]["gam"] * 100, abl["A0_smooth_m"]["overall_sd"]["gam"] * 100,
+        _row("A0-smooth (3-in, n=3)", abl["A0_smooth_m"]["overall_mean"]["gam"] * 100, abl["A0_smooth_m"]["overall_sd"]["gam"] * 100,
              abl["A0_smooth_m"]["overall_mean"]["cxv"] * 100, abl["A0_smooth_m"]["overall_sd"]["cxv"] * 100),
-        _row("B0 6-in (n=3)", na["B0_6in_m"]["val"]["gam"]["mean"], na["B0_6in_m"]["val"]["gam"]["sd"],
+        _row("B0-6in (n=3)", na["B0_6in_m"]["val"]["gam"]["mean"], na["B0_6in_m"]["val"]["gam"]["sd"],
              na["B0_6in_m"]["val"]["cxv"]["mean"], na["B0_6in_m"]["val"]["cxv"]["sd"]),
         _row(r"$u_\phi \equiv 0$ carrier", u0_all["P2"]["overall"]["gam"] * 100, 0.0, u0_all["P2"]["overall"]["cxv"] * 100, 0.0),
-        _row("M1_noz matched (n=3)", na["M1_noz_m"]["val"]["gam"]["mean"], na["M1_noz_m"]["val"]["gam"]["sd"],
+        _row("M1-noz-80 (n=3)", na["M1_noz_m"]["val"]["gam"]["mean"], na["M1_noz_m"]["val"]["gam"]["sd"],
              na["M1_noz_m"]["val"]["cxv"]["mean"], na["M1_noz_m"]["val"]["cxv"]["sd"]),
     ]
     grp_exp3 = [
@@ -244,17 +245,21 @@ def generate_all() -> None:
              abl["M3_vtau_m"]["overall_mean"]["cxv"] * 100, abl["M3_vtau_m"]["overall_sd"]["cxv"] * 100),
         _row("CV-Base (ref. s0-2)", sh["M3_sech_m"]["overall_mean"]["gam"] * 100, sh["M3_sech_m"]["overall_sd"]["gam"] * 100,
              sh["M3_sech_m"]["overall_mean"]["cxv"] * 100, sh["M3_sech_m"]["overall_sd"]["cxv"] * 100),
-        _row("CV+RBA (ref. s0-2)", sh["M3_rba_m"]["overall_mean"]["gam"] * 100, sh["M3_rba_m"]["overall_sd"]["gam"] * 100,
-             sh["M3_rba_m"]["overall_mean"]["cxv"] * 100, sh["M3_rba_m"]["overall_sd"]["cxv"] * 100),
         _row("CV+Cor+RBA (n=3)", abl["M3_corner_rba_m"]["overall_mean"]["gam"] * 100, abl["M3_corner_rba_m"]["overall_sd"]["gam"] * 100,
              abl["M3_corner_rba_m"]["overall_mean"]["cxv"] * 100, abl["M3_corner_rba_m"]["overall_sd"]["cxv"] * 100),
         _row("CV+Corner (ref. s0-2)", sh["M3_corner_m"]["overall_mean"]["gam"] * 100, sh["M3_corner_m"]["overall_sd"]["gam"] * 100,
              sh["M3_corner_m"]["overall_mean"]["cxv"] * 100, sh["M3_corner_m"]["overall_sd"]["cxv"] * 100),
     ]
+    ne5 = r2_sum["noeps_n5"]["val"]
+    hd5 = r2_sum["halfdenom_n5"]["val"]
+    grp_mech5 = [
+        _row("CV+Cor-Half (n=5)", hd5["gam"]["mean"], hd5["gam"]["sd"], hd5["cxv"]["mean"], hd5["cxv"]["sd"],
+             hd5["gam"]["vals"], hd5["cxv"]["vals"]),
+        _row("CV+Cor-NoEps (n=5)", ne5["gam"]["mean"], ne5["gam"]["sd"], ne5["cxv"]["mean"], ne5["cxv"]["sd"],
+             ne5["gam"]["vals"], ne5["cxv"]["vals"]),
+    ]
+    sh10 = r2_sum["cv_share_n10"]["val"]
     grp_core = [
-        _row("CV+Share (n=5, s0-4)", na["M3_share_m"]["val"]["gam"]["mean"], na["M3_share_m"]["val"]["gam"]["sd"],
-             na["M3_share_m"]["val"]["cxv"]["mean"], na["M3_share_m"]["val"]["cxv"]["sd"],
-             na["M3_share_m"]["val"]["gam"]["vals"], na["M3_share_m"]["val"]["cxv"]["vals"]),
         _row("CV-Base (n=10)", n10["M3_sech_m"]["overall_mean"]["gam"] * 100, n10["M3_sech_m"]["overall_sd"]["gam"] * 100,
              n10["M3_sech_m"]["overall_mean"]["cxv"] * 100, n10["M3_sech_m"]["overall_sd"]["cxv"] * 100,
              [r["val"]["gam"] for r in comp["n10_per_seed"]["M3_sech_m"]],
@@ -267,15 +272,19 @@ def generate_all() -> None:
              n10["M3_corner_m"]["overall_mean"]["cxv"] * 100, n10["M3_corner_m"]["overall_sd"]["cxv"] * 100,
              [r["val"]["gam"] for r in comp["n10_per_seed"]["M3_corner_m"]],
              [r["val"]["cxv"] for r in comp["n10_per_seed"]["M3_corner_m"]]),
+        _row("CV+Share (n=10)", sh10["gam"]["mean"], sh10["gam"]["sd"], sh10["cxv"]["mean"], sh10["cxv"]["sd"],
+             sh10["gam"]["vals"], sh10["cxv"]["vals"]),
     ]
-    rows_sh = grp_nonbs + grp_exp3 + grp_core
+    rows_sh = grp_nonbs + grp_exp3 + grp_mech5 + grp_core
     ys = np.arange(len(rows_sh))
     ax.axhline(len(grp_nonbs) - 0.5, color=C_GRAY, ls=":", lw=1.0, alpha=0.8)
-    ax.axhline(len(grp_nonbs) + len(grp_exp3) - 0.5, color=C_NAVY, ls="--", lw=1.2, alpha=0.85)
-    ax.axhspan(len(grp_nonbs) + len(grp_exp3) - 0.5, len(rows_sh) - 0.4, color=C_NAVY, alpha=0.06)
+    ax.axhline(len(grp_nonbs) + len(grp_exp3) - 0.5, color=C_GRAY, ls=":", lw=1.0, alpha=0.8)
+    core_start = len(grp_nonbs) + len(grp_exp3) + len(grp_mech5)
+    ax.axhline(core_start - 0.5, color=C_NAVY, ls="--", lw=1.2, alpha=0.85)
+    ax.axhspan(core_start - 0.5, len(rows_sh) - 0.4, color=C_NAVY, alpha=0.06)
 
     for yi, r in enumerate(rows_sh):
-        off = 0.24 if r[0].startswith("A0_intr80") else 0.16
+        off = 0.24 if r[0].startswith("A0-intr80") else 0.16
         if r[5] is not None:
             ax.scatter(r[5], np.full(len(r[5]), yi - off), color=C_NAVY, s=14, alpha=0.35, zorder=2)
             ax.scatter(r[6], np.full(len(r[6]), yi + off), color=C_TEAL, s=14, marker="s", alpha=0.35, zorder=2)
@@ -285,8 +294,8 @@ def generate_all() -> None:
                     color=C_TEAL, ms=5.0, elinewidth=1.4, capsize=2.8, alpha=0.92, label="Vanna (%)" if yi == 0 else None, zorder=4)
     ax.set_xscale("log")
     ax.set_yticks(ys)
-    ax.set_yticklabels([r[0] for r in rows_sh], fontsize=8.4)
-    for idx_y in range(len(grp_nonbs) + len(grp_exp3), len(rows_sh)):
+    ax.set_yticklabels([r[0] for r in rows_sh], fontsize=8.1)
+    for idx_y in range(core_start, len(rows_sh)):
         ax.get_yticklabels()[idx_y].set_fontweight("bold")
     ax.invert_yaxis()
     ax.set_xlabel(r"Relative $\ell_2$ Error (%) [log]")
@@ -294,35 +303,37 @@ def generate_all() -> None:
     ax.set_xlim(1.5, 190.0)
     ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.5)
 
-    # (b) Development Progression on P2 (A1 disconnected!)
+    # (b) Development Progression on P2 (including CV-Full+Share; A1 disconnected!)
     ax = fig.add_subplot(gs[0, 1])
     aud = s1["audited"]
     cf_full = fast["section3_v0_and_forensics"]["full_budget_sds"]["P2_CV_Full_Corner"]
+    fs_val = r2_sum["cv_full_share_n3"]["val"]
     prog_main = [
         ("B0\n(n=5)", {k: (aud["P2::B0"]["overall_mean"][k] * 100, aud["P2::B0"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("u=0\n(car.)", {k: (u0_all["P2"]["overall"][k] * 100, 0.0) for k in ("gam", "cxv", "cv", "cvv")}),
-        ("M1_noz\n(n=1)", {k: (aud["P2::M1_noz"]["overall_mean"][k] * 100, 0.0) for k in ("gam", "cxv", "cv", "cvv")}),
+        ("M1-noz\n(n=1)", {k: (aud["P2::M1_noz"]["overall_mean"][k] * 100, 0.0) for k in ("gam", "cxv", "cv", "cvv")}),
         ("M1\n(n=5)", {k: (aud["P2::M1"]["overall_mean"][k] * 100, aud["P2::M1"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("M2\n(n=5)", {k: (aud["P2::M2_zv_lw"]["overall_mean"][k] * 100, aud["P2::M2_zv_lw"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("RAR\n(n=3)", {k: (aud["P2::M3_rar_80"]["overall_mean"][k] * 100, aud["P2::M3_rar_80"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("Full\n(n=3)", {k: (aud["P2::M3_sech_80"]["overall_mean"][k] * 100, aud["P2::M3_sech_80"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("Full+C\n(n=3)", {k: (cf_full[k]["mean"] * 100 if cf_full[k]["mean"] < 1.0 else cf_full[k]["mean"],
                                  cf_full[k]["sd"] * 100 if cf_full[k]["mean"] < 1.0 else cf_full[k]["sd"]) for k in ("gam", "cxv", "cv", "cvv")}),
+        ("Full+S\n(n=3)", {k: (fs_val[k]["mean"], fs_val[k]["sd"]) for k in ("gam", "cxv", "cv", "cvv")}),
     ]
-    xl = np.array([0.0, 1.0, 2.08, 3.10, 4.05, 5.05, 6.10, 7.22])
+    xl = np.array([0.0, 0.96, 2.02, 3.00, 3.92, 4.88, 5.86, 6.96, 8.12])
     for metric, lbl, col, mk in [("gam", "Gamma", C_NAVY, "o"), ("cxv", "Vanna", C_TEAL, "s"),
                                  ("cv", "Vega", C_ORANGE, "^"), ("cvv", "Volga", C_PURPLE, "D")]:
         vals = [d[metric][0] for _, d in prog_main]
         sds = [d[metric][1] for _, d in prog_main]
-        ax.errorbar(xl, vals, yerr=sds, marker=mk, color=col, lw=1.8, ms=5.0, capsize=2.2, label=lbl)
-        # Disconnected A1 side-branch marker at x = 8.55
+        ax.errorbar(xl, vals, yerr=sds, marker=mk, color=col, lw=1.8, ms=4.8, capsize=2.0, label=lbl)
+        # Disconnected A1 side-branch marker at x = 9.45
         a1_m = aud["P2::A1"]["overall_mean"][metric] * 100
         a1_s = aud["P2::A1"]["overall_sd"][metric] * 100
-        ax.errorbar([8.55], [a1_m], yerr=[a1_s], marker=mk, color=col, mfc="white", mew=1.5, ms=5.5, capsize=2.2)
-    ax.axvline(7.90, color=C_GRAY, ls=":", lw=1.0)
+        ax.errorbar([9.45], [a1_m], yerr=[a1_s], marker=mk, color=col, mfc="white", mew=1.5, ms=5.3, capsize=2.0)
+    ax.axvline(8.78, color=C_GRAY, ls=":", lw=1.0)
     ax.set_yscale("log")
-    ax.set_xticks(list(xl) + [8.55])
-    ax.set_xticklabels([l for l, _ in prog_main] + ["A1*\n(spot)"], fontsize=7.3)
+    ax.set_xticks(list(xl) + [9.45])
+    ax.set_xticklabels([l for l, _ in prog_main] + ["A1*\n(spot)"], fontsize=6.5)
     ax.set_ylabel(r"Rel. $\ell_2$ Error (%)")
     ax.set_title("(b) Development Progression (P2; *A1 side branch)")
     ax.set_ylim(0.8, 1200.0)
@@ -514,15 +525,19 @@ def generate_all() -> None:
         if arm_k == "M3_sech_80":
             rar_bounds = bnds
         ax.semilogy(xs_t, ys_t, color=col_k, ls=ls_k, lw=1.9, label=lbl_k)
-    # Mark CV-Full+Corner Seed 0 final post-L-BFGS loss
+    # Mark CV-Full+Corner & CV-Full+Share Seed-0 final post-L-BFGS losses
     cf_s0 = json.loads((ROOT / "runs/paper1_corner_upgrades/M3_corner_full_80_P2_seed0.json").read_text())
-    ax.semilogy([rar_bounds[-1]], [cf_s0["lbfgs_post_loss"]], marker="D", color=C_GREEN, ms=7.2,
+    fs_s0_loss = r2_sum["cv_full_share_n3"]["lbfgs_best_loss"][0]
+    fs_s0_x = 4000 + r2_sum["cv_full_share_n3"]["lbfgs_evals"]["vals"][0]
+    ax.semilogy([rar_bounds[-1]], [cf_s0["lbfgs_post_loss"]], marker="D", color=C_GREEN, ms=6.8,
                 linestyle="None", zorder=6, label=r"CV-Full+Corner end ($1.4\times 10^{-6}$)")
+    ax.semilogy([fs_s0_x], [fs_s0_loss], marker="*", color=C_BLUE, ms=9.2,
+                linestyle="None", zorder=7, label=r"CV-Full+Share end ($6.8\times 10^{-7}$)")
     for ri, bx in enumerate(rar_bounds[:3], start=1):
         ax.axvline(bx, color=C_GRAY, ls=":", lw=1.1, alpha=0.8)
-        ax.text(bx + 70, 7.5e-7, f"R{ri}", fontsize=7.8, color=C_GRAY, va="bottom")
+        ax.text(bx + 70, 4.6e-7, f"R{ri}", fontsize=7.8, color=C_GRAY, va="bottom")
     ax.set_yticks([1e-6, 1e-5, 1e-4, 1e-3, 1e-2])
-    ax.set_ylim(5e-7, 4e-2)
+    ax.set_ylim(3.8e-7, 4e-2)
     ax.set_xlabel("Cumulative optimizer evaluations")
     ax.set_ylabel("Training Objective Loss")
     ax.set_title("(c) Stage-by-Stage Loss Descent (Seed 0, RAR R1–R3)")
@@ -592,9 +607,9 @@ def generate_all() -> None:
     ax.plot(x6, [u0_all["SLV"][k] * 100 for k in gkeys],
             "x--", color=C_GRAY, ms=6.0, lw=1.2, label=r"$u_\phi\equiv 0$ ($L_0=1$)")
     ax.errorbar(x6 - 0.24, [b0_s["overall_mean"][k] * 100 for k in gkeys], yerr=[b0_s["overall_sd"][k] * 100 for k in gkeys],
-                fmt="s", color=C_RED, ms=4.8, elinewidth=1.2, capsize=2.2, label=r"B0_slv ($L_0=1$)")
+                fmt="s", color=C_RED, ms=4.8, elinewidth=1.2, capsize=2.2, label=r"B0-slv ($L_0=1$)")
     ax.errorbar(x6 - 0.14, [b0_g[k]["mean"] for k in gkeys], yerr=[b0_g[k]["sd"] for k in gkeys],
-                fmt="s", color="#e67e22", mfc="white", mew=1.3, ms=4.8, elinewidth=1.2, capsize=2.2, label=r"B0_slv_gen ($n=3$)")
+                fmt="s", color="#e67e22", mfc="white", mew=1.3, ms=4.8, elinewidth=1.2, capsize=2.2, label=r"B0-slv-gen ($n=3$)")
     ax.errorbar(x6 - 0.04, [m3_s[k]["mean"] for k in gkeys], yerr=[m3_s[k]["sd"] for k in gkeys],
                 fmt="o", color=C_NAVY, ms=5.2, elinewidth=1.3, capsize=2.2, label=r"CV-SLV ($L_0=1$)")
     ax.errorbar(x6 + 0.06, [m3_sc[k]["mean"] for k in gkeys], yerr=[m3_sc[k]["sd"] for k in gkeys],
@@ -616,7 +631,7 @@ def generate_all() -> None:
     m3_b = slv_c["cv_bates_full"]
     ax.plot(x6, [u0_all["Bates_2D"]["overall"][k] * 100 for k in gkeys], "x--", color=C_GRAY, ms=6.5, lw=1.4, label=r"$u_\phi\equiv 0$ (Merton carrier)")
     ax.errorbar(x6 - 0.14, [b0_b["overall_mean"][k] * 100 for k in gkeys], yerr=[b0_b["overall_sd"][k] * 100 for k in gkeys],
-                fmt="s", color=C_RED, ms=5.6, elinewidth=1.5, capsize=2.8, label="B0_bates (16-GH)")
+                fmt="s", color=C_RED, ms=5.6, elinewidth=1.5, capsize=2.8, label="B0-bates (16-GH)")
     ax.errorbar(x6 + 0.14, [m3_b[k]["mean"] for k in gkeys], yerr=[m3_b[k]["sd"] for k in gkeys],
                 fmt="o", color=C_NAVY, ms=5.8, elinewidth=1.6, capsize=2.8, label="CV-Bates (Merton CV)")
     ax.set_yscale("log"); ax.set_xticks(x6); ax.set_xticklabels(glbls, fontsize=8.8)
@@ -651,37 +666,42 @@ def generate_all() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(9.4, 4.2), constrained_layout=True)
 
     # (a) Single fixed surface (d_param = 0) — distinct marker shapes per PDE family!
+    # Filled = isolated 6-thread build times; open = concurrent 2-thread worker means.
     ax = axes[0]
     adi_sec = s5["cached_adi_spline"]["build_sec"]
+    iso6 = r2_sum["isolated_6thread_timings"]
     t_cf_cor = float(np.mean([json.loads((ROOT / f"runs/paper1_corner_upgrades/M3_corner_full_80_P2_seed{s}.json").read_text())["train_sec"] for s in (0, 1, 2)]))
     t_slv_cor = float(np.mean([json.loads((ROOT / f"runs/paper1_corner_upgrades/M3_slv_corner_SLV_seed{s}.json").read_text())["train_sec"] for s in (0, 1, 2)]))
-    # Circles = Heston P2; Squares = 2D SLV; Triangles = 2D Bates; Star = Classical ADI
+    t_cf_sh = r2_sum["cv_full_share_n3"]["train_sec_3w_2thr"]["mean"]
+    # (x, y, label, color, marker, ms, offset, arrow, filled)
     pts_a = [
-        (adi_sec, 0.127, "Cached 2D ADI\n(0.13%, 36 s, 6t)", C_GREEN, "*", 13, (10, -4), False),
-        (658.0, 9.90, "M1 (P2)", C_GRAY, "o", 7.0, (-44, 6), False),
-        (907.0, 7.13, "M2 (P2)", C_ORANGE, "o", 7.2, (-50, -6), False),
-        (2502.0, 1.66, "CV-Full (1.66%)", C_NAVY, "o", 8.0, (-82, -26), True),
-        (t_cf_cor, 1.91, "CV-Full+Cor (1.91%)", C_BLUE, "o", 7.5, (-28, 22), True),
-        (1454.0, 2.01, "CV-SLV (2.01%)", C_TEAL, "s", 7.5, (-84, -4), False),
-        (t_slv_cor, 1.91, "CV-SLV+Cor\n(1.91%)", C_GREEN, "s", 7.2, (12, -8), True),
-        (2053.0, 5.19, "CV-Bates (5.19%)", C_PURPLE, "^", 8.2, (-20, 10), False),
+        (adi_sec, 0.127, "Cached 2D ADI\n(0.13%, 36 s, 6t)", C_GREEN, "*", 13, (10, -4), False, True),
+        (658.0, 9.90, "M1 (P2, 2t)", C_GRAY, "o", 6.8, (8, -2), False, False),
+        (907.0, 7.13, "M2 (P2, 2t)", C_ORANGE, "o", 7.0, (-62, -4), False, False),
+        (iso6["r2_iso6_cv_full_s0"]["train_sec"], 1.66, "CV-Full (1.66%, 6t)", C_NAVY, "o", 8.0, (-115, -36), True, True),
+        (t_cf_cor, 1.91, "CV-Full+Cor\n(1.91%, 2t)", C_BLUE, "o", 7.2, (16, 20), True, False),
+        (t_cf_sh, 1.54, "CV-Full+Share\n(1.54%, 3w-2t)", C_BLUE, "o", 7.8, (-52, -44), True, False),
+        (iso6["r2_iso6_cv_slv_s0"]["train_sec"], 2.01, "CV-SLV (2.01%, 6t)", C_TEAL, "s", 7.5, (-118, 16), True, True),
+        (t_slv_cor, 1.91, "CV-SLV+Cor (1.91%, 2t)", C_GREEN, "s", 7.0, (-132, -8), True, False),
+        (iso6["r2_iso6_cv_bates_s0"]["train_sec"], 5.19, "CV-Bates\n(5.19%, 6t)", C_PURPLE, "^", 8.2, (10, 4), False, True),
     ]
-    for bx, gy, lbl, col, mk, ms, ofs, use_arr in pts_a:
-        ax.loglog([bx], [gy], marker=mk, color=col, ms=ms, linestyle="None")
+    for bx, gy, lbl, col, mk, ms, ofs, use_arr, is_filled in pts_a:
+        mfc = col if is_filled else "white"
+        ax.loglog([bx], [gy], marker=mk, color=col, mfc=mfc, mew=1.6, ms=ms, linestyle="None")
         arr_kw = dict(arrowprops=dict(arrowstyle="->", color=col, lw=0.75)) if use_arr else {}
-        ax.annotate(lbl, (bx, gy), xytext=ofs, textcoords="offset points", fontsize=7.8, color=col,
-                    fontweight="bold" if lbl.startswith(("Cached", "CV-Full (")) else "normal", **arr_kw)
-    # Legend for PDE shapes
-    ax.plot([], [], "o", color="black", ms=6, label="Heston P2 (2t)")
-    ax.plot([], [], "s", color="black", ms=6, label="2D SLV (2t)")
-    ax.plot([], [], "^", color="black", ms=6, label="2D Bates (2t)")
+        ax.annotate(lbl, (bx, gy), xytext=ofs, textcoords="offset points", fontsize=7.4, color=col,
+                    fontweight="bold" if lbl.startswith(("Cached", "CV-Full+Share", "CV-Full (")) else "normal", **arr_kw)
+    # Legend for PDE shapes & thread mode
+    ax.plot([], [], "o", color="black", ms=6, label="Heston P2 (filled: 6t iso.)")
+    ax.plot([], [], "s", color="black", ms=6, label="2D SLV (open: conc. 2t)")
+    ax.plot([], [], "^", color="black", ms=6, label="2D Bates")
     ax.plot([], [], "*", color=C_GREEN, ms=9, label="Classical ADI (6t)")
     ax.set_xlabel("Offline build / training time (s)")
     ax.set_ylabel(r"Gamma Rel. $\ell_2$ Error (%)")
     ax.set_title(r"(a) Fixed Surface ($d_{\mathrm{param}}=0$; COS-256: $0$ s, $0.002\%$)")
-    ax.set_xlim(22.0, 10500.0)
+    ax.set_xlim(22.0, 13500.0)
     ax.set_ylim(0.08, 22.0)
-    ax.legend(loc="upper left", frameon=True, framealpha=0.95, fontsize=7.7)
+    ax.legend(loc="upper left", frameon=True, framealpha=0.95, fontsize=7.3)
 
     # (b) Parametric Manifolds (4D Cheb raw & +CV vs 7D Heston & 10D Bates + 6w Parallel ADI)
     ax = axes[1]
