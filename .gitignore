@@ -12,5 +12,7 @@ docs/market_data/spx_daily_2026_aug_nov/
 docs/market_data/cboe_datashop_eod_2023_08_25/
 docs/market_data/wrds_optionmetrics/
 runs/cs54539_revisions/
+cs54539/
+docs/prior_art/
 *.zip
 *.parquet
