@@ -16,7 +16,7 @@
 | **Highlights** | `paper/submission/paper2_jef/highlights_jef.txt` (or `highlights_jef.pdf`) | 5 bullets; every bullet verified `<= 85` characters including spaces. |
 | **AI Disclosure (Elsevier Form)** | `paper/submission/paper2_jef/ai_disclosure_jef.txt` | Ready-to-paste official Elsevier Generative AI disclosure wording (confirm before pasting). |
 | **Manuscript (Double-Anonymized, No Author Details)** | `paper/submission/paper2_jef/paper2_jef_blind_manuscript.pdf` | `elsarticle` `12pt` preprint compiled with `\anonymoustrue` + continuous line numbers (`lineno`); verified **0 author/email/GitHub/host-path leaks** in text & PDF metadata. |
-| **Local arXiv Source Tarball (Do NOT upload to arXiv unless desired)** | `paper/papers/arxiv_paper2_spx_empirical.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 7 vector PDFs (`33p`, 0 warnings/overfulls). |
+| **Local arXiv Source Tarball (Do NOT upload to arXiv unless desired)** | `paper/papers/arxiv_paper2_spx_empirical.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 7 TrueType vector PDFs (`39p`, 0 `\resizebox`, 0 Type 3 fonts, 0 Overfull `\hbox`). |
 
 > **Important JEF Portal Notes:**
 > - Upload **`paper2_jef_blind_manuscript.pdf`** (NOT `paper2_spx_calibration_hedging_elsarticle.pdf`) in the main *Manuscript* slot so double-anonymized peer review is strictly preserved.
@@ -33,7 +33,10 @@
 - [x] **Highlights character limit**: All 5 bullets programmatically verified `<= 85` characters (including spaces).
 - [x] **Bibliography integrity**: `60/60` entries in `refs_paper2_empirical.bib` cited (`0` undefined, `0` uncited); all 2025–2026 citations verified online.
 - [x] **Zero-collision notation**: Disambiguated `cond(A)`, $\nu_{\mathrm{jump}}$, $\epsilon_{\mathrm{reg}}$, $\omega_{\mathrm{tc}}$, $\chi_{\mathrm{skew}}$, and $U \sim \mathcal{U}(0,1)$ across text, equations, and tables.
-- [x] **Econometric & reproducibility rigor**: All headline tables backed by Newey--West HAC DM, Wild Cluster Bootstrap, Giacomini--White, and Model Confidence Set tests, with 23/23 SHA-256 checksums and `24/24` unit tests passing.
+- [x] **Table & Figure typography**: Zero `\resizebox` calls across all 17 tables, zero Overfull `\hbox`es, and zero Type 3 bitmap fonts across all 7 TrueType vector PDF figures (`scripts/experiments/generate_paper2_figures.py`).
+- [x] **Econometric & reproducibility rigor**: All headline tables backed by Newey--West HAC DM, Wild Cluster Bootstrap, Giacomini--White, and Model Confidence Set tests, with `23/23` SHA-256 checksums and `27/27` unit tests passing.
+- [ ] **Employer affiliation clearance (human-only)**: Obtain employer publication / open-source clearance if listing `Google` on the title page and manuscript.
+- [ ] **Elsevier AI disclosure (confirm wording)**: Review `ai_disclosure_jef.txt` before pasting into Editorial Manager.
 
 ---
 

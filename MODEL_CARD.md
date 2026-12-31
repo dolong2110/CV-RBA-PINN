@@ -2,8 +2,8 @@
 
 ## 1. Overview
 **CV-RBA-PINN** is a double-precision (`torch.float64`) PyTorch library and suite of label-free physics-informed neural PDE/PIDE solvers and amortized parametric option-pricing surrogates developed across two standalone manuscripts:
-1. **Paper 1 (*Journal of Computational Physics*, submitted)**: Single-surface and parametric operator-level expected-variance control-variate PINNs across constant-parameter Heston, Chebyshev time-dependent Heston, non-affine 2D Heston-SLV, and nonlocal 2D Bates SVJ PIDEs.
-2. **Paper 2 (*Journal of Empirical Finance*, submitted)**: Label-free amortized 10D Heston and 13D Bates SVJ neural calibration surrogates paired with spread-tempered two-stage hybrid calibration and *Sticky-Strike Smile-Anchored* dynamic Delta--Gamma--Vega (DGV) hedging across 25 years of S&P 500 option regimes.
+1. **Paper 1 (*Journal of Computational Physics*, target manuscript)**: Single-surface and parametric operator-level expected-variance control-variate PINNs across constant-parameter Heston, Chebyshev time-dependent Heston, non-affine 2D Heston-SLV, and nonlocal 2D Bates SVJ PIDEs.
+2. **Paper 2 (*Journal of Empirical Finance*, target manuscript)**: Label-free amortized 10D Heston and 13D Bates SVJ neural calibration surrogates paired with spread-tempered two-stage hybrid calibration and *Sticky-Strike Smile-Anchored* dynamic Delta--Gamma--Vega (DGV) hedging across 25 years of S&P 500 option regimes.
 
 ---
 
@@ -45,4 +45,4 @@
   ```bash
   ./reproduce.sh --quick
   ```
-  Verifies all 16 `src/` modules, analytic Gates `G2`/`G3`, `23/23` SHA-256 frozen artifact checksums, `24/24` offline CPU unit tests, manuscript parity (`4/4` flagship PDFs + monograph), and double-blind hygiene.
+  Verifies all 17 `src/` modules, analytic Gates `G2`/`G3`, `23/23` SHA-256 frozen artifact checksums, `27/27` offline CPU unit tests, manuscript parity (`4/4` flagship PDFs + monograph, `0` `\resizebox`, `0` Type 3 bitmap fonts), and double-blind hygiene.
