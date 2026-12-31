@@ -1,0 +1,3 @@
+Declaration of Generative AI and AI-Assisted Technologies in the Writing Process
+
+During the preparation of this work, the authors used AI-assisted coding and editing tools to support software engineering boilerplate, LaTeX formatting, and language clarity polishing. After using these tools, the authors reviewed, verified, and edited all econometric analyses, numerical experiments, code, and text as needed, and take full responsibility for the content of the publication.

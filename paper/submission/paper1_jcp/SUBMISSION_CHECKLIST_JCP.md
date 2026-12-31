@@ -17,6 +17,7 @@
 | **Title Page** | `paper/submission/paper1_jcp/title_page_jcp.pdf` | Contains author metadata, 6 keywords, MSC 2020, CRediT, COI, Funding, and Code URL. |
 | **Manuscript (Single-Blind Elsevier Preprint)** | `paper/papers/paper1_pde_greeks_elsarticle.pdf` | `elsarticle` `12pt` preprint with built-in Highlights, 6 keywords, MSC 2020, COI, and Funding. |
 | **Manuscript (Optional Double-Blind)** | `paper/submission/paper1_jcp/paper1_jcp_blind_manuscript.pdf` | Compiled with `\anonymoustrue`; programmatically verified 0 author/email/GitHub leaks. |
+| **AI Disclosure (Elsevier Form)** | `paper/submission/paper1_jcp/ai_disclosure_jcp.txt` | Ready-to-paste official Elsevier Generative AI disclosure wording (confirm before pasting). |
 | **Graphical Abstract (Optional)** | `paper/fig0_graphical_abstract.png` | High-resolution architecture overview (optional for JCP initial submission). |
 | **Local arXiv Source Tarball (Do NOT upload unless desired)** | `paper/papers/arxiv_paper1_cv_pinn.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 6 TrueType vector PDFs (0 Type 3 fonts, 0 Overfull `\hbox`). |
 
@@ -30,10 +31,9 @@
 - [x] **Bibliography integrity**: `81/81` entries in `refs_paper1.bib` cited (`0` undefined, `0` uncited); all primary prior-art citations verified against local PDFs and online records.
 - [x] **Controlled scientific rigor**: Includes zero-training $u_\phi \equiv 0$ carrier baselines in every table, unconfounded 6-input baselines, paired NTK invariance dissection, rescaled corner controls + parameter-free variance share `CV+Share`, true $L_0(0) = 1.25 \neq 1$ SLV ODE ablation, and equal-batch Apple M5 CPU classical comparisons (COS, cached 2D ADI, 6-worker parallel ADI projections, raw vs. carrier-subtracted 4D Chebyshev, 100-tuple interior & full-box audits).
 - [x] **Double-blind hygiene**: `paper1_jcp_blind_manuscript.pdf` verified free of author names (`Long Chau Do`, `Chau Tuan Do`), affiliations (`Google`, `The University of Texas at Austin`, `Université Paris-Dauphine--PSL`), email, GitHub handle, and local paths.
-- [x] **Human-only pre-submission reminders**:
-  1. Confirm `https://github.com/dolong2110/CV-RBA-PINN` is public and pin a tagged release / Zenodo DOI before uploading.
-  2. Obtain employer publication / open-source clearance if listing `Google` on the title page and manuscript.
-  3. Confirm Elsevier's generative-AI disclosure statement wording in Editorial Manager during submission.
+- [x] **Public repository & release tag**: `https://github.com/dolong2110/CV-RBA-PINN` is **PUBLIC**, purged of private course and third-party PDFs, and tagged at **`v1.0.0`** (`https://github.com/dolong2110/CV-RBA-PINN/releases/tag/v1.0.0`).
+- [ ] **Employer affiliation clearance (human-only)**: Obtain employer publication / open-source clearance if listing `Google` on the title page and manuscript.
+- [ ] **Elsevier AI disclosure (confirm wording)**: Review `ai_disclosure_jcp.txt` before pasting into Editorial Manager.
 
 ---
 

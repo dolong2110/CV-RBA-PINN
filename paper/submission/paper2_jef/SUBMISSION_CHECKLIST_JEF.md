@@ -14,6 +14,7 @@
 | **Cover Letter** | `paper/submission/paper2_jef/cover_letter_jef.pdf` (or paste `cover_letter_jef.md`) | Editor-only (never shown to reviewers); includes companion-paper disclosure & WRDS data statement. |
 | **Title Page (with Author Details)** | `paper/submission/paper2_jef/title_page_jef.pdf` | Mandatory separate file containing author names, affiliations, email, JEL codes, CRediT, COI, Funding, and GitHub URL. |
 | **Highlights** | `paper/submission/paper2_jef/highlights_jef.txt` (or `highlights_jef.pdf`) | 5 bullets; every bullet verified `<= 85` characters including spaces. |
+| **AI Disclosure (Elsevier Form)** | `paper/submission/paper2_jef/ai_disclosure_jef.txt` | Ready-to-paste official Elsevier Generative AI disclosure wording (confirm before pasting). |
 | **Manuscript (Double-Anonymized, No Author Details)** | `paper/submission/paper2_jef/paper2_jef_blind_manuscript.pdf` | `elsarticle` `12pt` preprint compiled with `\anonymoustrue` + continuous line numbers (`lineno`); verified **0 author/email/GitHub/host-path leaks** in text & PDF metadata. |
 | **Local arXiv Source Tarball (Do NOT upload to arXiv unless desired)** | `paper/papers/arxiv_paper2_spx_empirical.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 7 vector PDFs (`33p`, 0 warnings/overfulls). |
 
