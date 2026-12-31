@@ -34,11 +34,11 @@ SPECS: tuple[PaperSpec, ...] = (
         bib_stem="refs_paper1",
         fig_subdir="figs_p1/",
         highlights=(
-            "Black--Scholes carrier at expected variance removes the payoff kink exactly.",
+            "Expected-variance Black--Scholes carrier removes the payoff kink analytically.",
             "Closed-form sources cancel diffusion, drift, and jumps for Heston, SLV, and Bates.",
-            "Label-free Gamma error drops from above 42\\% to 1.66\\% (Vanna 4.46\\%, Volga 13.8\\%).",
-            "Corner ray and variance-share features cut reduced-budget Gamma error by half.",
-            "Classical ADI/Chebyshev win fixed/affine tasks; CV cuts Cheb price to 0.006\\%.",
+            "Label-free Heston Gamma drops from 26.2\\% (carrier) to 1.54\\% (Volga 8.26\\%).",
+            "Parameter-free variance share cuts zero-variance corner Gamma 2.4x (to 4.97\\%).",
+            "Classical ADI/Chebyshev win CPU builds; our carrier cuts Cheb price 31x--43x.",
         ),
     ),
     PaperSpec(
@@ -97,7 +97,10 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
         n_vis = visible_highlight_len(h)
         assert n_vis <= 85, f"Highlight too long ({n_vis} > 85) in {spec.stem}: {h}"
 
-    has_decl = "\\subsection*{Declaration of Competing Interest}" in body_tex
+    has_decl = (
+        "\\subsection*{Declaration of Competing Interest}" in body_tex
+        or "\\section*{Declaration of Competing Interest}" in body_tex
+    )
     extra_decl = "" if has_decl else """
 
 \\subsection*{Declaration of Competing Interest}

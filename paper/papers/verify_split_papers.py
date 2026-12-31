@@ -113,7 +113,10 @@ def main() -> None:
         s_body = std_tex[
             std_tex.index("\\section{Introduction}") : std_tex.index("\\bibliographystyle{")
         ].strip()
-        if "\\subsection*{Declaration of Competing Interest}" in s_body:
+        if (
+            "\\subsection*{Declaration of Competing Interest}" in s_body
+            or "\\section*{Declaration of Competing Interest}" in s_body
+        ):
             e_body = els_tex[
                 els_tex.index("\\section{Introduction}") : els_tex.index("\\bibliographystyle{")
             ].strip()
