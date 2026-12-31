@@ -23,6 +23,18 @@ BANNED_SLOP = (
 )
 
 
+def count_type3_fonts(raw: bytes) -> int:
+    """Count PDF Type 3 bitmap font objects across raw and zlib-compressed streams."""
+    count = len(re.findall(rb"/Subtype\s*/Type3\b", raw))
+    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
+        try:
+            dec = zlib.decompress(m.group(1))
+            count += len(re.findall(rb"/Subtype\s*/Type3\b", dec))
+        except Exception:
+            pass
+    return count
+
+
 def count_pdf_pages(raw: bytes) -> int:
     n = len(re.findall(rb"/Type\s*/Page\b", raw))
     for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
@@ -133,6 +145,7 @@ def main() -> None:
             assert not re.search(r"(?<![\\A-Za-z0-9])\*(?!\*)[A-Za-z][A-Za-z-]*\*", txt), (
                 f"Raw Markdown italics '*word*' found in {name}"
             )
+            assert not re.search(r"\\resizebox\b", txt), f"Forbidden \\resizebox macro found in {name}"
             lower_txt = txt.lower()
             for word in BANNED_SLOP:
                 assert not re.search(rf"\b{word}\w*\b", lower_txt), (
@@ -158,6 +171,8 @@ def main() -> None:
             fg_path = papers_dir / fig_dir / fg
             assert fg_path.exists(), f"Missing figure {fg_path} referenced by {stem}"
             assert fg_path.suffix.lower() == ".pdf", f"Non-vector figure {fg_path} in {stem}"
+            n_t3 = count_type3_fonts(fg_path.read_bytes())
+            assert n_t3 == 0, f"Type 3 bitmap font detected ({n_t3}) in vector figure {fg_path}"
             resolved_figs.add(str(fg_path.relative_to(papers_dir)))
         all_fig_sets[stem] = resolved_figs
 
@@ -173,7 +188,7 @@ def main() -> None:
 
         secs = re.findall(r"\\section\{([^}]+)\}", std_tex)
         print(
-            f"[PASS] {stem}: parity OK | {len(secs)} secs | {len(figs)} vector PDF figs ({fig_dir}/) | "
+            f"[PASS] {stem}: parity OK | 0 \\resizebox | {len(secs)} secs | {len(figs)} TrueType PDF figs ({fig_dir}/, 0 Type3) | "
             f"{len(cited)}/{len(bib_keys)} {bib_file} | {' | '.join(page_summary)}"
         )
 

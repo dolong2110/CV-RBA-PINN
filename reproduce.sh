@@ -15,17 +15,20 @@ set -euo pipefail
 #     - NTK conditioning, 10-seed matched benchmark, P1/P2/TD/SLV/Bates &
 #       equal-hardware ADI/Chebyshev Pareto frontier (Tables 4-11, Figs 1-6):
 #         .venv/bin/python scripts/studies/paper1_jcp_pde_study.py
-#         (Frozen reports: runs/paper1_jcp_report.json, runs/final_report_log.json)
+#         .venv/bin/python scripts/experiments/run_paper1_review_experiments.py
+#         (Frozen reports: runs/paper1_jcp_pde_report.json, runs/paper1_review_compiled_tables.json)
 #
 #   Paper 2 (Journal of Empirical Finance — paper/papers/paper2_spx_calibration_hedging.tex):
 #     - 248-day S&P 500 calibration, 2x2 factorial, 50k-label MLP comparison,
 #       168-day rolling stability, crisis 13D Bates jumps (Tables 2-9, Figs 1-4):
 #         .venv/bin/python scripts/studies/paper2_jef_calibration_study.py
-#         (Frozen reports: runs/paper2_jef_report.json, runs/wrds_multidecade_report.json)
+#         (Frozen reports: runs/paper2_jef_calibration_report.json, runs/wrds_optionmetrics_report.json)
 #     - Controlled CIR/Bates stress tests, 6,720 contract-day empirical DGV audit,
-#       5d/10d multi-day rebalancing, TC frontiers & OTC strikes (Tables 10-15, Figs 5-7):
+#       5d/10d multi-day rebalancing, TC frontiers & OTC strikes (Tables 10-17, Figs 5-7):
 #         .venv/bin/python scripts/studies/paper3_jbf_hedging_study.py
-#         (Frozen reports: runs/paper3_jbf_report.json, runs/empirical_spx_hedging_report.json)
+#         .venv/bin/python scripts/experiments/run_band_throttling_study.py
+#         .venv/bin/python scripts/experiments/generate_paper2_figures.py
+#         (Frozen reports: runs/paper3_jbf_hedging_report.json, runs/paper2_band_throttling_report.json, runs/hedging_report.json)
 #
 # Usage:
 #   ./reproduce.sh --quick       # Fast (<25s) full offline verification gate (default)
