@@ -27,7 +27,7 @@ keywords:
   - S&P 500 options
 preferred-citation:
   type: article
-  title: "Operator-Level Expected-Variance Control Variates, Conditioning Analysis, and Corner-Aware RAR-L-BFGS for Second-Order Option Greeks in Singular Stochastic, Stochastic-Local, and Jump-Diffusion PDEs and PIDEs"
+  title: "Expected-Variance Control Variates for Physics-Informed Computation of Second-Order Option Greeks in Degenerate Volatility Models"
   authors:
     - family-names: "Do"
       given-names: "Long Chau"

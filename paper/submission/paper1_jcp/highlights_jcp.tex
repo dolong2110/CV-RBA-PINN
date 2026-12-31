@@ -12,10 +12,10 @@
 \begin{document}
 \section*{Highlights}
 \begin{itemize}
-  \item Expected-variance carrier cancels payoff kink, drift, and jumps down to $v=0$.
-  \item Smooth BS carrier cuts NTK cond $27\times$--$56\times$; corner feature $\eta$ adds $2.1\times$ relief.
-  \item Corner feature cuts 10-seed Gamma to $3.51\%$ vs $6.44\%$ (Holm $p=0.012$; $-48\%$ low-$v$).
-  \item Generalizes to non-unit ATM SLV ($3.64\%$) and 2D Bates PIDEs ($5.19\%$ Gamma).
-  \item Carrier-subtracted 4D Cheb ($0.44\%$) beats 7D PINN on grid; PINN wins off-grid.
+  \item Black--Scholes carrier at expected variance removes the payoff kink exactly.
+  \item Closed-form sources cancel diffusion, drift, and jumps for Heston, SLV, and Bates.
+  \item Label-free Gamma error drops from above $42\%$ to $1.66\%$ (Vanna $4.46\%$, Volga $13.8\%$).
+  \item Corner ray and variance-share features cut reduced-budget Gamma error by half.
+  \item Classical ADI/Chebyshev win fixed/affine tasks; CV cuts Cheb price to $0.006\%$.
 \end{itemize}
 \end{document}

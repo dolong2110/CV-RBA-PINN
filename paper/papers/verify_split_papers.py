@@ -101,11 +101,16 @@ def main() -> None:
         s_body = std_tex[
             std_tex.index("\\section{Introduction}") : std_tex.index("\\bibliographystyle{")
         ].strip()
-        e_body = els_tex[
-            els_tex.index("\\section{Introduction}") : els_tex.index(
-                "\\subsection*{Declaration of Competing Interest}"
-            )
-        ].strip()
+        if "\\subsection*{Declaration of Competing Interest}" in s_body:
+            e_body = els_tex[
+                els_tex.index("\\section{Introduction}") : els_tex.index("\\bibliographystyle{")
+            ].strip()
+        else:
+            e_body = els_tex[
+                els_tex.index("\\section{Introduction}") : els_tex.index(
+                    "\\subsection*{Declaration of Competing Interest}"
+                )
+            ].strip()
         assert s_body == e_body, f"Body mismatch in {stem}"
         all_ngram_sets[stem] = prose_ngrams(s_body, n=8)
 

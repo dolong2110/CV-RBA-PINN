@@ -25,21 +25,20 @@ SPECS: tuple[PaperSpec, ...] = (
         stem="paper1_pde_greeks",
         journal="Journal of Computational Physics",
         keywords_els=(
-            "Physics-informed neural networks \\sep Option Greeks (Gamma, Vanna, Volga) "
-            "\\sep Control variates \\sep Heston stochastic volatility "
-            "\\sep Stochastic-local volatility \\sep Bates jump-diffusion PIDE "
-            "\\sep Degenerate boundary conditions \\sep Residual-adaptive L-BFGS"
+            "Physics-informed neural networks \\sep Option Greeks "
+            "\\sep Control variates \\sep Degenerate parabolic PDEs "
+            "\\sep Stochastic-local volatility \\sep Jump-diffusion PIDEs"
         ),
         class_code_macro="\\MSC[2020]",
-        class_code_val="65M70 \\sep 65N35 \\sep 91G60",
+        class_code_val="65M70 \\sep 35K65 \\sep 45K05 \\sep 68T07 \\sep 91G60",
         bib_stem="refs_paper1",
         fig_subdir="figs_p1/",
         highlights=(
-            "Expected-variance carrier cancels payoff kink, drift, and jumps down to v=0.",
-            "Smooth BS carrier cuts NTK cond 27x--56x; corner feature eta adds 2.1x relief.",
-            "Corner feature cuts 10-seed Gamma to 3.51\\% vs 6.44\\% (Holm p=0.012; -48\\% low-v).",
-            "Generalizes to non-unit ATM SLV (3.64\\%) and 2D Bates PIDEs (5.19\\% Gamma).",
-            "Carrier-subtracted 4D Cheb (0.44\\%) beats 7D PINN on grid; PINN wins off-grid.",
+            "Black--Scholes carrier at expected variance removes the payoff kink exactly.",
+            "Closed-form sources cancel diffusion, drift, and jumps for Heston, SLV, and Bates.",
+            "Label-free Gamma error drops from above 42\\% to 1.66\\% (Vanna 4.46\\%, Volga 13.8\\%).",
+            "Corner ray and variance-share features cut reduced-budget Gamma error by half.",
+            "Classical ADI/Chebyshev win fixed/affine tasks; CV cuts Cheb price to 0.006\\%.",
         ),
     ),
     PaperSpec(
@@ -98,14 +97,24 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
         n_vis = visible_highlight_len(h)
         assert n_vis <= 85, f"Highlight too long ({n_vis} > 85) in {spec.stem}: {h}"
 
+    has_decl = "\\subsection*{Declaration of Competing Interest}" in body_tex
+    extra_decl = "" if has_decl else """
+
+\\subsection*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\\subsection*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors."""
+
     els_tex = (
-        f"""\\documentclass[preprint,12pt]{{elsarticle}}
+        f"""\\documentclass[preprint,12pt,a4paper]{{elsarticle}}
 
 \\newif\\ifanonymous
 \\anonymousfalse % Set \\anonymoustrue for double-blind journal submission
 
 \\ifdefined\\XeTeXrevision\\else\\usepackage[utf8]{{inputenc}}\\fi
 \\usepackage[T1]{{fontenc}}
+\\usepackage[margin=0.72in]{{geometry}}
 \\usepackage{{amsmath,amssymb,amsthm,mathtools}}
 \\usepackage{{booktabs,multirow,tabularx}}
 \\usepackage{{graphicx}}
@@ -132,6 +141,16 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 \\displaywidowpenalty=10000
 \\raggedbottom
 
+\\makeatletter
+\\newcounter{{algorithm}}
+\\renewcommand{{\\thealgorithm}}{{\\arabic{{algorithm}}}}
+\\def\\fps@algorithm{{htbp}}
+\\def\\ftype@algorithm{{4}}
+\\def\\ext@algorithm{{loa}}
+\\def\\fnum@algorithm{{\\textbf{{Algorithm~\\thealgorithm}}}}
+\\newenvironment{{algorithm}}{{\\@float{{algorithm}}}}{{\\end@float}}
+\\makeatother
+
 \\ifanonymous
   \\hypersetup{{pdftitle={{{title_text}}}, pdfauthor={{Anonymous Author(s)}}}}
 \\else
@@ -140,8 +159,8 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 
 \\newtheorem{{theorem}}{{Theorem}}
 \\newtheorem{{proposition}}{{Proposition}}
+\\newtheorem{{lemma}}{{Lemma}}
 \\newtheorem{{remark}}{{Remark}}
-\\newcounter{{algorithm}}
 
 \\journal{{{spec.journal}}}
 
@@ -179,14 +198,7 @@ def sync_one(papers_dir: Path, spec: PaperSpec) -> None:
 
 \\end{{frontmatter}}
 
-{body_tex}
-
-
-\\subsection*{{Declaration of Competing Interest}}
-The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
-
-\\subsection*{{Funding}}
-This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+{body_tex}{extra_decl}
 
 \\bibliographystyle{{elsarticle-num}}
 \\bibliography{{{spec.bib_stem}}}

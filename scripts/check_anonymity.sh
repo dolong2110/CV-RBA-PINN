@@ -86,7 +86,7 @@ if [ "$BUILD_BLIND" -eq 1 ]; then
     sed -i.bak 's/\\anonymousfalse/\\anonymoustrue/g' "$tex"
     rm -f "${tex}.bak"
     if command -v tectonic >/dev/null 2>&1; then
-      tectonic -X compile "$tex" >/dev/null 2>&1
+      (cd "$TMP_BLIND" && tectonic --only-cached "${stem}.tex" >/dev/null 2>&1) || tectonic -X compile "$tex" >/dev/null 2>&1
     fi
     # Confirm compiled blind PDF does not contain author email or GitHub handle in uncompressed stream check
     python3 - "$TMP_BLIND/${stem}.pdf" <<'PY'

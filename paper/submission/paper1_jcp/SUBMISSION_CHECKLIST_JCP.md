@@ -1,9 +1,10 @@
 # Elsevier Editorial Manager Submission Checklist — Paper 1 (*Journal of Computational Physics*)
 
 **Target Venue:** *Journal of Computational Physics* (Elsevier)  
+**Title:** *Expected-Variance Control Variates for Physics-Informed Computation of Second-Order Option Greeks in Degenerate Volatility Models*  
 **Article Type:** Full-length Research Article  
 **Peer Review Model:** Single-blind (default) or optional double-blind (both ready below)  
-**MSC 2020:** `65M70; 65N35; 91G60`
+**MSC 2020:** `65M70; 35K65; 45K05; 68T07; 91G60`
 
 ---
 
@@ -11,25 +12,28 @@
 
 | Editorial Manager File Type | Exact Local File to Upload | Notes |
 | :--- | :--- | :--- |
-| **Cover Letter** | `paper/submission/paper1_jcp/cover_letter_jcp.pdf` (or paste `cover_letter_jcp.md`) | Editor-only; includes companion-paper disclosure (`0%` shared figs, `0.449%` overlap). |
+| **Cover Letter** | `paper/submission/paper1_jcp/cover_letter_jcp.pdf` (or paste `cover_letter_jcp.md`) | Editor-only; includes `FI-DeepONet`/proxy distinction and companion-paper disclosure (`0%` shared figs, `0.136%` 8-gram overlap). |
 | **Highlights** | `paper/submission/paper1_jcp/highlights_jcp.txt` (or `highlights_jcp.pdf`) | 5 bullets; every bullet verified `<= 85` characters including spaces. |
-| **Title Page** | `paper/submission/paper1_jcp/title_page_jcp.pdf` | Contains author metadata, MSC 2020, CRediT, COI, Funding, and Code URL. |
-| **Manuscript (Single-Blind Elsevier Preprint)** | `paper/papers/paper1_pde_greeks_elsarticle.pdf` | `50p`, `elsarticle` `12pt` preprint with built-in Highlights, MSC, COI, and Funding. |
-| **Manuscript (Optional Double-Blind w/ Line Numbers)** | `paper/submission/paper1_jcp/paper1_jcp_blind_manuscript.pdf` | Compiled with `\anonymoustrue` + `lineno`; programmatically verified 0 author/email/GitHub leaks. |
+| **Title Page** | `paper/submission/paper1_jcp/title_page_jcp.pdf` | Contains author metadata, 6 keywords, MSC 2020, CRediT, COI, Funding, and Code URL. |
+| **Manuscript (Single-Blind Elsevier Preprint)** | `paper/papers/paper1_pde_greeks_elsarticle.pdf` | `elsarticle` `12pt` preprint with built-in Highlights, 6 keywords, MSC 2020, COI, and Funding. |
+| **Manuscript (Optional Double-Blind)** | `paper/submission/paper1_jcp/paper1_jcp_blind_manuscript.pdf` | Compiled with `\anonymoustrue`; programmatically verified 0 author/email/GitHub leaks. |
 | **Graphical Abstract (Optional)** | `paper/fig0_graphical_abstract.png` | High-resolution architecture overview (optional for JCP initial submission). |
-| **Local arXiv Source Tarball (Do NOT upload to arXiv unless desired)** | `paper/papers/arxiv_paper1_cv_pinn.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 6 vector PDFs (`33p`, 0 warnings/overfulls). |
+| **Local arXiv Source Tarball (Do NOT upload unless desired)** | `paper/papers/arxiv_paper1_cv_pinn.tar.gz` | Comment-stripped `.tex` + compiled `.bbl` + 6 TrueType vector PDFs (0 Type 3 fonts, 0 Overfull `\hbox`). |
 
 ---
 
 ## 2. Pre-Submission Quality & Compliance Checks
 
-- [x] **Abstract length**: ~255 words; Title, Author, Abstract, Keywords, and MSC fit cleanly on Page 1 of the standard preprint.
+- [x] **Abstract length**: `<= 250` words; Title, Author, Abstract, 6 Keywords, and MSC 2020 fit cleanly on Page 1 of the standard preprint.
 - [x] **Highlights character limit**: All 5 bullets programmatically verified `<= 85` characters (including spaces).
-- [x] **Bibliography integrity**: `74/74` entries in `refs_paper1.bib` cited (`0` undefined, `0` uncited); all 2025–2026 citations verified online.
-- [x] **Notation disambiguation**: Zero symbol collisions across PDE operators, proofs (`(\nu_x, \nu_v)` vs. vol-of-vol $\xi$), and tables.
+- [x] **Table & Figure typography**: Zero `\resizebox` calls across all 14 tables, zero Overfull `\hbox`es, zero hyphenated section headings, and zero Type 3 bitmap fonts across all 6 vector PDF figures.
+- [x] **Bibliography integrity**: `81/81` entries in `refs_paper1.bib` cited (`0` undefined, `0` uncited); all primary prior-art citations verified against local PDFs and online records.
+- [x] **Controlled scientific rigor**: Includes zero-training $u_\phi \equiv 0$ carrier baselines in every table, unconfounded 6-input baselines, paired NTK invariance dissection, rescaled corner controls + parameter-free variance share `CV+Share`, true $L_0(0) = 1.25 \neq 1$ SLV ODE ablation, and equal-batch Apple M5 CPU classical comparisons (COS, cached 2D ADI, 6-worker parallel ADI projections, raw vs. carrier-subtracted 4D Chebyshev, 100-tuple interior & full-box audits).
 - [x] **Double-blind hygiene**: `paper1_jcp_blind_manuscript.pdf` verified free of author names (`Long Chau Do`, `Chau Tuan Do`), affiliations (`Google`, `The University of Texas at Austin`, `Université Paris-Dauphine--PSL`), email, GitHub handle, and local paths.
-- [x] **Classical baseline honesty**: Equal-hardware Apple M5 CPU comparison against converged 2D ADI + bicubic spline and carrier-subtracted 4D Chebyshev interpolation included in Section 7.
-- [x] **Reproducibility**: All 23 frozen reference-grid / report checksums verified via `scripts/versioning.py verify-manifest` and `24/24` CPU unit tests passing.
+- [x] **Human-only pre-submission reminders**:
+  1. Confirm `https://github.com/dolong2110/CV-RBA-PINN` is public and pin a tagged release / Zenodo DOI before uploading.
+  2. Obtain employer publication / open-source clearance if listing `Google` on the title page and manuscript.
+  3. Confirm Elsevier's generative-AI disclosure statement wording in Editorial Manager during submission.
 
 ---
 
