@@ -1,7 +1,7 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=0.8in]{geometry}
+\usepackage[margin=0.72in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
 \usepackage{microtype}
@@ -11,7 +11,7 @@
   pdfauthor={Long Chau Do, Chau Tuan Do}
 }
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.55em}
+\setlength{\parskip}{0.40em}
 \pagestyle{empty}
 
 \begin{document}
@@ -20,29 +20,33 @@
 \textbf{Chau Tuan Do} (Universit\'e Paris-Dauphine--PSL)\\
 Corresponding Author Email: \texttt{dolong211098@gmail.com} \quad | \quad Date: December 2026
 
-\vspace{0.5em}
+\vspace{0.25em}
 \textbf{To:} Editor-in-Chief, \emph{Journal of Computational Physics}\\
 \textbf{Manuscript Title:} \emph{Expected-Variance Control Variates for Physics-Informed Computation of Second-Order Option Greeks under Stochastic Volatility}\\
 \textbf{Article Type:} Full-length Research Article \quad | \quad \textbf{MSC 2020:} 65M70; 35K65; 45K05; 68T07; 91G60
 
-\vspace{0.5em}
+\vspace{0.25em}
 Dear Editor-in-Chief,
 
-We are pleased to submit the original full-length research article entitled \emph{``Expected-Variance Control Variates for Physics-Informed Computation of Second-Order Option Greeks under Stochastic Volatility''} for consideration for publication in the \emph{Journal of Computational Physics}.
+We submit \emph{``Expected-Variance Control Variates for Physics-Informed Computation of Second-Order Option Greeks under Stochastic Volatility''} for consideration in the \emph{Journal of Computational Physics}.
 
-Label-free physics-informed neural networks (PINNs) for option pricing PDEs and PIDEs routinely attain small price residuals while failing severely on second-order automatic-differentiation sensitivities---Gamma ($c_{xx} - c_x$), Vanna ($c_{xv}$), and Volga ($c_{vv}$). Two distinct geometric mechanisms govern accuracy: the terminal payoff kink $(e^x - 1)^+$ creates a singular $O(\tau^{-1/2})$ diffusive curvature spike near the money that drives carrier-free baseline failure, while once the kink is removed, remaining error concentrates in an $O(1)$ transverse forcing ridge of width $O(\kappa\theta\tau)$ and slope $O(\tau^{-1})$ adjacent to the degenerate boundary $v = 0$. We formulate and analyze an operator-level Control-Variate PINN (\textbf{CV-PINN}) that subtracts the exact Black--Scholes price at expected integrated variance (or a truncated Merton mixture for jump-diffusions) directly inside the differential or integro-differential operator across constant and time-dependent Heston, generalized non-affine 2D stochastic-local volatility (SLV) with arbitrary ATM expiry leverage $L_0(\tau) > 0$, and nonlocal 2D Bates jump-diffusion PIDEs. This cancels the payoff kink, the carrier's ATM spatial diffusion, mean-reversion drift, and nonlocal jump integral analytically (up to a closed-form truncation remainder), leaving a zero-initial-data residual driven by a bounded closed-form source vanishing at $v = 0$.
+\textbf{Analytical Carrier Construction and Diagnosis.} Label-free physics-informed neural networks (PINNs) for option pricing often attain small price residuals while failing severely on second-order sensitivities: Gamma ($c_{xx} - c_x$), Vanna ($c_{xv}$), and Volga ($c_{vv}$). We diagnose the two geometric causes behind this failure and derive an exact operator-level remedy across four stochastic-volatility families. First, the expiry payoff kink $(e^x - 1)^+$ creates a singular $O(\tau^{-1/2})$ diffusive curvature spike that drives carrier-free baseline failure ($42.7\%\text{--}100\%$ Gamma error). Second, once the kink is removed analytically, remaining error concentrates in a degenerate-variance corner layer of width $O(\kappa\theta\tau)$ and slope $O(\tau^{-1})$ along $v = 0$, governed by a universal two-group 2D boundary-layer PDE $V(z,\zeta; g_1, g_2)$ derived and verified numerically in Section~3. Subtracting the Black--Scholes price at expected integrated variance (or a truncated Merton mixture for jump-diffusions) inside the operator cancels the payoff kink, at-the-money (ATM) diffusion, mean-reversion drift, and nonlocal jump integral in closed form across constant and spectral time-dependent Heston, non-affine 2D stochastic-local volatility (SLV) with arbitrary ATM expiry leverage $L_0(\tau) > 0$, and nonlocal 2D Bates jump-diffusion PIDEs.
 
-Our analysis and experiments advance recent neural-operator and PDE-residual literature on three distinct fronts. First, unlike supervised 1D local-volatility operator learners such as \emph{FI-DeepONet} or proxy Black--Scholes expansions without degenerate 2D boundary control-variate decomposition, our carrier subtraction works completely label-free at the governing-operator level across four 2D PDE/PIDE families---and we verify via a controlled $L_0(0) = 1.25 \neq 1$ SLV experiment that matching $L_0(0)^2$ via our auxiliary ODE cuts Gamma error in half relative to an unmatched unit-ATM carrier ($3.36\%$ vs.\ $6.86\%$, $3/3$ paired seeds). Second, paired Gauss--Newton / Neural Tangent Kernel spectra confirm that pure additive carrier subtraction leaves the NTK Gram matrix identical at fixed ansatz; the observed conditioning compression ($67\times$--$140\times$ beyond terminal-row removal's $6.7\times$) and jump in top-50 target alignment ($29.1\% \to 82.4\%$) stem from the maturity-gated self-similar feature map made well-posed by smooth carrier subtraction. Third, across 2$\times$2 carrier-vs.-feature controls, 10-seed paired benchmarks across all four core matched arms, offset/slope mechanism controls isolating the linear source factorization $F_{\mathrm{exp}} = s\cdot\varphi(d_2)[\dots]$, and full-budget RAR-L-BFGS audits, we separate zero-training carrier gains ($u_\phi \equiv 0$: $26.2\%$ Gamma) from learned corrections: adding the parameter-free variance share $2s - 1$ reaches $1.54\%$ validation Gamma, $3.76\%$ Vanna, $1.03\%$ Vega, $8.26\%$ Volga, and $4.97\%$ corner Gamma ($2.4\times$ below CV-Full's $11.78\%$ on $3/3$ seeds, $p = 0.043$; $2.01\%$ Gamma on unit-ATM SLV, $5.19\%$ on 2D Bates at matched isolated 6-thread training times). Finally, an equal-batch Apple M5 CPU audit confirms that cached 2D ADI, COS expansions, and 4D Chebyshev interpolation remain more accurate and cheaper to build on fixed-surface and affine parametric tasks, while demonstrating that our same expected-variance carrier cuts 4D Chebyshev price error $31\times$--$43\times$ ($0.64\%$ to $0.015\%$ at $m = 4$; $0.006\%$ price and $0.44\%$ Gamma at $m = 5$) and delimiting high-dimensional non-affine parametric PDE/PIDE families as the remaining candidate regime for label-free neural amortization.
+\textbf{Controlled Empirical Evidence and Classical Benchmarking.} Our study pairs these exact carrier constructions with multi-seed ablations, spectral diagnostics, and an equal-hardware CPU benchmark:
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \emph{Spectral disentangling and SLV ODE matching.} Paired Gauss--Newton / Neural Tangent Kernel spectra confirm that pure additive carrier subtraction leaves the Gram matrix identical at fixed ansatz; the $27\times\text{--}56\times$ conditioning compression beyond the carrier-free PDE-only baseline and jump in top-50 alignment ($29.1\% \to 82.4\%$) come from the maturity-gated self-similar feature map enabled by smooth subtraction. On non-affine SLV with $L_0(0) = 1.25 \neq 1$, matching $L_0(0)^2$ via our auxiliary ODE cuts Gamma error in half vs.\ an unmatched unit-ATM carrier ($3.36\%$ vs.\ $6.86\%$, $3/3$ seeds, $p = 0.0325$).
+  \item \emph{Variance-share coordinate across six regimes and five-arm factorial.} Because the Heston residual source carries an exact factor of $s = v\beta(\tau)/w_{\mathrm{exp}}(v,\tau)$, adding $2s - 1$ beats the no-corner baseline on $10/10$ reduced-budget seeds across the corner suite ($20.3\% \to 11.0\%$, $r = +0.89$ interior--corner alignment), while a five-arm factorial isolates algebraic tail decay and centering from the drift-scale ray $\eta = \tanh(v/(\kappa\theta\tau+10^{-4}))$ (its edge over $\eta$ is concentrated on seeds $0\text{--}4$ and unconfirmed on fresh seeds $5\text{--}9$ and matched Feller-satisfied grids). At full Residual-Adaptive Refinement (RAR)-L-BFGS budget across six paired seeds ($0\text{--}2, 5\text{--}7$), $2s - 1$ matches validation Gamma ($1.70\%$ vs.\ $1.84\%$) while lowering price, Vega, Volga ($8.22\%$ vs.\ $14.41\%$, $-43\%$), and corner Gamma ($6.63\%$ vs.\ $14.07\%$, $2.1\times$) on $6/6$ seeds. On 2D SLV ($L_0 \equiv 1$), adding $2s - 1$ (CV-SLV+Share) beats the base SLV solver (CV-SLV) across all six outputs on $3/3$ seeds ($1.60\%$ Gamma, $7.44\%$ Volga) and removes $\eta$'s Vanna regression; 2D Bates reaches $5.19\%$ Gamma with zero core convexity flips.
+  \item \emph{Transparent CPU classical comparison and Chebyshev gain.} On identical Apple M5 CPU hardware, Fourier-cosine (COS), cached 2D alternating-direction-implicit (ADI), and 4D Chebyshev interpolation remain more accurate and cheaper on every fixed-surface and affine parametric test. Subtracting our carrier cuts classical 4D Chebyshev median price error $31\times\text{--}43\times$ across 20- and 100-tuple tests (leaving Gamma nearly unchanged and raising 100-tuple Volga $1.5\times\text{--}2.6\times$, avoidable by keeping raw Volga), delimiting high-dimensional non-affine PDE/PIDE families as the candidate regime for neural amortization.
+\end{enumerate}
 
-We confirm that this manuscript is original, has not been published previously, is not under consideration elsewhere, and has been approved by all co-authors. For complete transparency, a separate companion empirical finance manuscript investigating 25 years of S\&P~500 option calibration and sticky-strike dynamic hedging on WRDS OptionMetrics data is prepared independently for the \emph{Journal of Empirical Finance}; the two papers address distinct scientific questions, share zero figures ($0\%$), and have programmatically verified 8-gram prose overlap of $0.082\%$. All double-precision PyTorch solvers, 2D ADI and Fourier reference oracles, checkpoints, and automated verification tests are publicly archived at \url{https://github.com/dolong2110/CV-RBA-PINN}. The authors declare no competing financial or personal interests.
+This manuscript is original, unpublished, not under consideration elsewhere, and approved by all co-authors. A separate companion empirical manuscript on 25 years of S\&P~500 calibration and dynamic hedging (WRDS OptionMetrics) is prepared independently for the \emph{Journal of Empirical Finance} ($0\%$ shared figures; $0.000\%$ 8-gram overlap). All double-precision PyTorch solvers, reference oracles, checkpoints, and tests are archived at \url{https://github.com/dolong2110/CV-RBA-PINN}. The authors declare no competing interests.
 
 Thank you for your consideration.
 
-\vspace{0.5em}
-Sincerely,\\[0.6em]
-\textbf{Long Chau Do} (Corresponding Author)\\
-Google; The University of Texas at Austin (\texttt{dolong211098@gmail.com})\\[0.35em]
-\textbf{Chau Tuan Do}\\
-Universit\'e Paris-Dauphine--PSL
+\vspace{0.25em}
+Sincerely,\\[0.35em]
+\textbf{Long Chau Do} (Corresponding Author), Google; The University of Texas at Austin (\texttt{dolong211098@gmail.com})\\
+\textbf{Chau Tuan Do}, Universit\'e Paris-Dauphine--PSL
 
 \end{document}

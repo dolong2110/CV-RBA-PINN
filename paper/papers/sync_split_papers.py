@@ -36,9 +36,9 @@ SPECS: tuple[PaperSpec, ...] = (
         highlights=(
             "Expected-variance Black--Scholes carrier removes the payoff kink analytically.",
             "Closed-form sources cancel diffusion, drift, and jumps for Heston, SLV, and Bates.",
-            "Label-free Heston Gamma drops from 26.2\\% (carrier) to 1.54\\% (Volga 8.26\\%).",
-            "Parameter-free variance share cuts zero-variance corner Gamma 2.4x (to 4.97\\%).",
-            "Classical ADI/Chebyshev win CPU builds; our carrier cuts Cheb price 31x--43x.",
+            "Label-free Gamma drops from 26.2\\% (carrier) to 1.70\\% (Heston) and 1.60\\% (2D SLV).",
+            "Parameter-free variance share cuts full-budget corner Gamma 2.1x (14.1\\% to 6.6\\%).",
+            "Classical solvers win CPU affine tests; our carrier cuts Chebyshev price 31x--43x.",
         ),
     ),
     PaperSpec(
@@ -152,6 +152,7 @@ This research did not receive any specific grant from funding agencies in the pu
 \\def\\ext@algorithm{{loa}}
 \\def\\fnum@algorithm{{\\textbf{{Algorithm~\\thealgorithm}}}}
 \\newenvironment{{algorithm}}{{\\@float{{algorithm}}}}{{\\end@float}}
+\\providecommand*{{\\toclevel@algorithm}}{{0}}
 \\makeatother
 
 \\ifanonymous
