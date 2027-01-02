@@ -91,6 +91,7 @@ def generate_all() -> None:
     fast = json.loads((ROOT / "runs/paper1_review_audit_fast.json").read_text())
     comp = json.loads((ROOT / "runs/paper1_review_compiled_tables.json").read_text())
     r2_sum = json.loads((ROOT / "runs/paper1_round2_summary.json").read_text())
+    r3_sum = json.loads((ROOT / "runs/paper1_round3_summary.json").read_text())
 
     s1, s2, s3, s4, s5 = p1["stage1"], p1["stage2"], p1["stage3"], p1["stage4"], p1["stage5"]
     ph1, ph2 = rev["phase1"], rev["phase2"]
@@ -250,13 +251,23 @@ def generate_all() -> None:
         _row("CV+Corner (ref. s0-2)", sh["M3_corner_m"]["overall_mean"]["gam"] * 100, sh["M3_corner_m"]["overall_sd"]["gam"] * 100,
              sh["M3_corner_m"]["overall_mean"]["cxv"] * 100, sh["M3_corner_m"]["overall_sd"]["cxv"] * 100),
     ]
-    ne5 = r2_sum["noeps_n5"]["val"]
-    hd5 = r2_sum["halfdenom_n5"]["val"]
+    mf = r3_sum["mechanism_factorial_s04"]["arms"]
     grp_mech5 = [
-        _row("CV+Cor-Half (n=5)", hd5["gam"]["mean"], hd5["gam"]["sd"], hd5["cxv"]["mean"], hd5["cxv"]["sd"],
-             hd5["gam"]["vals"], hd5["cxv"]["vals"]),
-        _row("CV+Cor-NoEps (n=5)", ne5["gam"]["mean"], ne5["gam"]["sd"], ne5["cxv"]["mean"], ne5["cxv"]["sd"],
-             ne5["gam"]["vals"], ne5["cxv"]["vals"]),
+        _row("CV+Cor-Cent (n=5)", mf["CV+Cor-Cent"]["gam"]["mean"], mf["CV+Cor-Cent"]["gam"]["sd"],
+             mf["CV+Cor-Cent"]["cxv"]["mean"], mf["CV+Cor-Cent"]["cxv"]["sd"],
+             mf["CV+Cor-Cent"]["gam"]["vals"], mf["CV+Cor-Cent"]["cxv"]["vals"]),
+        _row("CV+Cor-Half (n=5)", mf["CV+Corner-HalfDenom"]["gam"]["mean"], mf["CV+Corner-HalfDenom"]["gam"]["sd"],
+             mf["CV+Corner-HalfDenom"]["cxv"]["mean"], mf["CV+Corner-HalfDenom"]["cxv"]["sd"],
+             mf["CV+Corner-HalfDenom"]["gam"]["vals"], mf["CV+Corner-HalfDenom"]["cxv"]["vals"]),
+        _row("CV+Cor-NoEps (n=5)", mf["CV+Corner-NoEps"]["gam"]["mean"], mf["CV+Corner-NoEps"]["gam"]["sd"],
+             mf["CV+Corner-NoEps"]["cxv"]["mean"], mf["CV+Corner-NoEps"]["cxv"]["sd"],
+             mf["CV+Corner-NoEps"]["gam"]["vals"], mf["CV+Corner-NoEps"]["cxv"]["vals"]),
+        _row("CV+Sh-SmallT (n=5)", mf["CV+Share-SmallTau"]["gam"]["mean"], mf["CV+Share-SmallTau"]["gam"]["sd"],
+             mf["CV+Share-SmallTau"]["cxv"]["mean"], mf["CV+Share-SmallTau"]["cxv"]["sd"],
+             mf["CV+Share-SmallTau"]["gam"]["vals"], mf["CV+Share-SmallTau"]["cxv"]["vals"]),
+        _row("CV+Sh-Uncent (n=5)", mf["CV+Share-Uncent"]["gam"]["mean"], mf["CV+Share-Uncent"]["gam"]["sd"],
+             mf["CV+Share-Uncent"]["cxv"]["mean"], mf["CV+Share-Uncent"]["cxv"]["sd"],
+             mf["CV+Share-Uncent"]["gam"]["vals"], mf["CV+Share-Uncent"]["cxv"]["vals"]),
     ]
     sh10 = r2_sum["cv_share_n10"]["val"]
     grp_core = [
@@ -303,11 +314,11 @@ def generate_all() -> None:
     ax.set_xlim(1.5, 190.0)
     ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.5)
 
-    # (b) Development Progression on P2 (including CV-Full+Share; A1 disconnected!)
+    # (b) Development Progression on P2 (CV-Full & CV-Full+Share at n=6; A1 disconnected!)
     ax = fig.add_subplot(gs[0, 1])
     aud = s1["audited"]
     cf_full = fast["section3_v0_and_forensics"]["full_budget_sds"]["P2_CV_Full_Corner"]
-    fs_val = r2_sum["cv_full_share_n3"]["val"]
+    fb_n6 = r3_sum["full_budget_n6"]["n6_all"]
     prog_main = [
         ("B0\n(n=5)", {k: (aud["P2::B0"]["overall_mean"][k] * 100, aud["P2::B0"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("u=0\n(car.)", {k: (u0_all["P2"]["overall"][k] * 100, 0.0) for k in ("gam", "cxv", "cv", "cvv")}),
@@ -315,10 +326,10 @@ def generate_all() -> None:
         ("M1\n(n=5)", {k: (aud["P2::M1"]["overall_mean"][k] * 100, aud["P2::M1"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("M2\n(n=5)", {k: (aud["P2::M2_zv_lw"]["overall_mean"][k] * 100, aud["P2::M2_zv_lw"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
         ("RAR\n(n=3)", {k: (aud["P2::M3_rar_80"]["overall_mean"][k] * 100, aud["P2::M3_rar_80"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
-        ("Full\n(n=3)", {k: (aud["P2::M3_sech_80"]["overall_mean"][k] * 100, aud["P2::M3_sech_80"]["overall_sd"][k] * 100) for k in ("gam", "cxv", "cv", "cvv")}),
+        ("Full\n(n=6)", {k: (fb_n6["CV-Full"][k]["mean"], fb_n6["CV-Full"][k]["sd"]) for k in ("gam", "cxv", "cv", "cvv")}),
         ("Full+C\n(n=3)", {k: (cf_full[k]["mean"] * 100 if cf_full[k]["mean"] < 1.0 else cf_full[k]["mean"],
                                  cf_full[k]["sd"] * 100 if cf_full[k]["mean"] < 1.0 else cf_full[k]["sd"]) for k in ("gam", "cxv", "cv", "cvv")}),
-        ("Full+S\n(n=3)", {k: (fs_val[k]["mean"], fs_val[k]["sd"]) for k in ("gam", "cxv", "cv", "cvv")}),
+        ("Full+S\n(n=6)", {k: (fb_n6["CV-Full+Share"][k]["mean"], fb_n6["CV-Full+Share"][k]["sd"]) for k in ("gam", "cxv", "cv", "cvv")}),
     ]
     xl = np.array([0.0, 0.96, 2.02, 3.00, 3.92, 4.88, 5.86, 6.96, 8.12])
     for metric, lbl, col, mk in [("gam", "Gamma", C_NAVY, "o"), ("cxv", "Vanna", C_TEAL, "s"),
@@ -566,22 +577,36 @@ def generate_all() -> None:
         abl["feller_F100_corner"]["overall_sd"]["gam"] * 100.0,
         abl["feller_F150_corner"]["overall_sd"]["gam"] * 100.0,
     ])
+    sh_s02_vals = r2_sum["cv_share_n10"]["val"]["gam"]["vals"][:3]
+    sh_m3 = np.array([
+        float(np.mean(sh_s02_vals)),
+        r3_sum["share_outside_p2"]["F100"]["CV+Share"]["gam"]["mean"],
+        r3_sum["share_outside_p2"]["F150"]["CV+Share"]["gam"]["mean"],
+    ])
+    sh_s3 = np.array([
+        float(np.std(sh_s02_vals, ddof=1)),
+        r3_sum["share_outside_p2"]["F100"]["CV+Share"]["gam"]["sd"],
+        r3_sum["share_outside_p2"]["F150"]["CV+Share"]["gam"]["sd"],
+    ])
     ax.axvline(1.0, color=C_GRAY, ls="--", lw=1.2, label="Feller $= 1$")
-    ax.errorbar(fr_x - 0.03, sech_m3, yerr=sech_s3, fmt="-o", color=C_ORANGE, lw=1.9, ms=5.8, capsize=3.2, label=r"CV-Base ($n=3$ s0–2)")
-    ax.errorbar(fr_x + 0.03, cor_m3, yerr=cor_s3, fmt="-D", color=C_NAVY, lw=2.0, ms=5.8, capsize=3.2, label=r"CV+Corner ($n=3$ s0–2)")
+    ax.errorbar(fr_x - 0.04, sech_m3, yerr=sech_s3, fmt="-o", color=C_ORANGE, lw=1.8, ms=5.4, capsize=3.0, label=r"CV-Base ($n=3$)")
+    ax.errorbar(fr_x, cor_m3, yerr=cor_s3, fmt="-D", color=C_NAVY, lw=1.9, ms=5.4, capsize=3.0, label=r"CV+Corner ($n=3$)")
+    ax.errorbar(fr_x + 0.04, sh_m3, yerr=sh_s3, fmt="-^", color=C_TEAL, lw=1.9, ms=5.6, capsize=3.0, label=r"CV+Share ($n=3$)")
     # Also show n=10 at ratio 0.48 offset slightly
-    ax.errorbar([0.48 - 0.09], [n10["M3_sech_m"]["overall_mean"]["gam"] * 100], yerr=[n10["M3_sech_m"]["overall_sd"]["gam"] * 100],
-                fmt="o", color=C_ORANGE, mfc="white", mew=1.8, ms=6.2, capsize=3.0, label=r"CV-Base ($n=10$)")
-    ax.errorbar([0.48 + 0.09], [n10["M3_corner_m"]["overall_mean"]["gam"] * 100], yerr=[n10["M3_corner_m"]["overall_sd"]["gam"] * 100],
-                fmt="D", color=C_NAVY, mfc="white", mew=1.8, ms=6.2, capsize=3.0, label=r"CV+Corner ($n=10$)")
+    ax.errorbar([0.48 - 0.11], [n10["M3_sech_m"]["overall_mean"]["gam"] * 100], yerr=[n10["M3_sech_m"]["overall_sd"]["gam"] * 100],
+                fmt="o", color=C_ORANGE, mfc="white", mew=1.7, ms=5.8, capsize=2.8, label=r"Base ($n=10$)")
+    ax.errorbar([0.48 + 0.11], [n10["M3_corner_m"]["overall_mean"]["gam"] * 100], yerr=[n10["M3_corner_m"]["overall_sd"]["gam"] * 100],
+                fmt="D", color=C_NAVY, mfc="white", mew=1.7, ms=5.8, capsize=2.8, label=r"Corner ($n=10$)")
+    ax.errorbar([0.48 + 0.17], [r2_sum["cv_share_n10"]["val"]["gam"]["mean"]], yerr=[r2_sum["cv_share_n10"]["val"]["gam"]["sd"]],
+                fmt="^", color=C_TEAL, mfc="white", mew=1.7, ms=6.0, capsize=2.8, label=r"Share ($n=10$)")
     ax.set_xticks(fr_x)
     ax.set_xticklabels(["0.48\n(P2)", "1.00\n($\\theta=1/12$)", "1.50\n($\\theta=0.125$)"])
     ax.set_xlabel(r"Feller ratio $2\kappa\theta / \xi^2$")
     ax.set_ylabel(r"Gamma Rel. $\ell_2$ Error (%)")
     ax.set_title("(d) Controlled Feller-Ratio Sweep")
     ax.set_xlim(0.28, 1.72)
-    ax.set_ylim(0.5, 9.8)
-    ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.95, fontsize=7.3)
+    ax.set_ylim(0.5, 10.6)
+    ax.legend(loc="upper right", ncol=2, frameon=True, framealpha=0.95, fontsize=6.7, handletextpad=0.3, columnspacing=0.6)
 
     fig.savefig(OUT_DIR / "fig_p1_4_convergence_scaling.pdf", bbox_inches="tight")
     plt.close(fig)
@@ -600,31 +625,34 @@ def generate_all() -> None:
     b0_s = s1["audited"]["SLV::B0_slv"]
     m3_s = slv_c["cv_slv_full"]
     m3_sc = slv_c["cv_slv_cor_full"]
+    m3_ss = r3_sum["slv_share"]["CV-SLV+Share"]
     m3_g = slv_c["cv_slv_gen_full"]
     b0_g = slv_c["b0_slv_gen_n3"]
     l125_m = na["CV_SLV_L0125_matched"]["val"]
     l125_u = na["CV_SLV_L0125_unmatched"]["val"]
     ax.plot(x6, [u0_all["SLV"][k] * 100 for k in gkeys],
             "x--", color=C_GRAY, ms=6.0, lw=1.2, label=r"$u_\phi\equiv 0$ ($L_0=1$)")
-    ax.errorbar(x6 - 0.24, [b0_s["overall_mean"][k] * 100 for k in gkeys], yerr=[b0_s["overall_sd"][k] * 100 for k in gkeys],
-                fmt="s", color=C_RED, ms=4.8, elinewidth=1.2, capsize=2.2, label=r"B0-slv ($L_0=1$)")
-    ax.errorbar(x6 - 0.14, [b0_g[k]["mean"] for k in gkeys], yerr=[b0_g[k]["sd"] for k in gkeys],
-                fmt="s", color="#e67e22", mfc="white", mew=1.3, ms=4.8, elinewidth=1.2, capsize=2.2, label=r"B0-slv-gen ($n=3$)")
-    ax.errorbar(x6 - 0.04, [m3_s[k]["mean"] for k in gkeys], yerr=[m3_s[k]["sd"] for k in gkeys],
-                fmt="o", color=C_NAVY, ms=5.2, elinewidth=1.3, capsize=2.2, label=r"CV-SLV ($L_0=1$)")
-    ax.errorbar(x6 + 0.06, [m3_sc[k]["mean"] for k in gkeys], yerr=[m3_sc[k]["sd"] for k in gkeys],
-                fmt="D", color=C_GREEN, ms=4.8, elinewidth=1.3, capsize=2.2, label=r"CV-SLV+Cor ($+\eta$)")
+    ax.errorbar(x6 - 0.28, [b0_s["overall_mean"][k] * 100 for k in gkeys], yerr=[b0_s["overall_sd"][k] * 100 for k in gkeys],
+                fmt="s", color=C_RED, ms=4.5, elinewidth=1.1, capsize=2.0, label=r"B0-slv ($L_0=1$)")
+    ax.errorbar(x6 - 0.19, [b0_g[k]["mean"] for k in gkeys], yerr=[b0_g[k]["sd"] for k in gkeys],
+                fmt="s", color="#e67e22", mfc="white", mew=1.2, ms=4.5, elinewidth=1.1, capsize=2.0, label=r"B0-slv-gen ($n=3$)")
+    ax.errorbar(x6 - 0.10, [m3_s[k]["mean"] for k in gkeys], yerr=[m3_s[k]["sd"] for k in gkeys],
+                fmt="o", color=C_NAVY, ms=4.8, elinewidth=1.2, capsize=2.0, label=r"CV-SLV ($L_0=1$)")
+    ax.errorbar(x6 - 0.02, [m3_sc[k]["mean"] for k in gkeys], yerr=[m3_sc[k]["sd"] for k in gkeys],
+                fmt="D", color=C_GREEN, ms=4.5, elinewidth=1.2, capsize=2.0, label=r"CV-SLV+Cor ($+\eta$)")
+    ax.errorbar(x6 + 0.07, [m3_ss[k]["mean"] for k in gkeys], yerr=[m3_ss[k]["sd"] for k in gkeys],
+                fmt="*", color="#117864", ms=7.2, elinewidth=1.3, capsize=2.2, label=r"CV-SLV+Sh ($+2s{-}1$)")
     ax.errorbar(x6 + 0.16, [m3_g[k]["mean"] for k in gkeys], yerr=[m3_g[k]["sd"] for k in gkeys],
-                fmt="^", color=C_TEAL, ms=5.2, elinewidth=1.2, capsize=2.2, label=r"CV-SLV-Gen (2k+2$\times$600)")
+                fmt="^", color=C_TEAL, ms=4.8, elinewidth=1.1, capsize=2.0, label=r"CV-SLV-Gen")
     ax.errorbar(x6 + 0.25, [l125_m[k]["mean"] for k in gkeys], yerr=[l125_m[k]["sd"] for k in gkeys],
-                fmt="P", color=C_BLUE, ms=5.2, elinewidth=1.2, capsize=2.2, label=r"$L_0(0)=1.25$ ODE")
+                fmt="P", color=C_BLUE, ms=4.8, elinewidth=1.1, capsize=2.0, label=r"$L_0(0)=1.25$ ODE")
     ax.errorbar(x6 + 0.33, [l125_u[k]["mean"] for k in gkeys], yerr=[l125_u[k]["sd"] for k in gkeys],
-                fmt="v", color=C_PURPLE, mfc="white", mew=1.3, ms=5.0, elinewidth=1.2, capsize=2.2, label=r"$L_0(0)=1.25$ unm.")
+                fmt="v", color=C_PURPLE, mfc="white", mew=1.2, ms=4.6, elinewidth=1.1, capsize=2.0, label=r"$L_0(0)=1.25$ unm.")
     ax.set_yscale("log"); ax.set_xticks(x6); ax.set_xticklabels(glbls, fontsize=8.8)
     ax.set_ylabel(r"Rel. $\ell_2$ Error (%)")
     ax.set_title("(a) Non-Affine 2D Heston-SLV ($n=3$ each)")
-    ax.set_ylim(0.015, 250.0)
-    ax.legend(loc="lower right", ncol=2, frameon=True, framealpha=0.95, fontsize=6.8, handletextpad=0.3, columnspacing=0.6)
+    ax.set_ylim(0.012, 250.0)
+    ax.legend(loc="lower right", ncol=2, frameon=True, framealpha=0.95, fontsize=6.4, handletextpad=0.25, columnspacing=0.5)
 
     ax = fig.add_subplot(gs[0, 1])
     b0_b = s3["B0_bates_3seed"]
@@ -672,17 +700,19 @@ def generate_all() -> None:
     iso6 = r2_sum["isolated_6thread_timings"]
     t_cf_cor = float(np.mean([json.loads((ROOT / f"runs/paper1_corner_upgrades/M3_corner_full_80_P2_seed{s}.json").read_text())["train_sec"] for s in (0, 1, 2)]))
     t_slv_cor = float(np.mean([json.loads((ROOT / f"runs/paper1_corner_upgrades/M3_slv_corner_SLV_seed{s}.json").read_text())["train_sec"] for s in (0, 1, 2)]))
-    t_cf_sh = r2_sum["cv_full_share_n3"]["train_sec_3w_2thr"]["mean"]
+    t_cf_sh = r3_sum["full_budget_n6"]["iso6_full_share_s5"]["train_sec"]
+    t_slv_sh = r3_sum["slv_share"]["CV-SLV+Share"]["train_sec"]["mean"]
     # (x, y, label, color, marker, ms, offset, arrow, filled)
     pts_a = [
         (adi_sec, 0.127, "Cached 2D ADI\n(0.13%, 36 s, 6t)", C_GREEN, "*", 13, (10, -4), False, True),
         (658.0, 9.90, "M1 (P2, 2t)", C_GRAY, "o", 6.8, (8, -2), False, False),
         (907.0, 7.13, "M2 (P2, 2t)", C_ORANGE, "o", 7.0, (-62, -4), False, False),
-        (iso6["r2_iso6_cv_full_s0"]["train_sec"], 1.66, "CV-Full (1.66%, 6t)", C_NAVY, "o", 8.0, (-115, -36), True, True),
-        (t_cf_cor, 1.91, "CV-Full+Cor\n(1.91%, 2t)", C_BLUE, "o", 7.2, (16, 20), True, False),
-        (t_cf_sh, 1.54, "CV-Full+Share\n(1.54%, 3w-2t)", C_BLUE, "o", 7.8, (-52, -44), True, False),
-        (iso6["r2_iso6_cv_slv_s0"]["train_sec"], 2.01, "CV-SLV (2.01%, 6t)", C_TEAL, "s", 7.5, (-118, 16), True, True),
-        (t_slv_cor, 1.91, "CV-SLV+Cor (1.91%, 2t)", C_GREEN, "s", 7.0, (-132, -8), True, False),
+        (iso6["r2_iso6_cv_full_s0"]["train_sec"], 1.84, "CV-Full (1.84%, 6t)", C_NAVY, "o", 8.0, (-128, -34), True, True),
+        (t_cf_cor, 1.91, "CV-Full+Cor\n(1.91%, 2t)", C_BLUE, "o", 7.2, (-88, 38), True, False),
+        (t_cf_sh, 1.70, "CV-Full+Share\n(1.70%, 6t iso.)", C_BLUE, "o", 8.0, (-56, -42), True, True),
+        (iso6["r2_iso6_cv_slv_s0"]["train_sec"], 2.01, "CV-SLV (2.01%, 6t)", C_TEAL, "s", 7.5, (-128, 12), True, True),
+        (t_slv_cor, 1.91, "CV-SLV+Cor (1.91%, 2t)", C_GREEN, "s", 7.0, (-132, -10), True, False),
+        (t_slv_sh, 1.60, "CV-SLV+Share\n(1.60%, 2w-2t)", "#117864", "s", 7.6, (-26, 26), True, False),
         (iso6["r2_iso6_cv_bates_s0"]["train_sec"], 5.19, "CV-Bates\n(5.19%, 6t)", C_PURPLE, "^", 8.2, (10, 4), False, True),
     ]
     for bx, gy, lbl, col, mk, ms, ofs, use_arr, is_filled in pts_a:
